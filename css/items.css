@@ -1,0 +1,65 @@
+main:has(#play:not([hidden])) { width: min(94vw, 53vh, 540px); }
+header { position: relative; }
+#hearts span { display: inline-block; }
+.bonus { position: absolute; left: 60%; top: 95%; font-size: 16px; pointer-events: none; }
+#slots, #choices { display: flex; gap: 1.2vh; }
+#slots { margin-top: 1.8vh; position: relative; z-index: 2; }
+#slots button, #choices button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  position: relative;
+  padding: 0;
+}
+#slots button { height: min(9vh, 84px); font-size: min(1.85vh, 16px); }
+#slots button:disabled { cursor: default; }
+#slots button.unusable { color: #89877e; background: #efece2; }
+#slots button[data-id=""] { border: 2px dashed #89877e; box-shadow: none; background: transparent; }
+kbd { position: absolute; left: 5px; top: 3px; font: bold min(2vh, 18px) Consolas, monospace; }
+svg { stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; fill: none; transform: rotate(-6deg); }
+#slots svg { width: min(4.8vh, 47px); }
+#slots.replace button { animation: pulse var(--pulse) ease-in-out infinite alternate; }
+@keyframes pulse {
+  from { background: #eef8ff; }
+  to { background: #bfe4ff; box-shadow: 0 0 0 4px #729fbe; }
+}
+body:has(.reward[open])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: #29281f55;
+  z-index: 1;
+}
+.reward {
+  position: fixed;
+  inset: 45% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  z-index: 3;
+  width: min(94vw, 640px);
+  padding: min(3vh, 28px);
+  overflow: visible;
+}
+.reward h2 { font-size: min(5vh, 38px); }
+.reward > button { font-size: min(2.5vh, 20px); padding: 1vh 2vw; }
+.reward p { font-weight: bold; font-size: min(2.6vh, 20px); }
+#choices:not(:empty) { margin: 2vh 0 3vh; gap: 16px; }
+#choices button { height: min(24vh, 210px); font-size: min(3vh, 24px); gap: 1vh; }
+#choices svg { width: min(11vh, 96px); }
+#choices small { font-size: min(2vh, 16px); font-weight: normal; }
+#choices button:enabled:hover, #choices .picked, #slots button:enabled:hover { background: #e2f2fc; }
+#choices button:disabled { cursor: default; }
+.flying { position: fixed; z-index: 4; pointer-events: none; }
+
+.scene { position: relative; }
+#boosts { position: absolute; left: 0; top: 3px; font-size: min(1.7vh, 14px); }
+#hearts.compact { font-size: min(2.55vh, 21px); white-space: nowrap; }
+#play:has(#boss:not([hidden])) strong:has(+ #time + #hearts.compact) { font-size: min(2vh, 17px); }
+#slots svg, #choices svg, .flying { overflow: visible; }
+#slots .lock { display: none; }
+#slots.sealed button { color: #88867d; background: #e6e4da; }
+.sealed svg:not(.lock), .sealed span { opacity: .26; }
+#slots.sealed .lock { display: block; position: absolute; top: 18%; color: #56554f; }
+#choices button { min-width: 0; }
+#choices button[data-id="clock"] { font-size: min(2.6vh, 21px); }

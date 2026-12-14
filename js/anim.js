@@ -1,0 +1,210 @@
+const Anim = (() => {
+  const a = Config.anim, p = Config.pull;
+  let canvas, battle, hearts, blinking;
+  let push, brokenAt, brokenLayers, queued;
+  let total, displayed, barFrom, barStart, entryStart, action, ending;
+
+  // 限制进度并让位移在两端平滑减速。
+  const clamp = t => Math.max(0, Math.min(1, t));
+  const ease = t => t * t * (3 - 2 * t);
+
+  // 停止上一颗心的闪烁。
+  function resetHeart() {
+    if (blinking) blinking.textContent = '♡';
+    blinking = null;
+  }
+
+  // 每关按实际挖空数量初始化血条。
+  function enter(count) {
+    canvas = battle;
+    resetHeart();
+    total = displayed = barFrom = count;
+    entryStart = barStart = performance.now();
+    ending = action = queued = push = brokenAt = null;
+  }
+
+  // 加时只插值画面，连续使用也从当前画面开始。
+  function progressAt(now) {
+    const target = Game.getPullProgress();
+    if (!push) return target;
+    const t = clamp((now - push.start) / Config.items.pushMs);
+    const progress = push.from + (target - push.from) * ease(t);
+    if (t === 1) push = null;
+    return progress;
+  }
+
+  // 在修改截止时间前记下旧位置。
+  function pushBack() {
+    const start = performance.now();
+    push = { start, from: progressAt(start) };
+  }
+
+  // 高级卷轴两格即时结算，第二刀在第一刀收招后播放。
+  function strike(correct, blocked, follow) {
+    if (follow) {
+      queued = { ...action, start: action.start + action.duration, hit: action.hit + action.duration,
+        damage: Game.damage, target: Game.monsterHp };
+      return;
+    }
+    queued = null;
+    resetHeart();
+    entryStart = null;
+    const start = performance.now();
+    const duration = correct ? a.attackMs : a.counterMs;
+    action = { correct, blocked, damage: Game.damage, target: Game.monsterHp, start, duration, hit: start + duration * a.contact };
+    if (correct) {
+      barFrom = displayed;
+      barStart = action.hit;
+    } else {
+      if (blocked) {
+        brokenAt = action.hit;
+        brokenLayers = blocked;
+      } else blinking = hearts[Game.hp];
+    }
+  }
+
+  // 超时立即吞食，最后一击则先收招。
+  function finish(done) {
+    const cleared = Game.status === 'cleared';
+    const won = cleared || Game.status === 'won';
+    const now = performance.now();
+    if (!Game.seconds) {
+      queued = action = entryStart = null;
+      resetHeart();
+    }
+    ending = { won, cleared, eaten: !Game.seconds, done, start: action ? (queued || action).start + action.duration : now };
+  }
+
+  // 计算冲刺、挥动、命中反馈和两次心形闪烁。
+  function attack(s, now) {
+    const { start, hit, correct, duration } = action;
+    const t = clamp((now - start) / duration);
+    const elapsed = now - hit;
+    const rush = ease(clamp(t / a.contact)) - ease(clamp((t - a.retreat) / (1 - a.retreat)));
+    const swing = ease(clamp((t - a.contact / 2) / a.contact)) -
+      ease(clamp((t - a.retreat) / (1 - a.retreat)));
+    const hurt = action.blocked ? 0 : clamp(elapsed / a.hurtMs);
+    const recoil = Math.sin(Math.PI * Math.sqrt(hurt));
+    // 距离缩短时收短冲刺，近身也保留小幅前冲。
+    const offset = s.heroX;
+    s.heroX += correct ? rush * Math.max(p.biteDashPx, a.dashPx - offset) : -recoil * a.recoilPx;
+    const reach = a.counterPx - (s.final ? Config.finale.inset - Config.boss.inset : 0);
+    s.enemyX = correct ? recoil * a.recoilPx : -rush * Math.max(p.biteDashPx, reach - offset);
+    if (correct) s.brace *= 1 - rush;
+    s.arcX = offset;
+    s.lean = recoil * a.leanAngle;
+    s.red = hurt > 0 && hurt < 0.65;
+    s.correct = correct;
+    s.swing = swing;
+    s.arc = Math.sin(Math.PI * clamp((t - a.contact / 2) / (a.retreat - a.contact / 2)));
+    if (correct) {
+      if (elapsed >= 0 && elapsed < a.floatMs) s.damage = elapsed / a.floatMs;
+    } else {
+      const shake = clamp(elapsed / a.shakeMs);
+      const phase = shake * a.shakeCycles * Math.PI * 2;
+      s.dx = Math.sin(phase) * (1 - shake) * a.shakePx;
+      s.dy = Math.sin(phase * 1.5) * (1 - shake) * a.shakePx / 2;
+      if (blinking) {
+        const cycle = elapsed / a.blinkMs;
+        if (cycle >= a.blinks) resetHeart();
+        else blinking.textContent = cycle >= 0 && cycle % 1 < 0.5 ? '♥' : '♡';
+      }
+    }
+  }
+
+  // 后仰蓄力、前扑、合嘴。每次咬合时鼓腮，最后单独张口吐剑。
+  function eat(s, t) {
+    s.eat = t;
+    s.swallow = ease(clamp((t - p.inhale) / (p.swallow - p.inhale)));
+    const windup = ease(clamp(t / p.inhale));
+    const recover = ease(clamp((t - p.swallow) / (p.recover - p.swallow)));
+    s.tilt = p.backAngle * (windup - s.swallow) - p.pounceAngle * (s.swallow - recover);
+    const bite = ease(clamp((t - p.swallow) / (p.close - p.swallow)));
+    const cycles = clamp((t - p.close) / (p.chew - p.close)) * p.chews;
+    const open = Math.sin(Math.PI * cycles) ** 2;
+    const spit = clamp((t - p.chew) / p.spitOpen);
+    s.cheek = (bite - spit) * (1 - open);
+    s.mouth = (s.mouth + (p.gape - s.mouth) * windup) * (1 - bite) +
+      p.gape * p.chewOpen * open + Math.sin(Math.PI * spit);
+    s.bubble = clamp((t - p.bubbleStart) / (1 - p.bubbleStart));
+  }
+
+  // 共用一个绘制循环，仅更新当前显示的画布。
+  function frame(now) {
+    const s = { now, heroX: 0, enemyX: 0, hop: 0, dx: 0, dy: 0,
+      swing: 0, lean: 0, arc: 0, defeat: 0, death: 0, brace: 0, swallow: 0 };
+    if (canvas === battle) {
+      const progress = progressAt(now);
+      s.boss = Game.spec.boss;
+      s.challenge = !!Game.spec.rule;
+      s.final = Game.spec.final;
+      s.shield = Game.shielded;
+      if (brokenAt !== null) {
+        if (now < brokenAt) s.shield = Math.max(s.shield, brokenLayers);
+        else s.fragments = clamp((now - brokenAt) / Config.items.breakMs);
+        if (s.fragments === 1) brokenAt = null;
+      }
+      const inset = s.final ? Config.finale.inset : s.boss ? Config.boss.inset : 0;
+      s.heroX = p.startX - 80 + (p.endX - p.startX - inset) * progress;
+      s.urgent = Game.seconds <= p.warningSeconds;
+      s.brace = 1;
+      s.mouth = 0.18 + 0.72 * progress;
+      if (entryStart !== null) {
+        const t = clamp((now - entryStart) / a.entryMs);
+        s.enemyX = (1 - ease(t)) * a.entryPx;
+        const stride = s.boss ? Config.boss : a;
+        s.hop = -Math.abs(Math.sin(t * Math.PI * stride.steps)) * stride.hopPx;
+        if (s.boss && t === 1) {
+          const u = clamp((now - entryStart - a.entryMs) / a.shakeMs);
+          const wave = u * Math.PI * 2 * a.shakeCycles;
+          s.dy = Math.sin(wave) * (1 - u) * stride.shakePx;
+          s.dx = Math.sin(wave / 2) * (1 - u) * stride.shakePx / 2;
+          if (u === 1) entryStart = null;
+        }
+      }
+      if (queued && now >= queued.start) {
+        action = queued;
+        queued = null;
+        barFrom = displayed;
+        barStart = action.hit;
+      }
+      if (action) {
+        attack(s, now);
+        s.amount = action.damage;
+      }
+      const hp = action?.target ?? Game.monsterHp;
+      displayed = barFrom + (hp - barFrom) * ease(clamp((now - barStart) / a.barMs));
+      s.bar = { total, displayed, remaining: hp };
+      if (ending) {
+        const t = clamp((now - ending.start) / a.fallMs);
+        if (ending.eaten) eat(s, clamp((now - ending.start) / p.eatMs));
+        else if (ending.won) s.defeat = t;
+        else s.death = t;
+        if (ending.cleared) {
+          s.celebrate = clamp((now - ending.start - a.fallMs) / Config.finale.celebrateMs);
+          s.heroX += (120 - s.heroX) * ease(t);
+          s.shield = false;
+        }
+        s.brace *= 1 - Math.max(s.death, s.defeat, s.swallow);
+      }
+    }
+    if (canvas === battle) Skills.frame(s);
+    drawBattle(canvas, s);
+    if (canvas === battle) SkillArt.draw(s, battle);
+    if (ending?.done && !Skills.stolen && (s.eat === 1 || s.death === 1 || (s.celebrate ?? s.defeat) === 1)) {
+      ending.done();
+      ending.done = null;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // 封面与战斗区共用待机动画。
+  function init(cover, scene, icons) {
+    canvas = cover;
+    battle = scene;
+    hearts = icons;
+    requestAnimationFrame(frame);
+  }
+
+  return { init, enter, strike, finish, pushBack, resetHeart };
+})();

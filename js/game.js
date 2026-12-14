@@ -1,0 +1,136 @@
+const Game = {
+  status: 'start',
+  best: 0,
+  fastest: null,
+  fastestKey: 'sudoku-warrior-fastest',
+  recordKey: 'sudoku-warrior-best',
+
+  // 禁用本地存储时，仍可在本页面内记分。
+  readBest() {
+    try {
+      const value = Number(localStorage.getItem(this.recordKey));
+      if (Number.isSafeInteger(value) && value > this.best) this.best = Math.min(value, Config.lastLevel);
+      const time = localStorage.getItem(this.fastestKey);
+      const seconds = Number(time);
+      if (time && Number.isSafeInteger(seconds) && seconds >= 0 &&
+          (this.fastest === null || seconds < this.fastest)) this.fastest = seconds;
+    } catch {}
+  },
+
+  // 调试开局整局跳过，阵亡后重新开始恢复正常记分。
+  record(level) {
+    this.readBest();
+    if (this.debugRun || level <= this.best) return;
+    this.best = level;
+    this.newBest = true;
+    try { localStorage.setItem(this.recordKey, String(level)); } catch {}
+  },
+  // 最后一刀命中时锁定总用时，选道具和过关动画期间不暂停。
+  complete() {
+    this.elapsed = Math.max(0, Math.floor((Date.now() - this.startedAt) / 1000));
+    this.readBest();
+    this.newBest = !this.debugRun && (this.fastest === null || this.elapsed < this.fastest);
+    if (!this.newBest) return;
+    this.fastest = this.elapsed;
+    try { localStorage.setItem(this.fastestKey, String(this.elapsed)); } catch {}
+  },
+
+  slots: Array(Config.items.slots).fill(null),
+  shielded: 0,
+  sword: Config.sword,
+
+  // 本局强化独立于道具栏，阵亡后清除。
+  resetBoosts() {
+    this.maxHp = Config.maxHp;
+    this.sword = Config.sword;
+    this.bonus = this.shielded = 0;
+  },
+
+  // 上限已满时仍可获得回血效果。
+  upgrade({ stat, amount }) {
+    this[stat] += amount;
+    if (stat === 'maxHp') {
+      this.maxHp = Math.min(this.maxHp, Config.challenge.hpCap);
+      this.hp = Math.min(this.maxHp, this.hp + amount);
+    }
+  },
+
+  // 新局重置血量，正常过关只更新题目和截止时间。
+  start(level = 1, hp = Config.maxHp, rule) {
+    if (this.status !== 'won') {
+      const params = new URLSearchParams(location.search);
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills'].some(key => params.has(key));
+      this.startedAt = Date.now();
+      this.newBest = false;
+      this.slots.fill(null);
+      if (this.status === 'start' && params.get('items') === '1') {
+        this.slots = Object.keys(Config.items.types);
+      }
+      this.resetBoosts();
+      const sword = Number(params.get('sword'));
+      if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = sword;
+    }
+    const spec = Config.difficulty(level, rule, this.status === 'won' ? this.spec.initial : undefined);
+    const time = this.debugRun && Number(new URLSearchParams(location.search).get('time'));
+    const puzzle = Sudoku.create(spec);
+    spec.initial = this.monsterHp = puzzle.remaining;
+    spec.seconds = Number.isSafeInteger(time) && time > 0 ? time : spec.duration(puzzle.remaining) + this.bonus;
+    if (!rule) this.record(level);
+    Object.assign(this, puzzle, {
+      level, hp, spec, frozenPull: null, status: 'playing', seconds: spec.seconds,
+      deadline: Date.now() + spec.seconds * 1000
+    });
+    Skills.start();
+  },
+
+  // 每帧读取截止时间，加时后站位也能回退。结算时固定在最后的位置。
+  getPullProgress() {
+    if (this.frozenPull !== null) return this.frozenPull;
+    const left = (this.deadline - Date.now()) / (this.spec.seconds * 1000);
+    return Math.max(0, Math.min(1, 1 - left));
+  },
+
+  // 按实际经过的时间计算，避免切换标签页后计时变慢。
+  tick() {
+    if (this.status !== 'playing') return;
+    this.seconds = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+    if (!this.seconds) this.finish('lost');
+  },
+
+  // 保存胜负确定时的吸引进度。
+  finish(status) {
+    this.frozenPull = this.getPullProgress();
+    this.status = status;
+    Skills.finish(status);
+    if (status === 'cleared') this.complete();
+    if (status === 'lost') this.resetBoosts();
+  },
+
+  // 仅接受空格的合法输入，返回本次填写是否正确。
+  enter(i, digit, beforeBonus, hint = false) {
+    this.tick();
+    if (this.status !== 'playing' || !Skills.open(i) || (!hint && Skills.locks.has(digit)) ||
+        !(digit >= 1 && digit <= this.spec.size)) return;
+    if (this.answer[i] !== digit) {
+      if (this.shielded) this.shielded--;
+      else {
+        this.hp = Math.max(0, this.hp - (this.spec.rule === 'rage' ? Config.challenge.rage : 1));
+        if (!this.hp) this.finish('lost');
+      }
+      return false;
+    }
+    this.board[i] = digit;
+    const cap = Date.now() + this.spec.seconds * 1000;
+    if (this.seconds < this.spec.seconds && this.deadline < cap) {
+      beforeBonus?.();
+      this.deadline = Math.min(cap, this.deadline + Config.correctSeconds * 1000);
+      this.tick();
+    }
+    this.remaining--;
+    this.damage = Math.min(this.sword, this.monsterHp);
+    this.monsterHp -= this.damage;
+    if (!this.monsterHp) this.finish(this.spec.final ? 'cleared' : 'won');
+    else Skills.checkHp();
+    return true;
+  }
+};

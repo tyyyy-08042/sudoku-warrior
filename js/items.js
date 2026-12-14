@@ -1,0 +1,224 @@
+const Items = (() => {
+  const cfg = Config.items;
+  const all = { ...cfg.types, ...cfg.advanced };
+  const slots = document.getElementById('slots');
+  const choices = document.getElementById('choices');
+  const cancel = document.getElementById('cancel');
+  const next = document.getElementById('continue');
+  const prompt = document.querySelector('dialog p');
+  let update, fillHint, pending, picks, busy = false;
+  const paths = {
+    sword: 'M12 31 L33 6 L43 4 L41 15 L18 36 Z M7 26 L23 41 M14 34 L5 43 M20 28 L36 11',
+    heart: 'M24 42 C-16 15 14 -5 24 13 C36 -5 62 16 24 42 Z M17 23 L31 23 M24 16 L24 30',
+    clock: 'M20 4 L29 4 M24 4 L24 10 M37 13 L41 9 M24 16 L24 27 L33 30 M24 10 C48 10 47 44 24 44 C1 44 1 10 24 10 Z',
+    time: 'M10 6 Q25 5 38 6 L38 10 L10 10 Z M10 38 L38 38 L38 42 Q24 43 10 42 Z M14 10 C13 21 22 20 22 24 C22 28 13 28 14 38 M34 10 C35 20 26 21 26 24 C26 28 35 29 34 38 M18 16 Q24 18 30 16 L24 21 Z M18 36 L24 32 L30 36 M24 26 L24 28',
+    heal: 'M18 11 L17 5 L31 5 L30 11 M16 11 L32 11 L32 15 L16 15 Z M19 15 L19 19 C0 29 10 43 24 43 C40 43 46 28 29 19 L29 15 M11 28 Q17 25 24 28 T37 28 M24 30 L24 38 M20 34 L28 34 M15 32 L16 35',
+    hint: 'M14 6 Q25 7 38 6 Q44 6 42 14 L35 14 M38 6 Q33 6 35 17 L36 37 Q36 42 31 42 L10 42 Q4 42 6 34 L26 34 Q25 42 31 42 M14 6 Q9 6 11 17 L11 34 M17 15 L28 14 M17 21 Q23 20 29 21 M17 27 L24 27',
+    shield: 'M5 24 C5 -2 44 -1 43 24 C43 50 4 49 5 24 Z M10 24 C11 5 39 5 38 24 C38 43 10 42 10 24 Z M24 14 L31 24 L24 34 L17 24 Z M24 21 L24 27'
+  };
+
+  // 卡片和背包共用略带倾斜的手绘图。
+  function icon(id) {
+    const base = all[id].base;
+    const path = '<path d="' + paths[base || id] + '"/>';
+    const border = '<path d="M2 4 L45 3 L46 46 L3 45 Z M5 7 L42 6 L43 43 L6 42 Z" stroke-width="1.6"/>';
+    const star = '<path fill="#fffdf4" d="M40 -3 L43 4 L51 5 L45 10 L46 18 L39 14 L32 17 L34 9 L28 4 L36 4 Z"/>';
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+      (base ? border + '<g transform="translate(5 6) scale(.77)">' + path + '</g>' + star : path) + '</svg>';
+  }
+
+  // 灰色状态与键盘使用共用同一判断。
+  function usable(id) {
+    if (Game.spec.rule === 'seal' && Game.status === 'playing') return false;
+    if (id === 'hint' || all[id]?.base === 'hint') return Game.board.some((_, i) => Skills.open(i));
+    if (all[id]?.hp) return Game.hp < Game.maxHp;
+    if (all[id]?.limit) return Game.shielded < all[id].limit;
+    return !!id;
+  }
+
+  // 只更新变动的格子，避免计时刷新打断动画。
+  function refresh() {
+    const sealed = Game.spec.rule === 'seal' && Game.status === 'playing';
+    slots.classList.toggle('sealed', sealed);
+    Game.slots.forEach((id, i) => {
+      const button = slots.children[i];
+      const stolen = Skills.stolen?.index === i;
+      // 出手时已预留道具，爪子合拢时才撤下图标。
+      if (stolen && !Skills.stolen.grabbed) id = Skills.stolen.item;
+      button.classList.toggle('stolen', stolen && Skills.stolen.grabbed);
+      const item = all[id];
+      if (button.dataset.id !== (id || '')) {
+        button.dataset.id = id || '';
+        button.innerHTML = '<kbd>' + cfg.keys[i] + '</kbd>' +
+          '<svg class="lock" viewBox="0 0 32 32"><path fill="#faf8ef" d="M9 14 Q8 -5 23 6 Q25 8 24 14 M5 13 L27 12 L28 28 L5 29 Z M16 19 L16 23"/></svg>' +
+          (item ? icon(id) + '<span>' + item.name + '</span>' : '');
+        button.title = item?.description || '';
+      }
+      button.classList.toggle('unusable', !!id && !pending && !usable(id));
+      button.disabled = stolen || busy || (!pending && (Game.status !== 'playing' || !usable(id)));
+    });
+  }
+
+  // 先检查实际截止时间，避免在最后一次计时刷新前续命。
+  function use(i) {
+    const id = Game.slots[i];
+    if (Skills.stolen?.index === i || Game.status !== 'playing' || !usable(id)) return;
+    Game.tick();
+    if (!Game.seconds) return update();
+    const item = all[id];
+    Game.slots[i] = null;
+    const type = item.base || id;
+    if (type === 'hint') {
+      for (let n = 0; n < (item.count || 1) && Game.status === 'playing'; n++) {
+        const empty = Skills.empty();
+        if (!empty.length) break;
+        fillHint(empty[Math.floor(Math.random() * empty.length)], n > 0);
+      }
+      return;
+    }
+    if (type === 'time') {
+      Anim.pushBack();
+      Game.deadline += item.seconds * 1000;
+      Game.tick();
+      floatTime(item.seconds);
+    } else if (type === 'heal') {
+      Anim.resetHeart();
+      const heart = document.getElementById('hearts').children[Game.hp];
+      Game.hp = Math.min(Game.maxHp, Game.hp + item.hp);
+      heart.animate({ transform: ['scale(.6)', 'scale(1.6)', 'scale(1)'] }, Config.flashMs);
+    } else Game.shielded = item.limit;
+    update();
+  }
+
+  // 填对和沙漏共用飘字，填对时缩小并淡化。
+  function floatTime(seconds, small = false) {
+    const label = document.createElement('b');
+    label.className = small ? 'bonus small' : 'bonus';
+    label.textContent = '+' + seconds + (small ? '' : '秒');
+    document.getElementById('time').after(label);
+    label.animate([{ transform: 'translateY(22px)' }, { opacity: 0 }], cfg.floatMs)
+      .onfinish = () => label.remove();
+  }
+
+  // 每张独立按权重抽取，允许重复。
+  function draw() {
+    if (Game.spec.rule) {
+      const pool = Object.values(cfg.advanced);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    const types = Object.values(cfg.types);
+    let roll = Math.random() * types.reduce((sum, item) => sum + item.weight, 0);
+    return types.find(item => (roll -= item.weight) < 0);
+  }
+
+  // 取消时保留原来的三张卡片。
+  function choose(card = null) {
+    pending = card;
+    for (const option of choices.children) {
+      option.disabled = !!card;
+      option.classList.toggle('picked', option === card);
+    }
+    cancel.hidden = !card;
+    slots.classList.toggle('replace', !!card);
+    prompt.textContent = card ? '物品栏已满，点一个格子丢掉它' : '';
+    refresh();
+  }
+
+  // 弹窗仅在倒地结束后由界面调用。
+  function offer() {
+    picks = !Game.spec.rule && Game.spec.boss ? cfg.picks.boss : cfg.picks.normal;
+    deal();
+  }
+
+  // 每次领取后重新抽三张，替换取消不消耗次数。
+  function deal() {
+    document.getElementById('picks').textContent = !Game.spec.rule && Game.spec.boss ? 'Boss 奖励：还可以选 ' + picks + ' 次' : '';
+    choices.replaceChildren();
+    for (let i = 0; i < cfg.choices; i++) {
+      const item = draw();
+      const card = document.createElement('button');
+      card.dataset.id = item.id;
+      card.innerHTML = icon(item.id) + item.name + '<small>' + item.description + '</small>';
+      card.onclick = () => {
+        if (item.stat) {
+          Game.upgrade(item);
+          return next.click();
+        }
+        const index = Game.slots.findIndex((id, i) => !id && Skills.stolen?.index !== i);
+        if (index < 0) choose(card);
+        else collect(card, index);
+      };
+      choices.append(card);
+      card.animate({ transform: ['scale(.4)', 'scale(1.07)', 'scale(1)'], opacity: [0, 1, 1] },
+        { duration: cfg.popMs, delay: i * cfg.staggerMs, fill: 'backwards' });
+    }
+  }
+
+  let flight;
+  // 锁定选择，旧图淡出后把图标飞到指定格，落地再切关。
+  async function collect(card, i) {
+    if (busy || Skills.stolen?.index === i) return;
+    busy = cancel.disabled = true;
+    for (const option of choices.children) option.disabled = true;
+    slots.classList.remove('replace');
+    refresh();
+    const target = slots.children[i];
+    const source = card.querySelector('svg');
+    const from = source.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const flying = source.cloneNode(true);
+    flying.classList.add('flying');
+    Object.assign(flying.style, { left: from.x + 'px', top: from.y + 'px', width: from.width + 'px' });
+    document.body.append(flying);
+    const replacing = !!Game.slots[i];
+    Game.slots[i] = card.dataset.id;
+    const current = flight = { flying, target };
+    source.style.visibility = 'hidden';
+    if (replacing) {
+      await target.animate({ opacity: [1, 0] }, { duration: cfg.fadeMs, fill: 'forwards' }).finished.catch(() => {});
+      if (current !== flight) return;
+    }
+    const x = to.x + to.width / 2 - from.x - from.width / 2;
+    const y = to.y + to.height / 2 - from.y - from.height / 2;
+    await flying.animate([{ transform: 'none' }, { transform: 'translate(' + x + 'px,' + y + 'px) scale(.45)' }],
+      { duration: cfg.flyMs, easing: 'ease-in-out' }).finished.catch(() => {});
+    if (current !== flight) return;
+    flight = null;
+    flying.remove();
+    target.getAnimations().forEach(animation => animation.cancel());
+    busy = cancel.disabled = false;
+    card.remove();
+    choose();
+    if (--picks === 0) next.click();
+    else deal();
+  }
+
+  // 清理奖励状态，避免阵亡弹窗残留卡片。
+  function close() {
+    // 飞行中也可放弃剩余奖励，保留已经确定的选择。
+    if (flight) {
+      for (const el of [flight.target, flight.flying]) el.getAnimations().forEach(anim => anim.cancel());
+      flight.flying.remove();
+      flight = null;
+      busy = cancel.disabled = false;
+    }
+    document.getElementById('picks').textContent = '';
+    choices.replaceChildren();
+    choose();
+  }
+
+  // 每格始终绑定固定下标，替换模式只接受点选。
+  function init(refreshUI, hint) {
+    update = refreshUI;
+    fillHint = hint;
+    cancel.onclick = () => choose();
+    slots.style.setProperty('--pulse', cfg.pulseMs + 'ms');
+    for (let i = 0; i < cfg.slots; i++) {
+      const button = document.createElement('button');
+      button.onclick = () => pending ? collect(pending, i) : use(i);
+      slots.append(button);
+    }
+  }
+
+  return { icon, init, use, refresh, offer, close, floatTime };
+})();

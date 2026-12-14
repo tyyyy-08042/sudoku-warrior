@@ -1,0 +1,241 @@
+const UI = (() => {
+  // 简化按编号查找页面元素的操作。
+  const get = id => document.getElementById(id);
+  const dialog = document.querySelector('dialog');
+  const cells = get('board').children;
+  let selected = -1;
+  let timer;
+
+  // 分钟可超过两位，秒数始终补齐两位。
+  function formatTime(seconds) {
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }
+
+  // 立即冻结结算时的信息栏，等待动画完成。
+  function refresh() {
+    const { level, seconds, hp, status } = Game;
+    get('level').textContent = '第 ' + level + ' 关';
+    get('boss').hidden = !Game.spec.boss;
+    get('time').classList.toggle('urgent', seconds <= Config.pull.warningSeconds && status === 'playing');
+    get('time').style.animationDuration = Config.pull.flashMs + 'ms';
+    get('time').textContent = formatTime(seconds);
+    get('boss').querySelector('b').textContent = Game.spec.rule ?
+      '挑战：' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '最终 Boss' : 'Boss';
+    get('boosts').textContent = [
+      Game.sword > Config.sword && '剑×' + Game.sword,
+      Game.maxHp > Config.maxHp && '上限+' + (Game.maxHp - Config.maxHp),
+      Game.bonus && '时间+' + Game.bonus + '秒'
+    ].filter(Boolean).join(' · ');
+    Array.from(get('hearts').children).forEach((heart, i) => {
+      heart.textContent = i < hp ? '♥' : '♡';
+    });
+    Items.refresh();
+    if (status === 'playing') return;
+    clearInterval(timer);
+    Anim.finish(showResult);
+  }
+
+  // 在最后一帧之后显示结算按钮。
+  function showResult() {
+    const { level, status } = Game;
+    const won = status === 'won';
+    dialog.querySelector('h2').textContent = won ? '第 ' + level + ' 关通过！' : '勇士阵亡';
+    dialog.querySelector('p').textContent = won ? '' : (Game.seconds ? '' : '勇士被怪物吃掉了…… ') + '你闯到了第 ' + level + ' 关';
+    get('continue').textContent = won ? '放弃，直接下一关' : '重新开始';
+    dialog.classList.toggle('reward', won);
+    get('resultBest').textContent = won ? '' : bestText();
+    get('record').hidden = won || !Game.newBest;
+    const cleared = status === 'cleared';
+    get('resultHp').hidden = !cleared;
+    if (cleared) {
+      dialog.querySelector('h2').textContent = '恭喜通关！';
+      dialog.querySelector('p').textContent = '本局总用时：' + formatTime(Game.elapsed);
+      get('resultHp').textContent = '♥'.repeat(Game.hp);
+      get('resultBest').textContent = '最快通关：' + (Game.fastest === null ? '--:--' : formatTime(Game.fastest));
+      get('continue').textContent = '再玩一次';
+    }
+    if (Game.spec.rule) {
+      if (won) dialog.querySelector('h2').textContent = '挑战成功！';
+      else dialog.querySelector('p').textContent = '挑战失败…… 你闯到了第 ' + level + ' 关';
+    }
+    if (won) {
+      Items.offer();
+      dialog.show();
+    } else {
+      dialog.showModal();
+      if (Game.newBest) get('record').animate(
+        { transform: ['scale(.5)', 'translateY(-8px) scale(1.2)', 'scale(1)', 'translateY(-4px)', 'scale(1)'] },
+        Config.recordMs);
+    }
+  }
+
+  // 调试局可能还没有任何正式纪录。
+  function bestText() {
+    if (Game.fastest !== null) return '已通关 · 最快 ' + formatTime(Game.fastest);
+    return Game.best ? '最高纪录：第 ' + Game.best + ' 关' : '';
+  }
+
+  // 高亮所选空格及其所在行、列、宫。
+  function select(index) {
+    if (Game.status !== 'playing' || !Skills.open(index)) return;
+    selected = index;
+    const n = Game.spec.size;
+    Array.from(cells).forEach((cell, i) => {
+      cell.classList.toggle('selected', i === index);
+      cell.classList.toggle('peer', Math.floor(i / n) === Math.floor(index / n) ||
+        i % n === index % n || Sudoku.box(i, Game.spec) === Sudoku.box(index, Game.spec));
+    });
+  }
+
+  // 新输入可以立即覆盖红字，取消旧回调以免擦掉正确数字。
+  function fill(digit, hint = false, follow = false) {
+    const cell = cells[selected];
+    if (!cell || Game.status !== 'playing') return;
+    const protectedBefore = Game.shielded;
+    const correct = Game.enter(selected, digit, () => {
+      Anim.pushBack();
+      Items.floatTime(Config.correctSeconds, true);
+    }, hint);
+    if (correct !== undefined) {
+      Anim.strike(correct, !correct && protectedBefore, follow);
+      clearTimeout(cell.flashTimer);
+      cell.classList.remove('error');
+      cell.textContent = digit;
+      if (!correct) {
+        cell.classList.add('error');
+        cell.flashTimer = setTimeout(() => {
+          cell.textContent = '';
+          cell.classList.remove('error');
+        }, Config.flashMs);
+      } else {
+        if (hint) cell.animate([{ background: '#a8dcff' }, { background: 'transparent' }], Config.flashMs);
+        for (const item of cells) item.classList.remove('peer', 'selected');
+      }
+    }
+    refresh();
+  }
+
+  // 方向键跳过已锁定的格子，行列边缘停止。
+  function onKey(event) {
+    if (Game.status === 'start' && event.key === 'Enter' && !event.repeat) {
+      event.preventDefault();
+      return start();
+    }
+    if (Game.status !== 'playing') return;
+    const slot = Config.items.keys.indexOf(event.key.toUpperCase());
+    if (slot >= 0 && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) Items.use(slot);
+    const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (/^[1-9]$/.test(event.key) && !event.repeat) fill(Number(event.key));
+    if (!Object.hasOwn(moves, event.key)) return;
+    event.preventDefault();
+    if (selected < 0) return select(Skills.empty()[0]);
+    const [dr, dc] = moves[event.key];
+    const n = Game.spec.size;
+    let row = Math.floor(selected / n), col = selected % n;
+    while (true) {
+      row += dr;
+      col += dc;
+      if (row < 0 || row >= n || col < 0 || col >= n) return;
+      const i = row * n + col;
+      if (Skills.open(i)) return select(i);
+    }
+  }
+
+  // 按当前尺寸重建棋盘、宫线和数字按钮。
+  function start(level, hp, rule) {
+    Game.start(level, hp, rule);
+    get('hearts').replaceChildren();
+    for (let i = 0; i < Game.maxHp; i++) get('hearts').append(document.createElement('span'));
+    get('hearts').classList.toggle('compact', Game.maxHp > Config.maxHp);
+    selected = -1;
+    get('intro').hidden = true;
+    get('play').hidden = false;
+    const { size, rows, cols } = Game.spec;
+    get('board').classList.toggle('large', size === 9);
+    Anim.enter(Game.monsterHp);
+    get('play').style.setProperty('--n', size);
+    get('board').replaceChildren();
+    get('keys').replaceChildren();
+    Game.board.forEach((digit, i) => {
+      const cell = document.createElement('div');
+      const r = Math.floor(i / size), c = i % size;
+      cell.className = digit ? 'cell given' : 'cell';
+      if (r) cell.style.borderTop = r % rows ? '1px solid #89877e' : '3px solid';
+      if (c) cell.style.borderLeft = c % cols ? '1px solid #89877e' : '3px solid';
+      if (digit) cell.textContent = digit;
+      else cell.onclick = () => select(i);
+      get('board').append(cell);
+    });
+    for (let d = 1; d <= size; d++) {
+      const key = document.createElement('button');
+      key.textContent = d;
+      key.onclick = () => {
+        key.blur();
+        fill(d);
+      };
+      get('keys').append(key);
+    }
+    refresh();
+    timer = setInterval(() => {
+      const before = Game.seconds;
+      Game.tick();
+      if (before !== Game.seconds) refresh();
+    }, Config.tickMs);
+  }
+
+  // 规则只抽一次，接受时沿用门前预告的结果。
+  function gate() {
+    const rules = Config.challenge.rules;
+    const keys = Object.keys(rules);
+    const rule = keys[Math.floor(Math.random() * keys.length)];
+    dialog.classList.remove('reward');
+    dialog.querySelector('h2').textContent = '接受挑战吗？';
+    dialog.querySelector('p').textContent = '规则：' + rules[rule].join(' —— ');
+    get('resultBest').textContent = '成功：高级奖励三选一 / 失败：勇士阵亡';
+    get('continue').textContent = '不了，继续前进';
+    get('accept').hidden = false;
+    get('accept').onclick = () => {
+      dialog.close();
+      get('accept').hidden = true;
+      start(Game.level, Game.hp, rule);
+    };
+    dialog.showModal();
+  }
+
+  // 绑定只需注册一次的页面事件。
+  function init() {
+    Game.readBest();
+    get('best').textContent = bestText();
+    Anim.init(get('cover'), get('battle'), get('hearts').children);
+    get('start').onclick = () => start();
+    dialog.oncancel = event => event.preventDefault();
+    Items.init(refresh, (index, follow) => {
+      select(index);
+      fill(Game.answer[index], true, follow);
+    });
+    get('continue').onclick = () => {
+      Items.close();
+      dialog.close();
+      if (!get('accept').hidden) get('accept').hidden = true;
+      else if (Game.status === 'won' && !Game.spec.rule && Game.level % Config.challenge.interval === 0) {
+        return gate();
+      }
+      if (Game.status === 'won') start(Math.min(Config.lastLevel, Game.level + 1), Game.hp);
+      else start();
+    };
+    document.addEventListener('keydown', onKey);
+  }
+
+  // 火焰命中当前格时，连同行列高亮一起清除。
+  function syncSkills() {
+    if (Skills.burns.has(selected)) {
+      selected = -1;
+      for (const cell of cells) cell.classList.remove('peer', 'selected');
+    }
+    Array.from(cells).forEach((cell, i) => cell.classList.toggle('burnt', Skills.burns.has(i)));
+    Array.from(get('keys').children).forEach((key, i) => key.disabled = Skills.locks.has(i + 1));
+    Items.refresh();
+  }
+
+  return { init, start, syncSkills };
+})();

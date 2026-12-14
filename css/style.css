@@ -1,0 +1,99 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: #1c1b18;
+  font: 18px "Microsoft YaHei", sans-serif;
+  text-align: center;
+  background-color: #faf8ef;
+  background-image: linear-gradient(#71675212 1px, transparent 1px),
+                    linear-gradient(90deg, #71675212 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+main { width: min(94vw, 60vh, 540px); }
+button {
+  font: bold 21px "Microsoft YaHei", sans-serif;
+  color: inherit;
+  cursor: pointer;
+  background: #fffef8;
+  border: 2px solid;
+  border-radius: 7px 4px 8px 5px;
+  box-shadow: 2px 3px currentColor;
+  padding: 11px 38px;
+}
+button:hover { background: #eeeade; }
+button:active { transform: translate(2px, 3px); box-shadow: none; }
+h1, h2 { font-family: KaiTi, STKaiti, "Microsoft YaHei", sans-serif; }
+h1 {
+  font-size: min(10vh, 15vw);
+  letter-spacing: .08em;
+  margin: 0;
+  transform: rotate(-3deg);
+}
+h1::after {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 76%;
+  border-top: 5px solid;
+  border-radius: 50%;
+}
+canvas { display: block; width: 100%; }
+#cover { margin: 4vh auto 2vh; }
+header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-size: min(3vh, 24px);
+  border-bottom: 2px solid;
+  padding: 0 2px 6px;
+  text-align: left;
+}
+#time.urgent { color: #cd3333; animation: warning ease-in-out infinite; }
+@keyframes warning { 50% { opacity: 0.35; } }
+#time { font: bold min(4vh, 32px) Consolas, monospace; }
+#hearts, #resultHp { color: #cd3333; text-align: right; font: min(3.6vh, 30px) "Segoe UI Symbol", sans-serif; }
+#board, #keys { display: grid; grid-template-columns: repeat(var(--n), 1fr); }
+#board {
+  aspect-ratio: 1;
+  grid-template-rows: repeat(var(--n), 1fr);
+  background: #fffef9;
+  border: 3px solid;
+  container-type: inline-size;
+}
+.cell {
+  display: grid;
+  place-items: center;
+  font: 400 min(7vh, calc(56cqw / var(--n))) Arial, sans-serif;
+  user-select: none;
+}
+#board.large .cell { font-size: calc(68cqw / 9); line-height: 1; }
+.cell:empty { cursor: pointer; }
+.given { font-weight: 700; }
+.peer { background: #e2f2fc; }
+.selected { background: #afdafa; box-shadow: inset 0 0 0 2px #729fbe; }
+.error { background: #ffb3ae; color: #aa1919; }
+#keys { gap: 1vh; margin-top: 2vh; }
+#keys button { padding: 0; height: min(6.5vh, 58px); font: bold min(3.4vh, 29px) Arial; }
+dialog { color: inherit; background: #faf8ef; border: 3px solid; padding: 32px 48px; box-shadow: 5px 6px; }
+dialog::backdrop { background: #29281f55; }
+h2 { font-size: 36px; margin: 0 0 18px; }
+p:empty { display: none; }
+
+#intro small { display: block; margin-top: 18px; color: #625f55; font-size: 14px; }
+#play:has(#boss:not([hidden])) strong { font-size: min(2.45vh, 20px); }
+#play:has(#boss:not([hidden])) #battle { width: 125%; margin-left: -12.5%; }
+#play:has(#boss:not([hidden])) #board { margin-inline: min(2.25vh, 23px); }
+#play:has(#boss:not([hidden])) header { grid-template-columns: auto 1fr auto; }
+#play:has(#boss:not([hidden])) #time { text-align: center; }
+#boss b, #record { color: #ba2929; }
+#record { font-size: 24px; font-weight: bold; }
+#picks { font-weight: bold; }
+.bonus.small { font-size: 13px; opacity: .62; left: 56%; }
+#effects { display: none; position: fixed; pointer-events: none; z-index: 3; }
+.cell.burnt { pointer-events: none; color: transparent; }
+#keys button:disabled:not(.incoming) { background: #d9d7cf; color: #77746e; cursor: default; }
+#slots button.stolen::after { content: "被偷"; font-weight: bold; transform: rotate(-7deg); }
+#slots.replace button.stolen { animation: none; }

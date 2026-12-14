@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数独勇士</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/items.css">
+</head>
+<body>
+  <main>
+    <section id="intro">
+      <h1>数独勇士</h1>
+      <canvas id="cover" width="960" height="320"></canvas>
+      <button id="start">开始闯关</button>
+      <p id="best"></p>
+      <small>点格子 + 数字键 / 数字按钮填数 · 方向键移动 · Q W E R 使用道具</small>
+    </section>
+    <section id="play" hidden>
+      <header>
+        <strong><span id="level"></span><span id="boss" hidden> · <b>Boss</b></span></strong>
+        <span id="time"></span>
+        <span id="hearts"></span>
+      </header>
+      <div class="scene">
+        <small id="boosts"></small>
+        <canvas id="battle" width="960" height="320"></canvas>
+      </div>
+      <div id="board"></div>
+      <div id="keys"></div>
+      <div id="slots"></div>
+    </section>
+  </main>
+  <dialog>
+    <h2></h2>
+    <div id="picks"></div>
+    <div id="choices"></div>
+    <p></p>
+    <p id="resultHp" hidden></p>
+    <p id="resultBest"></p>
+    <p id="record" hidden>新纪录！</p>
+    <button id="accept" hidden>接受挑战</button>
+    <button id="cancel" hidden>取消</button>
+    <button id="continue"></button>
+  </dialog>
+  <script src="js/config.js"></script>
+  <script src="js/sudoku.js"></script>
+  <script src="js/skills.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/draw-fire.js"></script>
+  <script src="js/draw-chain.js"></script>
+  <script src="js/draw-extra.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/anim.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
