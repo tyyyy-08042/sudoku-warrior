@@ -25,7 +25,7 @@ const Gear = {
   updateHealth() {
     const old = Game.maxHp;
     Game.maxHp = Math.min(Config.challenge.hpCap,
-      Config.maxHp + Game.healthBonus + (Game.gear.head?.hp || 0));
+      Config.maxHp + Game.healthBonus + (Game.gear.head?.hp || 0)) - Game.story.princessMax;
     Game.hp = Math.min(Game.maxHp, Game.hp + Math.max(0, Game.maxHp - old));
   },
 

@@ -51,7 +51,7 @@ const Anim = (() => {
     entryStart = null;
     const start = performance.now();
     const duration = correct ? a.attackMs : a.counterMs;
-    action = { correct, blocked, critical: correct && Game.critical, damage: Game.damage, target: Game.monsterHp, start, duration, hit: start + duration * a.contact };
+    action = { princess: !correct && Game.hitPrincess, correct, blocked, critical: correct && Game.critical, damage: Game.damage, target: Game.monsterHp, start, duration, hit: start + duration * a.contact };
     if (correct) {
       barFrom = displayed;
       barStart = action.hit;
@@ -59,7 +59,7 @@ const Anim = (() => {
       if (blocked) {
         brokenAt = action.hit;
         brokenLayers = blocked;
-      } else blinking = hearts[Game.hp];
+      } else blinking = hearts[action.princess ? Game.maxHp + Game.story.princessHp : Game.hp];
     }
   }
 
@@ -94,6 +94,13 @@ const Anim = (() => {
     s.arcX = offset;
     s.lean = recoil * a.leanAngle;
     s.red = hurt > 0 && hurt < 0.65;
+    if (action.princess) {
+      s.heroX = offset;
+      s.lean = 0;
+      s.red = false;
+      s.grab = rush;
+      s.arcX -= 84;
+    }
     s.correct = correct;
     s.critical = action.critical;
     s.swing = swing * (s.critical ? Config.crit.swing : 1);
@@ -153,6 +160,11 @@ const Anim = (() => {
       s.urgent = Game.seconds <= p.warningSeconds;
       s.brace = 1;
       s.mouth = 0.18 + 0.72 * progress;
+      s.story = Game.status === 'lost' && StoryArt.lost || Game.story;
+      if (s.story.abby === '救了' || s.story.princess === '救了' || s.story.princess === '被抓走') {
+        s.heroX += Config.story.partySpace * (1-progress);
+      }
+      s.walk = s.heroX;
       if (entryStart !== null) {
         const t = clamp((now - entryStart) / a.entryMs);
         s.enemyX = (1 - ease(t)) * a.entryPx;
@@ -193,6 +205,7 @@ const Anim = (() => {
       }
     }
     if (canvas === battle) Skills.frame(s);
+    if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);
     if (canvas === battle) SkillArt.draw(s, battle);
     if (ending?.done && !Skills.stolen && (s.eat === 1 || s.death === 1 || (s.celebrate ?? s.defeat) === 1)) {

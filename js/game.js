@@ -1,4 +1,5 @@
 const Game = {
+  story: Story.fresh(),
   status: 'start',
   best: 0,
   fastest: null,
@@ -50,7 +51,7 @@ const Game = {
   upgrade({ stat, amount }) {
     if (stat !== 'maxHp') this[stat] += amount;
     else {
-      const capped = this.maxHp === Config.challenge.hpCap;
+      const capped = this.maxHp + this.story.princessMax === Config.challenge.hpCap;
       this.healthBonus += amount;
       Gear.updateHealth();
       if (capped) this.hp = Math.min(this.maxHp, this.hp + amount);
@@ -61,7 +62,7 @@ const Game = {
   start(level = 1, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story'].some(key => params.has(key));
       this.startedAt = Date.now();
       this.newBest = false;
       this.slots.fill(null);
@@ -71,7 +72,9 @@ const Game = {
       this.resetBoosts();
       this.lostGear = null;
       this.hp = hp;
+      this.story = Story.fresh();
       Gear.reset(this.debugRun ? params : null);
+      if (this.debugRun) Story.debug(params);
       hp = this.hp;
       const sword = Number(params.get('sword'));
       if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = sword;
@@ -124,6 +127,8 @@ const Game = {
     if (this.status !== 'playing' || !Skills.open(i) || (!hint && Skills.locks.has(digit)) ||
         !(digit >= 1 && digit <= this.spec.size)) return;
     if (this.answer[i] !== digit) {
+      this.hitPrincess = Princess.counter();
+      if (this.hitPrincess) return false;
       if (this.shielded) this.shielded--;
       else {
         this.hp = Math.max(0, this.hp - (this.spec.rule === 'rage' ? Config.challenge.rage : 1));

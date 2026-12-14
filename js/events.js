@@ -2,7 +2,7 @@ const Events = (() => {
   const cfg = Config.events;
 
   // 事件只提供内容与效果，弹窗统一处理选择、结果和后续流程。
-  function show({ title, description, draw, options }, done) {
+  function show({ title, description, draw, options, resultMs = cfg.resultMs }, done) {
     const dialog = document.createElement('dialog');
     dialog.className = 'road';
     dialog.innerHTML = '<h2></h2><canvas width="160" height="160"></canvas><p></p><div></div>';
@@ -23,16 +23,19 @@ const Events = (() => {
     for (const option of options) {
       const button = document.createElement('button');
       button.textContent = option.label;
-      button.onclick = event => {
+      button.disabled = !!option.disabled;
+      button.onclick = async event => {
         event.stopPropagation();
         if (resolved) return;
         resolved = true;
-        const result = option.effect();
-        if (!result) return advance();
-        caption.textContent = result;
         buttons.replaceChildren();
+        const result = await option.effect(dialog.querySelector('canvas'));
+        UI.rebuildHearts();
+        if (!result) return advance();
+        caption.textContent = result.text || result;
+        if (result.delta) buttons.textContent = '理智 ' + (result.delta > 0 ? '+' : '−') + Math.abs(result.delta);
         dialog.onclick = advance;
-        timer = setTimeout(advance, cfg.resultMs);
+        timer = setTimeout(advance, resultMs);
       };
       buttons.append(button);
     }
@@ -86,6 +89,8 @@ const Events = (() => {
         { label: '吃掉', effect() {
           const gain = Math.min(cfg.heal, Game.maxHp - Game.hp);
           Game.hp += gain;
+          const pink = Princess.heal();
+          if (pink) return '恢复了 ' + gain + ' 点血量，公主恢复了 ' + pink + ' 点血量';
           return gain ? '恢复了 ' + gain + ' 点血量' : '已经吃饱了';
         } },
         { label: '不要', effect: () => '留下了鸡腿' }
@@ -96,7 +101,10 @@ const Events = (() => {
   // Boss 掉落优先，调试事件只替换普通关的随机抽取。
   function afterReward(done) {
     if (Game.spec.rule || Game.spec.final) return done();
-    if (Game.spec.boss) return show(gear(), done);
+    const key = Config.story.levels[Game.level];
+    const proceed = () => key ? StoryEvents.show(key, done) : done();
+    if (Game.spec.boss) return show(gear(), proceed);
+    if (key) return proceed();
     const pool = { gear, food };
     if (Object.hasOwn(pool, Game.forcedEvent)) return show(pool[Game.forcedEvent](), done);
     if (Math.random() >= cfg.chance) return done();

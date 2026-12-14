@@ -32,7 +32,7 @@ function drawBattle(canvas, s) {
   const mouthX = 390 + (p.mouthX - 390) * scaleEnemy;
   const mouthY = p.groundY + (p.mouthY + breath - p.groundY) * scaleEnemy;
   if (s.boss) {
-    // 技能关的镜头左移，给血条下方的技能名留出整列。
+    // 技能关的镜头左移，保持技能落点坐标不变。
     if (!s.challenge) ctx.translate(-Config.skills.sceneOffset, 0);
     // 镜头以地面中心为基准拉远，给王冠和血条留白。
     ctx.translate(240, p.groundY);
@@ -217,7 +217,7 @@ function drawBattle(canvas, s) {
     if (s.boss) {
       ink('M362 92 L358 80 L371 84 L383 96 Z M394 91 L406 80 L419 77 L415 94 Z', 3, true);
     }
-    drawFrontClaw(ctx, s, ink, pivot);
+    if (!s.claw || s.cast) drawFrontClaw(ctx, s, ink, pivot);
     if (s.eat !== undefined) eatingHead();
     ctx.restore();
   }
@@ -270,10 +270,13 @@ function drawBattle(canvas, s) {
     ctx.restore();
   }
 
+  if (s.story) StoryArt.background(ctx,s,ink);
   ink('M24 124 Q79 121 159 124 M39 129 L60 128 M312 124 Q384 122 455 124 M426 129 L444 129', 2);
   if (s.brace) wind();
+  if (s.story) Princess.companions(ctx,s);
   if (s.correct) { enemy(); hero(); }
   else { hero(); enemy(); }
+  if (s.claw) Princess.claw(ctx,s);
   // 星星和彩带从勇士两侧抛出，落下时渐隐。
   if (s.celebrate > 0 && s.celebrate < 1) {
     for (let i = 0; i < 16; i++) {
@@ -325,6 +328,7 @@ function drawBattle(canvas, s) {
     }
     ctx.restore();
   }
+  if (s.boss) StoryArt.speech(ctx,s);
   if (s.bar && (!s.boss || s.eat === undefined)) health();
   if (s.damage !== undefined) {
     ctx.fillStyle = red;

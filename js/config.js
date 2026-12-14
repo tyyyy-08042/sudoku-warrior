@@ -1,4 +1,12 @@
 const Config = {
+  story: {
+    min: 0, max: 10, initial: 2, dark: 2, gray: 5, bright: 9,
+    changes: { compass: [2,-1,-2], princess: [2,-1], abby: [2,-1,-3], photo: [3,-3,-1] },
+    levels: { 4: 'compass', 10: 'princess', 13: 'abby', 23: 'photo' },
+    partySpace: 42, rescueCost: 1, eatHeal: 2, princessHeal: 1,
+    openingMs: 5500, cardMs: 3700, speechMs: 2500, photoMs: 3000, resultMs: 3200,
+    burnMs: 1400, captureMs: 1050, noticeMs: 2000, ambientMs: 14500, trembleMs: 550
+  },
   lastLevel: 30,
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
   events: { chance: .3, gearChance: .75, heal: 2, resultMs: 1000 },
@@ -29,8 +37,8 @@ const Config = {
       { hp: 2 / 3, cast: ['chain'] },
       { hp: 1 / 3, cast: ['fire', 'chain'] }
     ],
-    titleMs: 2000, fadeMs: 400, chargeMs: 1000, gapMs: 500, castMs: 460,
-    labelInset: 9, sceneOffset: 23, armClearance: 23, hoverPx: 42, grabPx: 33,
+    titleMs: 2000, chargeMs: 1000, gapMs: 500, castMs: 460,
+    sceneOffset: 23, armClearance: 23, hoverPx: 42, grabPx: 33,
     launchMs: 180, sweepMs: 1200, retractMs: 420, igniteMs: 400, repairMs: 500,
     sparks: 20, chargeSparks: 6, smokeMs: 1250, sparkMs: 380, flickerMs: 65,
     tongues: 7, shakePx: 1.5, shakeMs: 24, lunge: .24,

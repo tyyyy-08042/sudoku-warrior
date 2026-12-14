@@ -11,9 +11,31 @@ const UI = (() => {
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   }
 
+  // 事件改变上限时立即换色，避免等到下一关才看到分血。
+  function rebuildHearts() {
+    get('hearts').replaceChildren();
+    const pink = Game.story.princess === '救了' ? Game.story.princessMax : 0;
+    for (let i = 0; i < Game.maxHp + pink; i++) {
+      const heart = document.createElement('span');
+      if (i >= Game.maxHp) heart.className = 'pink';
+      get('hearts').append(heart);
+    }
+    get('hearts').classList.toggle('compact', get('hearts').children.length > Config.maxHp);
+    updateHearts();
+  }
+
+  // 保留原有元素，避免打断受伤闪烁。
+  function updateHearts() {
+    let pink = 0;
+    Array.from(get('hearts').children).forEach((heart, i) => {
+      const filled = heart.classList.contains('pink') ? pink++ < Game.story.princessHp : i < Game.hp;
+      heart.textContent = filled ? '♥' : '♡';
+    });
+  }
+
   // 立即冻结结算时的信息栏，等待动画完成。
   function refresh() {
-    const { level, seconds, hp, status } = Game;
+    const { level, seconds, status } = Game;
     get('level').textContent = '第 ' + level + ' 关';
     get('boss').hidden = !Game.spec.boss;
     get('time').classList.toggle('urgent', seconds <= Config.pull.warningSeconds && status === 'playing');
@@ -23,12 +45,10 @@ const UI = (() => {
       '挑战：' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '最终 Boss' : 'Boss';
     get('boosts').textContent = [
       Game.sword > Config.sword && '剑×' + Game.sword,
-      Game.maxHp > Config.maxHp && '上限+' + (Game.maxHp - Config.maxHp),
+      Game.healthBonus && '血量上限 +' + Game.healthBonus,
       Game.bonus && '时间+' + Game.bonus + '秒'
     ].filter(Boolean).join(' · ');
-    Array.from(get('hearts').children).forEach((heart, i) => {
-      heart.textContent = i < hp ? '♥' : '♡';
-    });
+    updateHearts();
     Items.refresh();
     if (status === 'playing') return;
     clearInterval(timer);
@@ -38,6 +58,7 @@ const UI = (() => {
   // 在最后一帧之后显示结算按钮。
   function showResult() {
     const { level, status } = Game;
+    if (status === 'lost') Story.resetAfterLoss();
     const won = status === 'won';
     dialog.querySelector('h2').textContent = won ? '第 ' + level + ' 关通过！' : '勇士阵亡';
     dialog.querySelector('p').textContent = won ? '' : (Game.seconds ? '' : '勇士被怪物吃掉了…… ') + '你闯到了第 ' + level + ' 关';
@@ -143,10 +164,15 @@ const UI = (() => {
 
   // 按当前尺寸重建棋盘、宫线和数字按钮。
   function start(level, hp, rule) {
+    if (Game.status === 'story') return;
+    Story.before(level, rule, () => begin(level, hp, rule));
+  }
+
+  // 章节卡结束后才启动倒计时。
+  function begin(level, hp, rule) {
     Game.start(level, hp, rule);
-    get('hearts').replaceChildren();
-    for (let i = 0; i < Game.maxHp; i++) get('hearts').append(document.createElement('span'));
-    get('hearts').classList.toggle('compact', Game.maxHp > Config.maxHp);
+    Story.enter();
+    rebuildHearts();
     GearArt.refresh();
     selected = -1;
     get('intro').hidden = true;
@@ -241,5 +267,5 @@ const UI = (() => {
     Items.refresh();
   }
 
-  return { init, start, syncSkills };
+  return { init, start, syncSkills, rebuildHearts };
 })();

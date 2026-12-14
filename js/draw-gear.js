@@ -168,8 +168,13 @@ const GearArt = (() => {
     shield(ctx, s.gear?.shield);
     ink('M71 49 Q52 33 34 45 Q48 41 65 55 M65 52 Q46 51 39 66 L70 56', 2, true);
     ink('M113 53 C113 22 67 22 67 53 C67 84 113 84 113 53 Z M68 51 L111 44');
-    ink('M98 54 L99 59 M107 53 L108 57 M88 77 L80 98 M85 82 L60 92 L50 82', 5);
+    ctx.save();
+    if (s.story?.sanity <= Config.story.dark) ctx.strokeStyle = red;
+    ink('M98 54 L99 59 M107 53 L108 57', 5);
+    ctx.restore();
+    ink('M88 77 L80 98 M85 82 L60 92 L50 82', 5);
     helmet(ctx, s.gear?.head);
+    if (s.story) StoryArt.hero(ctx,s);
     // 魔王反击时双角也会逼近，勇士提前竖剑格挡。
     const distance = s.heroX - (s.final ? Math.min(0, s.enemyX) : 0);
     const guard = s.brace * Math.min(1, Math.max(0, (distance - 72) / 100));

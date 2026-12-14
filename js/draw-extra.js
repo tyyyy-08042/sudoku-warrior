@@ -174,38 +174,12 @@ const SkillArt = (() => {
     }
   }
 
-  // Boss 画布左右加宽，常驻技能名按战斗区内沿定位，避开血量数字。
-  function title(s, r) {
-    const names = Skills.names.map(id => c.names[id]);
+  // 只保留蓄力预警。
+  function warning(s, r) {
     ctx.save();
     ctx.translate(r.x, r.y);
     ctx.scale(r.width / 480, r.height / 160);
     ctx.fillStyle = black;
-    if (s.titleAge < c.titleMs) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (c.titleMs - s.titleAge) / c.fadeMs);
-      ctx.translate(240, 78);
-      ctx.rotate(-.045);
-      ctx.font = 'bold 27px KaiTi, STKaiti, cursive';
-      const label = 'Boss 技能：' + names.join(' · ');
-      ctx.strokeStyle = paper;
-      ctx.lineWidth = 9;
-      ctx.strokeText(label, 0, 0, 435);
-      ctx.fillText(label, 0, 0, 435);
-      ctx.restore();
-    } else {
-      ctx.font = 'bold 14px KaiTi, STKaiti, sans-serif';
-      const right = board.parentElement.getBoundingClientRect().right;
-      ctx.textAlign = 'right';
-      ctx.strokeStyle = paper;
-      ctx.lineWidth = 4;
-      const x = (right - r.x) * 480 / r.width - c.labelInset;
-      names.forEach((name, i) => {
-        const y = 31 + 17 * i;
-        ctx.strokeText(name, x, y);
-        ctx.fillText(name, x, y);
-      });
-    }
     if (s.charging) {
       ctx.translate(276 - c.sceneOffset + s.enemyX * (s.final ? Config.finale : Config.boss).zoom, 47);
       ctx.rotate(-.25);
@@ -241,7 +215,7 @@ const SkillArt = (() => {
     if (s.hand) hand = screen(s.hand);
     ctx.lineCap = 'round';
     if (s.titleAge === undefined) return steal(s);
-    title(s, r);
+    warning(s, r);
     if (s.chest) drawChains(ctx, s, keys, center, hand, screen(s.chest));
     if (Skills.trails.length || s.kindling) drawFire(ctx, s, cells, center, s.mouthPoint && screen(s.mouthPoint));
     if (Skills.stolen) steal(s);

@@ -154,7 +154,36 @@ const Items = (() => {
     }
   }
 
-  let flight;
+  // 罗盘交换也走原来的背包替换和飞入动画，取消即放弃道具。
+  function exchange(done) {
+    const item = draw();
+    const index = Game.slots.indexOf(null);
+    if (index >= 0) {
+      Game.slots[index] = item.id;
+      refresh();
+      return done();
+    }
+    const dialog = next.closest('dialog');
+    dialog.querySelector('h2').textContent = item.name;
+    const card = document.createElement('button');
+    card.dataset.id = item.id;
+    card.innerHTML = icon(item.id) + item.description;
+    choices.append(card);
+    next.hidden = true;
+    picks = 1;
+    choose(card);
+    dialog.show();
+    // 完成或取消后恢复三选一的按钮行为。
+    exchangeDone = () => {
+      exchangeDone = null;
+      next.hidden = false;
+      dialog.close();
+      close();
+      done();
+    };
+  }
+
+  let flight, exchangeDone;
   // 锁定选择，旧图淡出后把图标飞到指定格，落地再切关。
   async function collect(card, i) {
     if (busy || Skills.stolen?.index === i) return;
@@ -189,6 +218,7 @@ const Items = (() => {
     busy = cancel.disabled = false;
     card.remove();
     choose();
+    if (exchangeDone) return exchangeDone();
     if (--picks === 0) next.click();
     else deal();
   }
@@ -211,7 +241,7 @@ const Items = (() => {
   function init(refreshUI, hint) {
     update = refreshUI;
     fillHint = hint;
-    cancel.onclick = () => choose();
+    cancel.onclick = () => exchangeDone ? exchangeDone() : choose();
     slots.style.setProperty('--pulse', cfg.pulseMs + 'ms');
     for (let i = 0; i < cfg.slots; i++) {
       const button = document.createElement('button');
@@ -220,5 +250,5 @@ const Items = (() => {
     }
   }
 
-  return { icon, init, use, refresh, offer, close, floatTime };
+  return { exchange, icon, init, use, refresh, offer, close, floatTime };
 })();
