@@ -41,7 +41,7 @@ const UI = (() => {
     const won = status === 'won';
     dialog.querySelector('h2').textContent = won ? '第 ' + level + ' 关通过！' : '勇士阵亡';
     dialog.querySelector('p').textContent = won ? '' : (Game.seconds ? '' : '勇士被怪物吃掉了…… ') + '你闯到了第 ' + level + ' 关';
-    get('continue').textContent = won ? '放弃，直接下一关' : '重新开始';
+    get('continue').textContent = won ? '放弃剩余奖励' : '重新开始';
     dialog.classList.toggle('reward', won);
     get('resultBest').textContent = won ? '' : bestText();
     get('record').hidden = won || !Game.newBest;
@@ -147,6 +147,7 @@ const UI = (() => {
     get('hearts').replaceChildren();
     for (let i = 0; i < Game.maxHp; i++) get('hearts').append(document.createElement('span'));
     get('hearts').classList.toggle('compact', Game.maxHp > Config.maxHp);
+    GearArt.refresh();
     selected = -1;
     get('intro').hidden = true;
     get('play').hidden = false;
@@ -217,8 +218,11 @@ const UI = (() => {
       Items.close();
       dialog.close();
       if (!get('accept').hidden) get('accept').hidden = true;
-      else if (Game.status === 'won' && !Game.spec.rule && Game.level % Config.challenge.interval === 0) {
-        return gate();
+      else if (Game.status === 'won' && !Game.spec.rule && !Game.spec.final) {
+        return Events.afterReward(() => {
+          if (Game.level % Config.challenge.interval === 0) gate();
+          else start(Game.level + 1, Game.hp);
+        });
       }
       if (Game.status === 'won') start(Math.min(Config.lastLevel, Game.level + 1), Game.hp);
       else start();

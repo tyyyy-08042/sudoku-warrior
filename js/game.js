@@ -2,8 +2,8 @@ const Game = {
   status: 'start',
   best: 0,
   fastest: null,
-  fastestKey: 'sudoku-warrior-fastest',
-  recordKey: 'sudoku-warrior-best',
+  fastestKey: 'sudoku-warrior-fastest-30',
+  recordKey: 'sudoku-warrior-best-30',
 
   // 禁用本地存储时，仍可在本页面内记分。
   readBest() {
@@ -48,10 +48,12 @@ const Game = {
 
   // 上限已满时仍可获得回血效果。
   upgrade({ stat, amount }) {
-    this[stat] += amount;
-    if (stat === 'maxHp') {
-      this.maxHp = Math.min(this.maxHp, Config.challenge.hpCap);
-      this.hp = Math.min(this.maxHp, this.hp + amount);
+    if (stat !== 'maxHp') this[stat] += amount;
+    else {
+      const capped = this.maxHp === Config.challenge.hpCap;
+      this.healthBonus += amount;
+      Gear.updateHealth();
+      if (capped) this.hp = Math.min(this.maxHp, this.hp + amount);
     }
   },
 
@@ -59,7 +61,7 @@ const Game = {
   start(level = 1, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event'].some(key => params.has(key));
       this.startedAt = Date.now();
       this.newBest = false;
       this.slots.fill(null);
@@ -67,6 +69,10 @@ const Game = {
         this.slots = Object.keys(Config.items.types);
       }
       this.resetBoosts();
+      this.lostGear = null;
+      this.hp = hp;
+      Gear.reset(this.debugRun ? params : null);
+      hp = this.hp;
       const sword = Number(params.get('sword'));
       if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = sword;
     }
@@ -80,6 +86,7 @@ const Game = {
       level, hp, spec, frozenPull: null, status: 'playing', seconds: spec.seconds,
       deadline: Date.now() + spec.seconds * 1000
     });
+    this.shielded = Math.max(this.shielded, this.gear.shield?.layers || 0);
     Skills.start();
   },
 
@@ -103,7 +110,12 @@ const Game = {
     this.status = status;
     Skills.finish(status);
     if (status === 'cleared') this.complete();
-    if (status === 'lost') this.resetBoosts();
+    if (status === 'lost') {
+      // 阵亡后只有倒地和吐剑动画继续使用旧外观。
+      this.lostGear = this.gear;
+      this.gear = { head: null, weapon: null, shield: null };
+      this.resetBoosts();
+    }
   },
 
   // 仅接受空格的合法输入，返回本次填写是否正确。
@@ -127,8 +139,7 @@ const Game = {
       this.tick();
     }
     this.remaining--;
-    this.damage = Math.min(this.sword, this.monsterHp);
-    this.monsterHp -= this.damage;
+    Gear.strike();
     if (!this.monsterHp) this.finish(this.spec.final ? 'cleared' : 'won');
     else Skills.checkHp();
     return true;

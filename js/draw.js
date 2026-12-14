@@ -78,63 +78,7 @@ function drawBattle(canvas, s) {
     ctx.restore();
   }
 
-  // 勇士先屈膝，再绕髋部向左躺下。
-  function hero() {
-    if (s.swallow === 1) return;
-    const cheer = s.celebrate || 0;
-    const lift = Math.min(1, cheer * 4);
-    const jump = Math.min(1, Math.max(0, (cheer - 0.12) * 2));
-    const knee = Math.min(1, s.death / a.kneelPart);
-    const fall = Math.max(0, (s.death - a.kneelPart) / (1 - a.kneelPart));
-    ctx.save();
-    ctx.translate(0, -4 * jump * (1 - jump) * Config.finale.jumpPx);
-    if (s.red && !s.correct) ctx.strokeStyle = ctx.fillStyle = red;
-    // 围绕嘴巴缩放，勇士的中心同时向嘴巴靠拢。
-    ctx.translate(mouthX, mouthY);
-    ctx.scale(1 - s.swallow, 1 - s.swallow);
-    ctx.translate(-mouthX, -mouthY);
-    ctx.translate(s.heroX - fall * a.fallSlidePx, knee * a.kneelPx * (1 - fall));
-    if (s.brace) {
-      ctx.save();
-      ctx.globalAlpha = 0.55 * s.brace;
-      ctx.translate(-p.trailPx * ((s.now / p.flowMs) % 1), 0);
-      ink('M34 120 L55 120 M43 125 L61 125 M87 123 L118 122 M95 128 L110 127', 2);
-      ctx.restore();
-    }
-    // 屈膝时小腿折向身后，倒地时双脚沿地面滑开。
-    const leg = (standing, bent, lying) => Math.round(
-      standing * (1 - knee) + bent * (knee - fall) + lying * fall);
-    const ground = Math.round(122 - knee * a.kneelPx * (1 - fall));
-    ink(`M80 98 L${leg(69, 91, 101)} ${leg(110, 106, 110)}
-      L${leg(57, 65, 136)} ${ground}
-      M80 98 L${leg(108, 105, 108)} ${leg(100, 89, 95)}
-      L${leg(120, 113, 125)} ${ground}`, 5);
-    const struggle = Math.sin(s.now * 2 * Math.PI / p.struggleMs) *
-      (s.urgent ? p.urgentShake : p.shake);
-    pivot(80, 98, -s.brace * (p.lean + struggle) - fall * Math.PI / 2 - (s.correct ? 0 : s.lean));
-    ctx.translate(0, Math.sin(phase) * a.breathPx * (1 - s.death));
-    if (s.bound && !s.binding) ctx.translate(Config.skills.strugglePx * Math.sin(s.now / Config.skills.shakeMs), 0);
-    if (s.bound || Skills.breaks?.length) s.chest = new DOMPoint(85, 85).matrixTransform(ctx.getTransform());
-    ink('M71 49 Q52 33 34 45 Q48 41 65 55 M65 52 Q46 51 39 66 L70 56', 2, true);
-    ink('M113 53 C113 22 67 22 67 53 C67 84 113 84 113 53 Z M68 51 L111 44');
-    ink('M98 54 L99 59 M107 53 L108 57 M88 77 L80 98 M85 82 L60 92 L50 82', 5);
-    // 魔王反击时双角也会逼近，勇士提前竖剑格挡。
-    const distance = s.heroX - (s.final ? Math.min(0, s.enemyX) : 0);
-    const guard = s.brace * Math.min(1, Math.max(0, (distance - 72) / 100));
-    pivot(85, 82, fall * a.dropArmAngle + guard * 0.55 - lift * 0.42);
-    ink('M85 82 L107 89 L135 76', 5);
-    // 靠近怪物时将剑竖起，避免剑尖穿过怪物。
-    pivot(135, 76, -lift * 0.55 - guard * 1.38 + (s.correct ? s.swing * a.swordAngle * (s.bound ? Config.skills.swingScale : 1) : 0) + fall * a.dropSwordAngle);
-    sword();
-    if (!lift && !s.death && !guard) ink('M197 16 L201 7 M214 22 L224 16 M216 35 L226 37', 2);
-    ctx.restore();
-  }
-
-  // 手持和吐出时共用剑的轮廓。
-  function sword() {
-    ink('M123 84 L146 69 M135 58 L155 83 M141 65 L184 34 L206 30 L193 47 L150 75', 3.5);
-    ink('M153 64 L194 37', 2);
-  }
+  const hero = () => GearArt.hero(ctx, s, ink, pivot, phase, mouthX, mouthY, red);
 
   // 两种表情共用角和尖冠，随头部一起运动。
   function horns() {
@@ -245,7 +189,7 @@ function drawBattle(canvas, s) {
     const scale = p.swordScale * Math.min(1, t * 2);
     ctx.scale(scale, scale);
     ctx.translate(-165, -57);
-    sword();
+    GearArt.blade(ctx, s.gear?.weapon, s.now, ink);
     ctx.restore();
   }
 
@@ -352,14 +296,14 @@ function drawBattle(canvas, s) {
     ctx.save();
     ctx.globalAlpha = s.arc;
     if (!s.correct) ctx.translate(s.arcX, 0);
-    if (s.correct) ink('M330 9 Q417 60 341 129 Q405 61 330 9', 1, true);
+    if (s.correct) ink(s.critical ? 'M319 4 Q435 58 332 130 Q397 61 319 4' : 'M330 9 Q417 60 341 129 Q405 61 330 9', 1, true);
     else ink('M147 31 Q86 58 143 104 M159 35 Q99 62 155 108 M171 39 Q111 66 167 112', 3);
     ctx.restore();
   }
   // 圆盾随勇士移动，爪击命中后沿圆周散开。
   if (s.shield || s.fragments < 1) {
     ctx.save();
-    ctx.translate(s.heroX + 122, 83);
+    ctx.translate(s.heroX + 122, 83 - (s.jump || 0));
     if (s.shield > 1) outerShield(ink);
     if (s.shield) {
       const rim = 'M-21 0 C-21 -28 21 -28 21 0 C21 28 -21 28 -21 0 Z';
@@ -386,7 +330,8 @@ function drawBattle(canvas, s) {
     ctx.fillStyle = red;
     ctx.globalAlpha = 1 - s.damage;
     ctx.font = 'bold 23px Arial';
-    ctx.fillText('-' + s.amount, 305, 51 - s.damage * a.risePx);
+    if (s.critical) GearArt.criticalText(ctx, s);
+    else ctx.fillText('-' + s.amount, 305, 51 - s.damage * a.risePx);
     ctx.globalAlpha = 1;
   }
 }

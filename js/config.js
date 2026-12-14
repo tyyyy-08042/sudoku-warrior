@@ -1,5 +1,15 @@
 const Config = {
-  lastLevel: 50,
+  lastLevel: 30,
+  crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
+  events: { chance: .3, gearChance: .75, heal: 2, resultMs: 1000 },
+  gear: {
+    chapterSize: 10, weights: [[.7, .3, 0], [.3, .5, .2], [.1, .4, .5]],
+    flameMs: 85,
+    head: [{ name: '皮帽', hp: 1 }, { name: '铁盔', hp: 2 }, { name: '金盔', hp: 3 }],
+    weapon: [{ name: '铁剑', rate: .1 }, { name: '利剑', rate: .2 },
+      { name: '烈焰剑', rate: .2, multiple: 3 }],
+    shield: [{ name: '木盾', layers: 1 }, { name: '铁盾', layers: 2 }]
+  },
   finale: { scale: 1.55, zoom: 0.69, groundOffset: 9, clawAngle: 0.92, barY: -76, inset: 52, jumpPx: 27, celebrateMs: 1500 },
   maxHp: 5,
   sword: 1,
@@ -88,10 +98,10 @@ const Config = {
     enemyInsetPx: 20, dropArmAngle: 1.8, dropSwordAngle: 0.5
   },
   stages: [
-    { first: 1, last: 3, size: 4, rows: 2, cols: 2, min: 6, max: 8, perCell: 12 },
-    { first: 4, last: 8, size: 6, rows: 2, cols: 3, min: 14, max: 20, perCell: 9 },
-    { first: 9, get last() { return Config.lastLevel; }, size: 9, rows: 3, cols: 3, min: 40, max: 55,
-      step: 1, perCell: 7, decay: 0.11, minimum: 2.5 }
+    { first: 1, last: 2, size: 4, rows: 2, cols: 2, min: 6, max: 8, perCell: 12 },
+    { first: 3, last: 6, size: 6, rows: 2, cols: 3, min: 14, max: 20, perCell: 9 },
+    { first: 7, get last() { return Config.lastLevel; }, size: 9, rows: 3, cols: 3, min: 40, max: 55,
+      step: 1, perCell: 7, decay: 0.2, minimum: 2.5 }
   ],
 
   // 按关卡计算目标空格数和本关时限。

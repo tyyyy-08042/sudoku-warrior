@@ -43,7 +43,7 @@ const Anim = (() => {
   function strike(correct, blocked, follow) {
     if (follow) {
       queued = { ...action, start: action.start + action.duration, hit: action.hit + action.duration,
-        damage: Game.damage, target: Game.monsterHp };
+        critical: Game.critical, damage: Game.damage, target: Game.monsterHp };
       return;
     }
     queued = null;
@@ -51,7 +51,7 @@ const Anim = (() => {
     entryStart = null;
     const start = performance.now();
     const duration = correct ? a.attackMs : a.counterMs;
-    action = { correct, blocked, damage: Game.damage, target: Game.monsterHp, start, duration, hit: start + duration * a.contact };
+    action = { correct, blocked, critical: correct && Game.critical, damage: Game.damage, target: Game.monsterHp, start, duration, hit: start + duration * a.contact };
     if (correct) {
       barFrom = displayed;
       barStart = action.hit;
@@ -95,11 +95,14 @@ const Anim = (() => {
     s.lean = recoil * a.leanAngle;
     s.red = hurt > 0 && hurt < 0.65;
     s.correct = correct;
-    s.swing = swing;
+    s.critical = action.critical;
+    s.swing = swing * (s.critical ? Config.crit.swing : 1);
+    if (s.critical) s.jump = Config.crit.jumpPx * Math.sin(Math.PI * clamp(t / a.retreat));
     s.arc = Math.sin(Math.PI * clamp((t - a.contact / 2) / (a.retreat - a.contact / 2)));
     if (correct) {
       if (elapsed >= 0 && elapsed < a.floatMs) s.damage = elapsed / a.floatMs;
-    } else {
+    }
+    if (!correct || s.critical) {
       const shake = clamp(elapsed / a.shakeMs);
       const phase = shake * a.shakeCycles * Math.PI * 2;
       s.dx = Math.sin(phase) * (1 - shake) * a.shakePx;
@@ -135,6 +138,7 @@ const Anim = (() => {
       swing: 0, lean: 0, arc: 0, defeat: 0, death: 0, brace: 0, swallow: 0 };
     if (canvas === battle) {
       const progress = progressAt(now);
+      s.gear = Game.lostGear || Game.gear;
       s.boss = Game.spec.boss;
       s.challenge = !!Game.spec.rule;
       s.final = Game.spec.final;

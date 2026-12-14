@@ -53,7 +53,15 @@ body:has(.reward[open])::before {
 .flying { position: fixed; z-index: 4; pointer-events: none; }
 
 .scene { position: relative; }
-#boosts { position: absolute; left: 0; top: 3px; font-size: min(1.7vh, 14px); }
+#loadout, #gear { display: flex; align-items: center; gap: 4px; }
+#loadout { position: absolute; top: 1px; right: 88%; flex-direction: row-reverse; white-space: nowrap; }
+#gear canvas { width: min(3vh, 27px); border: 1px solid; border-radius: 4px; background: #fffdf4; }
+#gear canvas.empty { border: 1px dashed #89877e; background: transparent; }
+.road canvas { width: 128px; margin: auto; }
+.road { max-width: min(90vw, 700px); }
+.road h2 { font-size: min(4vh, 32px); }
+.road button { margin: 0 8px; font-size: 20px; }
+#boosts { font-size: min(1.7vh, 14px); }
 #hearts.compact { font-size: min(2.55vh, 21px); white-space: nowrap; }
 #play:has(#boss:not([hidden])) strong:has(+ #time + #hearts.compact) { font-size: min(2vh, 17px); }
 #slots svg, #choices svg, .flying { overflow: visible; }
