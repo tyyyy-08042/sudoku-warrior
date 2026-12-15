@@ -40,8 +40,8 @@ const Gear = {
     const sword = Game.gear.weapon;
     Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < Game.baseCrit + (sword?.rate || 0));
     if (factor) Game.spec.firstCrit = false;
-    const damage = Game.sword * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
-    Game.damage = Math.min(Game.monsterHp, damage);
+    const damage = (Game.sword + (Game.spec.enchanted || 0)) * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
+    Game.damage = Math.min(Game.monsterHp, Robbery.damage(damage));
     Game.monsterHp -= Game.damage;
   },
 

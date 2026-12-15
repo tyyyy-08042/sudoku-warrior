@@ -36,13 +36,14 @@ const UI = (() => {
   // 立即冻结结算时的信息栏，等待动画完成。
   function refresh() {
     const { level, seconds, status } = Game;
+    ShopArt.wallet();
     get('level').textContent = `第 ${Config.chapter(level)} 章 · ${level}/${Config.lastLevel}` +
       (Game.spec.boss ? '' : ' · ' + (Mobs.id ? Config.mobs.types[Mobs.id][1] : '热身'));
     get('boss').hidden = !Game.spec.boss;
     get('time').classList.toggle('urgent', seconds <= Config.pull.warningSeconds && status === 'playing');
     get('time').style.animationDuration = Config.pull.flashMs + 'ms';
     get('time').textContent = formatTime(seconds);
-    get('boss').querySelector('b').textContent = Game.spec.rule ?
+    get('boss').querySelector('b').textContent = Game.spec.robbery ? '商人' : Game.spec.rule ?
       '挑战：' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '最终 Boss' : 'Boss';
     get('boosts').textContent = [
       Game.sword > Config.sword && '剑×' + Game.sword,
@@ -52,10 +53,10 @@ const UI = (() => {
     Magic.clock();
     updateHearts();
     Items.refresh();
-    if (status === 'playing' || status === 'learning' || status === 'magic') return;
+    if (status === 'playing' || status === 'learning' || status === 'magic' || status === 'rolling') return;
     clearInterval(timer);
     if (Magic.skipped) return get('continue').click();
-    Anim.finish(showResult);
+    Anim.finish(() => Shop.reward(showResult));
   }
 
   // 在最后一帧之后显示结算按钮。
@@ -82,6 +83,7 @@ const UI = (() => {
       if (won) dialog.querySelector('h2').textContent = '挑战成功！';
       else dialog.querySelector('p').textContent = '挑战失败…… 你闯到了第 ' + level + ' 关';
     }
+    if (!won && Game.spec.robbery) dialog.querySelector('p').textContent = '你倒在了商人的脚边。';
     if (won) {
       Items.offer();
       dialog.show();
@@ -148,12 +150,20 @@ const UI = (() => {
 
   // 方向键跳过已锁定的格子，行列边缘停止。
   function onKey(event) {
+    if (Shop.puzzle) {
+      if (!event.repeat && /^[1-9]$/.test(event.key)) Shop.answer(+event.key);
+      return;
+    }
     if (document.querySelector('#journal[open]') || event.target.id === 'readDiary') return;
     if (Game.status === 'start' && event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
       return start();
     }
     if (Game.status !== 'playing') return;
+    if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (event.key.toUpperCase() === 'D') return Relics.use('dice');
+      if (event.key.toUpperCase() === 'F') return Relics.use('pencil');
+    }
     if (event.key.toUpperCase() === 'T' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) return Magic.use();
     const slot = Config.items.keys.indexOf(event.key.toUpperCase());
     if (slot >= 0 && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) Items.use(slot);
@@ -182,6 +192,7 @@ const UI = (() => {
 
   // 章节卡结束后才启动倒计时。
   function begin(level, hp, rule) {
+    document.querySelector('.shopNote')?.remove();
     Game.start(level, hp, rule);
     Story.enter();
     if (Game.spec.penalty) Items.floatTime(Game.spec.penalty);
@@ -217,10 +228,11 @@ const UI = (() => {
     }
     refresh();
     Mobs.introduce();
+    if (Game.status === 'playing') Relics.freeze();
     timer = setInterval(() => {
       const before = Game.seconds;
       Game.tick();
-      if (before !== Game.seconds) refresh();
+      if (before !== Game.seconds || Game.status === 'won' || Game.status === 'lost') refresh();
       else Magic.clock();
     }, Config.tickMs);
   }
@@ -287,5 +299,5 @@ const UI = (() => {
     Items.refresh();
   }
 
-  return { refresh, highlight, init, start, syncSkills, rebuildHearts };
+  return { begin, fill, refresh, highlight, init, start, syncSkills, rebuildHearts };
 })();

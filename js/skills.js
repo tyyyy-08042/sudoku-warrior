@@ -32,6 +32,7 @@ const Skills = {
     this.burns.clear();
     this.locks.clear();
     const { spec, level, debugRun, slots } = Game;
+    if (spec.robbery) return Robbery.start();
     if (!spec.boss || spec.rule) return;
     const c = Config.skills;
     const param = debugRun && new URLSearchParams(location.search).get('skills');

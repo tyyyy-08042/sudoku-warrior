@@ -1,6 +1,6 @@
 const Photo = (() => {
   // 用渐变填出圆润的脸、衣服和手臂。
-  function portrait(canvas) {
+  function portrait(canvas,solo=false) {
     const ctx = canvas.getContext('2d');
     // 同一光源下的椭圆体。
     function oval(x,y,w,h,light,shade=light) {
@@ -43,6 +43,7 @@ const Photo = (() => {
       ctx.fill(new Path2D('M-23 31 Q0 38 23 31 Q0 48 -23 31'));
       ctx.restore();
     }
+    if (solo) return person(160,130,1.2,-.04,'#ffda7b','#b8763b');
     ctx.fillStyle = '#fff7de';
     ctx.fillRect(0,0,960,680);
     ctx.beginPath();
@@ -119,5 +120,5 @@ const Photo = (() => {
       requestAnimationFrame(frame);
     });
   }
-  return { view, burn };
+  return { view, burn, portrait };
 })();

@@ -29,7 +29,7 @@ const Mobs = {
     if (Object.hasOwn(c.types, this.forced)) this.id = this.forced;
     this.half = false;
     this.lastShield = null;
-    this.steals = 0;
+    this.bites = this.steals = 0;
     this.cooldown = 0;
     this.due = Magic.now() + c.firstMs;
     if (this.id === 'shield') this.raise();
@@ -52,6 +52,7 @@ const Mobs = {
       Guide.since += pause;
       Princess.delaySpeech(pause);
       Game.status = 'playing';
+      Relics.freeze();
       Items.refresh();
     }), Config.anim.entryMs);
   },
@@ -110,10 +111,10 @@ const Mobs = {
   },
 
   // 扣时只改变截止时间，不进入玩家受伤流程。
-  deduct(seconds) {
+  deduct(seconds, floor = Config.mobs.floor) {
     const now = Date.now(), left = Game.deadline - now;
     Anim.pushBack();
-    Game.deadline -= Math.min(seconds * 1000, Math.max(0, left - Config.mobs.floor * 1000));
+    Game.deadline -= Math.min(seconds * 1000, Math.max(0, left - floor * 1000));
     Game.seconds = Math.ceil((Game.deadline - now) / 1000);
     Items.floatTime(-seconds);
   },
@@ -129,8 +130,7 @@ const Mobs = {
     }
     if (now < this.due) return;
     if (this.id === 'bat') {
-      Game.monsterHp = Math.min(Game.spec.initial, Game.monsterHp + c.heal);
-      this.feedback('吸血');
+      this.bite();
       this.resetBite();
       return;
     }
@@ -151,6 +151,28 @@ const Mobs = {
     const duration = thief ? c.chaseMs : c.limitMs[Game.spec.size];
     this.active = { targets, start: now, end: now + duration, duration, count: 0 };
     this.due = Infinity;
+  },
+
+  // 阿比优先挡下第一口，只有实际掉血才计入本关上限。
+  bite() {
+    const c = Config.mobs;
+    Game.hitPrincess = false;
+    if (Game.story.abby === '救了' && !Game.spec.guarded) {
+      Game.spec.guarded = true;
+      this.feedback('汪！');
+    } else if (this.bites >= c.biteLimit || Game.hp <= c.heal) {
+      this.deduct(c.bitePenalty);
+      this.feedback('命中');
+    } else if (Game.shielded) {
+      Anim.strike(false,Game.shielded--);
+    } else {
+      this.bites++;
+      Game.hp -= c.heal;
+      Game.monsterHp = Math.min(Game.spec.initial,Game.monsterHp+c.heal);
+      Anim.strike(false,0);
+      this.feedback('吸血');
+    }
+    UI.refresh();
   },
 
   // 第二次偷窃需要半血且第一次追逐已结束。
@@ -207,6 +229,7 @@ const Mobs = {
 
   // 收招后绘制短暂的命中或回收动画。
   feedback(name) {
+    if (name === '打断！') Game.spec.counters = (Game.spec.counters || 0)+1;
     this.effect = { name, start: Magic.now(), targets: this.active?.targets };
   }
 };

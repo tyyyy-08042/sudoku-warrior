@@ -45,15 +45,13 @@ const MobArt = (() => {
         s.fx = effect.name;
         s.t = t;
         const rush = Math.sin(Math.PI * Math.sqrt(t));
-        if (s.fx === '吸血' || s.fx === '命中') {
+        if (s.fx === '命中') {
           s.enemyX -= rush * (Config.anim.counterPx-s.walk);
           s.mouth += rush;
-          if (s.fx === '命中') {
-            s.heroX += c.pullPx*Math.sin(t*Math.PI);
-            s.swing = rush;
-            s.correct = false;
-            s.red = rush > .85;
-          }
+          s.heroX += c.pullPx*Math.sin(t*Math.PI);
+          s.swing = rush;
+          s.correct = false;
+          s.red = rush > .85;
         } else if (s.fx === '打断！') s.tilt = rush*Config.anim.leanAngle;
       }
     }
@@ -146,9 +144,10 @@ const MobArt = (() => {
   // 时间环从十二点方向缩短，最后几秒闪动。
   function ring(ctx,x,y,r,left,total) {
     ctx.save();
-    ctx.strokeStyle = red;
+    const warning = Mobs.id === 'bat' ? c.biteWarning : c.flashMs;
+    ctx.strokeStyle = Mobs.id === 'bat' && left > warning ? '#242120' : red;
     ctx.lineWidth = 3;
-    if (left < c.flashMs && left%c.blinkMs < c.blinkMs/2) ctx.globalAlpha *= .3;
+    if (left <= warning && left%c.blinkMs < c.blinkMs/2) ctx.globalAlpha *= .3;
     ctx.beginPath();
     ctx.arc(x,y,r,-Math.PI/2,Math.PI*(2*clamp(left/total)-.5));
     ctx.stroke();

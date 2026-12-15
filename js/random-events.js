@@ -12,10 +12,6 @@ const RandomEvents = (() => {
     well: ['低语的井', '一口很深的井。井底有人在叫一个名字……那是你的名字吗？',
       ['往下喊回去', '井底的人叫出了你的名字。你几乎想起来了。', '井底传来一阵笑声。笑声越来越近。'],
       ['走开', '你没有回头。脚边有一个别人落下的沙漏。']],
-    merchant: ['看不清脸的商人', '"什么都能换。"他的脸上什么都没有。',
-      ['用血换（血量上限 −' + c.healthCost + '）', '他收下了你的一部分。'],
-      ['用理智换（理智 −' + c.sanityCost + '）', '他收下了一些你不该忘记的东西。'],
-      ['不交易', '他朝你鞠了一躬，消失了。地上留着一颗药丸。']],
     wall: ['墙上的刻字', '墙上刻着一行字："（随机一句刻字）"',
       ['读一读', '你把这句话记在了心里。']],
     musicbox: ['旧八音盒', '一个旧八音盒。上了发条，它就会响。',
@@ -37,19 +33,16 @@ const RandomEvents = (() => {
   // 等概率选择一个元素。
   const one = list => list[Math.floor(Math.random() * list.length)];
 
-  // 交易按钮与事件池使用相同的条件。
+  // 赌徒按钮与事件池使用相同的条件。
   function disabled(id, index) {
     if (id === 'gambler') return index === 0 && !Game.slots.some(Boolean);
-    if (id !== 'merchant') return false;
-    return (index === 0 && Game.maxHp <= c.minHp) ||
-      (index === 1 && Game.story.sanity < c.sanityCost);
+    return false;
   }
 
   // 先剔除已完成和无法参与的事件，再按剩余总权重抽一次。
   function eligible(id) {
     if (id === 'diary') return Diary.available;
     if (Game.story.seen.includes(id)) return false;
-    if (id === 'merchant') return !disabled(id,0) || !disabled(id,1);
     return !disabled(id,0);
   }
 
@@ -62,23 +55,6 @@ const RandomEvents = (() => {
     const ids = Object.keys(c.weights).filter(eligible);
     let roll = Math.random() * ids.reduce((sum,id) => sum + c.weights[id], 0);
     return ids.find(id => (roll -= c.weights[id]) < 0);
-  }
-
-  // 上限损失独立于头盔，换装和分血后仍保留。
-  function trade(index, rewards, result) {
-    const advanced = Object.values(Config.items.advanced);
-    if (index === 0) {
-      // 即使头盔与强化之和超过八点，交易也只收一点；后续强化仍能补回。
-      Game.story.healthCost += c.healthCost;
-      Game.story.healthCeiling -= c.healthCost;
-      Gear.updateHealth();
-      rewards.push(Items.advanced());
-    } else if (index === 1) {
-      result.boost = Game.reward(one(advanced.filter(item => item.stat)));
-      Game.upgrade(result.boost);
-      return -c.sanityCost;
-    } else heal();
-    return 0;
   }
 
   // 小礼物和糖只恢复勇士的血。
@@ -95,7 +71,6 @@ const RandomEvents = (() => {
       fallen: ['随机普通道具', '下一关开局护盾 +' + c.shield + ' 层'],
       mirror: ['下一关首次有效命中必定暴击', '本局暴击率 +' + Math.round(c.crit*100) + '%'],
       well: ['也许会想起什么，也许不会', next],
-      merchant: ['随机高级道具', '随机永久强化', small],
       wall: ['下一关时间 +' + c.wallSeconds + ' 秒'],
       musicbox: [cost, Config.items.types.time.name],
       imp: [small, Game.reward(Config.items.advanced.sword).name],
@@ -136,9 +111,6 @@ const RandomEvents = (() => {
           text = results[1];
           delta = c.sanity.well[1];
         }
-        break;
-      case 'merchant':
-        delta = trade(index, rewards, result);
         break;
       case 'wall':
         Game.story.penalty += c.wallSeconds;
@@ -188,7 +160,7 @@ const RandomEvents = (() => {
     const options = choices.map(([label,...results],i) => {
       const blocked = disabled(id,i);
       return {
-        label: blocked && id === 'merchant' && !i ? '血量不够' : label,
+        label,
         hint: Events.hint(benefit(id,i), id === 'well' ? 0 : c.sanity[id]?.[i]),
         disabled: blocked,
         effect: canvas => resolve(id,i,results,canvas,rewards)

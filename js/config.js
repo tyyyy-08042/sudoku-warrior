@@ -1,4 +1,25 @@
 const Config = {
+  shop: {
+    levels: [5,11,17], gold: [10,40], timeGold: 10, counterGold: 2,
+    count: [3,2], prices: [20,45,130], resale: [10,22,60], gear: [40,60,85], half: .5,
+    pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
+    bargainMs: 10000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
+    holes: [32,40,46], ratio: .9, duration: .9, interval: 15000, warning: 1000,
+    heal: 3, smash: 8, floor: 5, self: 5, steal: 10, weakenMs: 10000,
+    loot: 50, sanity: 5, revealMs: 3000
+  },
+  relics: {
+    types: {
+      dice: ['幸运骰子',120,'每关掷一次，点数决定命运','D'],
+      eraser: ['橡皮擦',110,'每关第一次填错不受惩罚'],
+      pencil: ['滴血的铅笔',110,'耗 1 血填对 2 格，每关两次','F'],
+      piggy: ['存钱罐',40,'小怪多得 5 金币，Boss 多得 10'],
+      mask: ['无脸面具',110,'开局冻结至首次填数或使用道具，最多 60 秒']
+    },
+    piggy: [5,10], maskMs: 60000, rollMs: 1200, spinMs: 75, sides: 6,
+    loss: 10, gain: 15, heal: 1, shield: 1, sword: 2, fraction: .5,
+    uses: 2, cells: 2, cost: 1
+  },
   story: {
     min: 0, max: 10, initial: 2, dark: 2, gray: 5, bright: 9,
     changes: { compass: [2,-1,-2], princess: [2,-1], abby: [2,-1,-3], photo: [3,-3,-1] },
@@ -18,11 +39,11 @@ const Config = {
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
   randomEvents: {
     weights: { gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
-      merchant: 1, wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
+      wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
     sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],
       musicbox: [2,-1], imp: [1,-2], campfire: [0,1], diary: [1] },
-    winChance: .5, crit: .05, shield: 1, wallSeconds: 10, heal: 2, healthCost: 1, minHp: 2,
-    sanityCost: 2, prizes: 2, penalty: 10, minSeconds: 30,
+    winChance: .5, crit: .05, shield: 1, wallSeconds: 10, heal: 2,
+    prizes: 2, penalty: 10, minSeconds: 30,
     faceMs: 500, diceMs: 750, musicMs: 1800, pageMs: 8500,
     speechEvery: 2, low: 3, high: 8, speechMs: 3000
   },
@@ -69,7 +90,7 @@ const Config = {
   flashMs: 500,
   tickMs: 100,
   magic: {
-    choices: 3, fraction: .5, damage: 1, watchMs: 30000, warningMs: 3000,
+    choices: 3, fraction: .5, damage: 1, watchMs: 120000, warningMs: 10000,
     duration: { quill: 1200, blade: 1150, wings: 1500, phoenix: 2000 },
     impact: .52, jumpPx: 39, flyPx: 600, liftPx: 95, burst: .42,
     slashX: 148, swing: .16, shakePx: 8, shakeMs: 190, spread: .14,
@@ -79,7 +100,7 @@ const Config = {
       quill: ['魔法羽毛笔', '随机填对一半空格，每格造成 1 点伤害'],
       blade: ['斩魔大刀', '造成怪物最大血量一半的伤害'],
       wings: ['天使之翼', '飞过普通关，放弃奖励和随机事件'],
-      watch: ['时停怀表', '停止时间和怪物行动 30 秒，仍可填数'],
+      watch: ['时停怀表', '停止时间和怪物行动 2 分钟，仍可填数'],
       phoenix: ['凤凰羽毛', '阵亡时自动使用，恢复一半血量或时间']
     }
   },
@@ -151,7 +172,7 @@ const Config = {
     types: {
       imp: [2, '小鬼', '它会瞄准一个格子。抢先填对那一格，就能打断它。'],
       shield: [4, '盾兵', '填对一个盾牌上的数字，盾就会碎。'],
-      bat: [5, '吸血蝠', '别停下来。太久没填对，它就会回血。'],
+      bat: [5, '吸血蝠', '别停下来。太久没填对，它就会来吸你的血。'],
       archer: [7, '弓箭手', '它瞄准了一整行或一整列。填对其中任意一格就能挡住箭。'],
       bomb: [8, '炸弹怪', '填对有炸弹的格子，把炸弹打回去！'],
       thief: [10, '小偷', '他偷走了你的时间。连续填对 3 格，抢回来！']
@@ -159,7 +180,7 @@ const Config = {
     firstMs: 8000, gapMs: 12000, windupMs: 1000, retryMs: 3000,
     limitMs: { 6: 15000, 9: 25000 }, flashMs: 5000, blinkMs: 420,
     multiplier: 2, reward: 3, penalty: 8, floor: 5, half: .5,
-    biteMs: { 6: 12000, 9: 20000 }, heal: 1, minLine: 2,
+    biteMs: { 6: 18000, 9: 30000 }, biteLimit: 2, bitePenalty: 3, biteWarning: 5000, heal: 1, minLine: 2,
     bombMultiplier: 3, burnCount: 4, burnMs: 6000,
     minTime: 40, loot: 15, chaseMs: 30000, streak: 3,
     effectMs: 850, flightMs: 420, wingMs: 330, pullPx: 20
@@ -176,7 +197,7 @@ const Config = {
     const factor = rule ? c.factor * (rule === 'rush' ? c.rush : 1) : 1;
     const final = !rule && level === this.lastLevel;
     return {
-      ...(rule ? this.stages.at(-1) : stage), holes, rule, final,
+      ...(rule ? this.stages.at(-1) : stage), rate, holes, rule, final,
       boss: !!rule || final || level % this.boss.interval === 0,
       initial: Math.ceil(holes * this.hpRatio),
       duration() { return Math.round(this.initial * rate * factor); }

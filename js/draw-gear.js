@@ -183,7 +183,13 @@ const GearArt = (() => {
     // 靠近怪物时将剑竖起，避免剑尖穿过怪物。
     pivot(135, 76, -lift * 0.55 - guard * 1.38 + (s.correct ? s.swing * a.swordAngle * (s.bound ? Config.skills.swingScale : 1) : 0) + fall * a.dropSwordAngle);
     if (s.magic?.id === 'blade') MagicArt.blade(ctx, s.magic.t);
-    else blade(ctx, s.gear?.weapon, s.now, ink);
+    else {
+      if (s.story && Game.spec.enchanted) {
+        ctx.shadowColor = '#ff9700';
+        ctx.shadowBlur = 14;
+      }
+      blade(ctx, s.gear?.weapon, s.now, ink);
+    }
     if (!s.magic && !lift && !s.death && !guard) ink('M197 16 L201 7 M214 22 L224 16 M216 35 L226 37', 2);
     ctx.restore();
   }

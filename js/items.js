@@ -39,6 +39,7 @@ const Items = (() => {
   // 只更新变动的格子，避免计时刷新打断动画。
   function refresh() {
     Magic.refresh();
+    Relics.refresh();
     const sealed = Game.spec.rule === 'seal' && Game.status === 'playing';
     slots.classList.toggle('sealed', sealed);
     Game.slots.forEach((id, i) => {
@@ -66,6 +67,7 @@ const Items = (() => {
     if (Skills.stolen?.index === i || Game.status !== 'playing' || !usable(id)) return;
     Game.tick();
     if (Game.status !== 'playing') return update();
+    Relics.wake();
     const item = all[id];
     Game.slots[i] = null;
     const type = item.base || id;
@@ -164,7 +166,7 @@ const Items = (() => {
     if (index >= 0) {
       Game.slots[index] = item.id;
       refresh();
-      return done();
+      return done(true);
     }
     const dialog = next.closest('dialog');
     dialog.querySelector('h2').textContent = item.name;
@@ -176,12 +178,12 @@ const Items = (() => {
     choose(card);
     dialog.show();
     // 完成或取消后恢复三选一的按钮行为。
-    exchangeDone = () => {
+    exchangeDone = accepted => {
       exchangeDone = null;
       next.hidden = false;
       dialog.close();
       close();
-      done();
+      done(accepted);
     };
   }
 
@@ -220,7 +222,7 @@ const Items = (() => {
     busy = cancel.disabled = false;
     card.remove();
     choose();
-    if (exchangeDone) return exchangeDone();
+    if (exchangeDone) return exchangeDone(true);
     next.click();
   }
 

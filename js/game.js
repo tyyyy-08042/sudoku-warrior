@@ -70,7 +70,7 @@ const Game = {
   start(level = Config.firstLevel, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice'].some(key => params.has(key));
       Magic.item = null;
       Magic.debug = this.debugRun && params.get('magic');
       Mobs.begin(this.debugRun ? params : null);
@@ -85,13 +85,14 @@ const Game = {
       this.lostGear = null;
       this.hp = hp;
       this.story = Story.fresh();
+      Shop.reset(this.debugRun ? params : null);
       Gear.reset(this.debugRun ? params : null);
       if (this.debugRun) Story.debug(params);
       hp = this.hp;
       const sword = Number(params.get('sword'));
       if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = Math.min(sword, Config.swordCap);
     }
-    const spec = Config.difficulty(level, rule);
+    const spec = Robbery.pending ? Robbery.spec(level) : Config.difficulty(level, rule);
     const time = this.debugRun && Number(new URLSearchParams(location.search).get('time'));
     const puzzle = Sudoku.create(spec);
     this.monsterHp = spec.initial;
@@ -112,6 +113,7 @@ const Game = {
     this.story.nextCrit = false;
     this.story.nextShield = 0;
     Magic.start();
+    Relics.start();
     Skills.start();
     Mobs.start();
     Guide.start();
@@ -132,7 +134,10 @@ const Game = {
     this.seconds = Math.max(0, Math.ceil((this.deadline - Magic.wall()) / 1000));
     if (!this.seconds) this.finish('lost');
     else {
-      if (!Magic.watch) Mobs.tick();
+      if (!Magic.pause) {
+        Mobs.tick();
+        if (this.spec.robbery) Robbery.tick();
+      }
       Guide.tick();
     }
   },
@@ -150,6 +155,7 @@ const Game = {
     if (status === 'cleared') this.complete();
     if (status === 'lost') {
       // 阵亡后只有倒地和吐剑动画继续使用旧外观。
+      Shop.reset();
       this.lostGear = this.gear;
       this.gear = { head: null, weapon: null, shield: null };
       this.resetBoosts();
@@ -161,7 +167,9 @@ const Game = {
     this.tick();
     if (this.status !== 'playing' || !Skills.open(i) || (!hint && Skills.locks.has(digit)) ||
         !(digit >= 1 && digit <= this.spec.size)) return;
+    Relics.wake();
     if (this.answer[i] !== digit) {
+      if (Relics.erase(i,digit)) return;
       Mobs.miss();
       this.hitPrincess = Princess.counter();
       if (this.hitPrincess) return false;

@@ -1,0 +1,54 @@
+#gold { position:absolute; right:105%; display:flex; align-items:center; gap:5px; color:#885410; }
+svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width:2.5; vertical-align:middle; }
+.coinFlight,.rub,.rolling { position:fixed; pointer-events:none; z-index:120; color:#a96a0d; font:bold 24px KaiTi,sans-serif; }
+.rub { color:#bc3030; }
+.rub svg { position:absolute; width:64%; left:25%; top:10%; stroke:#28231c; fill:#ffe8d5; stroke-width:3; }
+#loadout { right:112%; flex-direction:column; align-items:flex-end; }
+#relics { display:grid; grid-template-columns:repeat(3,4.4vh); gap:5px; align-items:center; }
+#relics button { padding:2px; font-size:1.6vh; }
+#relics svg,.shelf svg,.bag svg { width:3.5vh; stroke:currentColor; stroke-width:3; stroke-linejoin:round; stroke-linecap:round; fill:none; display:block; margin:auto; }
+#relics button:disabled,#shop button:disabled,#shop .poor { color:#77736c; background:#e6e4dd; box-shadow:none; }
+#play.stopped #time.masked { color:#85837b; animation:none; }
+.shopNote { position:absolute; top:24%; left:115%; width:23vh; padding:1.3vh; font:bold 2.3vh KaiTi,sans-serif;
+  background:#fff9ec; border:2px solid; border-radius:7% 4% 8% 5%; pointer-events:none; }
+.shopNote svg { display:block; margin:0 auto .7vh; width:5vh; fill:none; stroke:currentColor; stroke-width:3; }
+.rolling { left:50%; top:50%; translate:-50% -50%; width:17vh; height:17vh; padding:2vh; border:5px solid #27231e;
+  background:#fff9ea; border-radius:16%; box-shadow:4px 7px #30271e; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); }
+.rolling b { background:#27231e; border-radius:50%; margin:12%; }
+#shop { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; justify-content:center; align-items:center;
+  gap:1.9vh; background:radial-gradient(ellipse,#fffdf6cc,#eee3c9cc),repeating-linear-gradient(0deg,#fff9ec 0 25px,#958866 26px);
+  font:bold min(2.4vh,20px) KaiTi,sans-serif; color:#30281e; }
+.stall { display:grid; grid-template-columns:26% 71%; gap:3%; align-items:center; width:min(93vw,147vh); height:55vh; }
+.stall aside p { background:#fffef8; line-height:1.5; padding:2vh; border:2px solid; border-radius:42% 33% 36% 23% / 24% 45% 30% 42%; transform:rotate(-3deg); margin:0; position:relative; }
+.stall aside p::after { content:''; position:absolute; bottom:-1.8vh; left:44%; width:2vh; height:2vh; border-right:2px solid; background:#fffef8; transform:skew(-32deg) rotate(20deg); }
+.stall aside canvas { max-width:36vh; margin:1vh auto 0; }
+.shelf { display:grid; grid-template-columns:repeat(4,1fr); gap:2.4vh 1.4vh; height:54vh; grid-template-rows:repeat(2,1fr);
+  background:linear-gradient(transparent 94%,#332519 94% 95%,#b8956b 95% 99%,#332519 99%) 0 0/100% 50%; padding:0 1vh 2vh; }
+#shop button { font-size:2.3vh; font-family:KaiTi,sans-serif; padding:1vh 2vh; }
+#shop .shelf button { display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:1vh; border-radius:6% 3% 5% 4%; }
+.shelf button:nth-child(odd) { rotate:-1deg; }
+.shelf button:nth-child(even) { rotate:.8deg; }
+.shelf button>svg,.shelf canvas { width:6vh; height:6vh; margin:0 auto; }
+.shelf small { min-height:4.4vh; display:grid; align-items:center; }
+.shelf small { font:1.68vh/1.3 'Microsoft YaHei',sans-serif; }
+.shelf b { display:flex; gap:.45em; align-items:center; }
+.shelf b svg.coin { width:1.1em; height:1.1em; fill:#ffd45a; }
+.shelf .poor svg,.shelf :disabled svg,.shelf .poor canvas { filter:grayscale(1); }
+.shelf .rune,.bag .rune { filter:drop-shadow(0 0 4px var(--glow)); }
+.account { border-top:2px dashed #9f8664; padding:1.6vh 5vw 0; }
+.bag, #shop footer, .deal div, .dealBoard nav { display:flex; justify-content:center; gap:1vh; }
+#shop .bag button,.bag i { width:min(6.7vw,10vh); height:9vh; padding:.3vh; font-size:1.6vh; }
+.bag i { border:2px dashed #a39479; border-radius:6px; }
+.bag i:nth-child(5) { border-color:var(--violet); }
+.bag canvas,.bag button>svg { width:4.3vh; margin:auto; }
+#shop footer { gap:3vh; margin-top:1.5vh; }
+#shop footer button { padding:1.4vh 4vh; font-size:2.9vh; }
+#shop .danger { color:#942c23; }
+#shop .deal { white-space:pre-line; line-height:2; max-width:85vw; width:auto; }
+.deal div { margin-top:2vh; }
+.dealBoard>div { width:41vh; height:41vh; margin:1vh auto; display:grid; grid-template-columns:repeat(var(--size),1fr); grid-auto-rows:1fr; }
+.dealBoard span { display:grid; place-items:center; font-size:3vh; }
+.clue,.target { border:1px solid; background:#fffdf4; }
+.target { background:#ffd670; }
+.unveil { position:relative; width:45vh; overflow:hidden; }
+.unveil canvas+canvas { position:absolute; inset:0; background:#efe4cb; }

@@ -118,14 +118,16 @@ function drawBattle(canvas, s) {
     const stretch = s.boss ? Config.boss.headStretch : p.headStretch;
     ctx.scale(1 + p.headStretch * gape, 1 + stretch * gape - p.squash * s.cheek);
     ctx.translate(-383, -55);
-    horns();
+    if (!s.merchant) horns();
     const bulge = Math.round(p.cheekPx * s.cheek);
     const face = `M353 55 C354 16 416 17 414 57 C${422 + bulge} 94 ${342 - bulge} 94 353 55 Z`;
     ctx.fillStyle = paper;
     ink(face, 1, true);
     ink(face, s.boss ? 4 : 3);
-    ink('M358 40 L371 46 M394 38 L381 46', 3);
-    glare(-8);
+    if (!s.merchant) {
+      ink('M358 40 L371 46 M394 38 L381 46', 3);
+      glare(-8);
+    }
     ctx.restore();
     if (s.mouth <= 0.03) {
       ink('M360 64 Q376 68 394 62', 3);
@@ -212,10 +214,11 @@ function drawBattle(canvas, s) {
     }
     if (s.mob) MobArt.back(ctx,s,ink);
     if (s.challenge) challengeBlades(ctx, ink);
-    if (s.eat === undefined) normalHead();
+    if (s.merchant) ShopArt.cloak(ctx,ink);
+    else if (s.eat === undefined) normalHead();
     ink('M384 86 L390 102 M386 91 L414 87 L432 69', 6);
     ink('M432 69 L429 57 M432 69 L439 57 M432 69 L444 65', 3);
-    if (s.boss) {
+    if (s.boss && !s.merchant) {
       ink('M362 92 L358 80 L371 84 L383 96 Z M394 91 L406 80 L419 77 L415 94 Z', 3, true);
     }
     ctx.save();
@@ -353,7 +356,7 @@ function drawBattle(canvas, s) {
     ctx.restore();
   }
   if (s.story) Princess.bubble(ctx,s,12+s.walk);
-  if (s.boss) StoryArt.speech(ctx,s);
+  if (s.boss && !s.merchant) StoryArt.speech(ctx,s);
   if (s.bar && s.flight === undefined && (!s.boss || s.eat === undefined)) health();
   if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.damage !== undefined) {

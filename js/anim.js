@@ -148,6 +148,7 @@ const Anim = (() => {
       const progress = progressAt(now);
       s.gear = Game.lostGear || Game.gear;
       s.boss = Game.spec.boss;
+      s.merchant = Game.spec.robbery;
       s.challenge = !!Game.spec.rule;
       s.final = Game.spec.final;
       s.shield = Game.shielded;
@@ -197,6 +198,7 @@ const Anim = (() => {
         if (ending.eaten) eat(s, clamp((now - ending.start) / p.eatMs));
         else if (ending.won) s.defeat = t;
         else s.death = t;
+        if (ending.won && t > 0 && ending.done) Shop.drop();
         if (ending.cleared) {
           s.celebrate = clamp((now - ending.start - a.fallMs) / Config.finale.celebrateMs);
           s.heroX += (120 - s.heroX) * ease(t);
@@ -213,6 +215,7 @@ const Anim = (() => {
         if (!s.correct) s.swing = s.arc = 0;
         s.red = !s.correct && s.red;
       }
+      if (s.merchant) Robbery.pose(s);
       Skills.frame(s);
       if (Mobs.id) MobArt.pose(s);
       if (Magic.cast) MagicArt.pose(s, Magic.cast);

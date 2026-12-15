@@ -4,6 +4,9 @@ UI.init();
 const initialLevel = Number(new URLSearchParams(location.search).get('level'));
 const validLevel = Number.isSafeInteger(initialLevel) && initialLevel >= Config.firstLevel && initialLevel <= Config.lastLevel;
 const rule = new URLSearchParams(location.search).get('challenge');
-if (Object.hasOwn(Config.challenge.rules, rule)) {
+if (new URLSearchParams(location.search).get('rob') === '1') {
+  Robbery.pending = true;
+  UI.start(validLevel ? initialLevel : Config.shop.levels[0]);
+} else if (Object.hasOwn(Config.challenge.rules, rule)) {
   UI.start(validLevel ? initialLevel : Config.chapterSize, Config.maxHp, rule);
 } else if (validLevel) UI.start(initialLevel);

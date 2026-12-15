@@ -87,13 +87,14 @@ const Magic = {
     if (!this.pause) return;
     this.offset += Math.min(limit, performance.now() - this.pause.start);
     Game.deadline += Math.min(limit, Date.now() - this.pause.wall);
+    Relics.mask = false;
     this.pause = this.watch = null;
     this.clock();
   },
   // 结束时立即恢复正常倒计时样式。
   tick() {
     if (this.watch && (Date.now() >= this.watch || document.querySelector('dialog[open]'))) {
-      this.resume(this.cfg.watchMs);
+      this.resume(Relics.mask ? Config.relics.maskMs : this.cfg.watchMs);
     }
   },
   // 在原计时器下标注剩余时停秒数，不改变布局高度。
@@ -101,9 +102,12 @@ const Magic = {
     const time = document.getElementById('time');
     const left = this.watch - Date.now();
     document.getElementById('play').classList.toggle('stopped', !!this.watch);
-    if (this.watch) time.dataset.freeze = '时停 ' + Math.ceil(Math.max(0,left)/1000) + '秒';
+    time.classList.toggle('masked',!!Relics.mask);
+    const sec = Math.ceil(Math.max(0,left)/1000);
+    if (this.watch) time.dataset.freeze = Relics.mask ? '面具 '+sec+'秒' :
+      '时停 '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
     else if (time.hasAttribute('data-freeze')) delete time.dataset.freeze;
-    time.classList.toggle('warning', !!this.watch && left <= this.cfg.warningMs);
+    time.classList.toggle('warning', !!this.watch && !Relics.mask && left <= this.cfg.warningMs);
   },
 
   // 使用前先结算临界超时，避免同一件道具重复触发。
@@ -113,6 +117,7 @@ const Magic = {
     if (Game.status !== 'playing') return UI.refresh();
     const reason = this.reason();
     if (reason) return MagicArt.notice(reason);
+    Relics.wake();
     this.begin(this.item);
   },
 
@@ -134,6 +139,7 @@ const Magic = {
 
   // 时停保留操作，其余演出期间锁定所有战斗输入。
   begin(id) {
+    if (Magic.pause) this.resume();
     this.item = null;
     this.pause = { start: performance.now(), wall: Date.now() };
     if (id === 'watch') this.watch = this.pause.wall + this.cfg.watchMs;
