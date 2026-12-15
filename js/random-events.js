@@ -11,22 +11,22 @@ const RandomEvents = (() => {
       ['打碎它', '碎片划破了你的手。你握剑的手更稳了。']],
     well: ['低语的井', '一口很深的井。井底有人在叫一个名字……那是你的名字吗？',
       ['往下喊回去', '井底的人叫出了你的名字。你几乎想起来了。', '井底传来一阵笑声。笑声越来越近。'],
-      ['走开', '你没有回头。']],
+      ['走开', '你没有回头。脚边有一个别人落下的沙漏。']],
     merchant: ['看不清脸的商人', '"什么都能换。"他的脸上什么都没有。',
       ['用血换（血量上限 −' + c.healthCost + '）', '他收下了你的一部分。'],
       ['用理智换（理智 −' + c.sanityCost + '）', '他收下了一些你不该忘记的东西。'],
-      ['不交易', '他朝你鞠了一躬，消失了。']],
+      ['不交易', '他朝你鞠了一躬，消失了。地上留着一颗药丸。']],
     wall: ['墙上的刻字', '墙上刻着一行字："（随机一句刻字）"',
       ['读一读', '你把这句话记在了心里。']],
     musicbox: ['旧八音盒', '一个旧八音盒。上了发条，它就会响。',
       ['上发条听完', '是一首摇篮曲。你好像听过。'],
-      ['放下', '八音盒安静地躺在那里。']],
+      ['拆掉它', '摇篮曲停了。你手里只剩下一堆齿轮。']],
     imp: ['哭泣的小怪物', '一只很小的怪物缩在角落里哭。它头上……也绑着一条头巾。',
-      ['放过它', '它擦了擦眼泪，跑远了。'],
+      ['放过它', '它擦了擦眼泪，往你手里塞了一颗糖，跑远了。'],
       ['杀掉它', '它没有反抗。你的剑更锋利了。']],
     gambler: ['骷髅赌徒', '一具骷髅摇着骰子："赌一把？"',
       ['赌一个道具', '骷髅咔咔地笑了，推给你两样东西。', '骷髅把你的东西收进了肋骨里。'],
-      ['不赌', '骷髅耸了耸肩，骨头咔咔响。']],
+      ['不赌', '骷髅耸了耸肩，扔给你一根骨头。里面装着沙子。']],
     campfire: ['快灭的篝火', '一堆快灭的篝火。火边很暖和。',
       ['坐下休息', '你睡了一小会儿。没有做梦。'],
       ['往火里添柴', '火光照亮了墙上的一幅画：一座小房子。']],
@@ -73,13 +73,37 @@ const RandomEvents = (() => {
       Game.story.healthCost += c.healthCost;
       Game.story.healthCeiling -= c.healthCost;
       Gear.updateHealth();
-      rewards.push(one(advanced.filter(item => !item.stat)));
+      rewards.push(Items.advanced());
     } else if (index === 1) {
-      result.boost = one(advanced.filter(item => item.stat));
+      result.boost = Game.reward(one(advanced.filter(item => item.stat)));
       Game.upgrade(result.boost);
       return -c.sanityCost;
-    }
+    } else heal();
     return 0;
+  }
+
+  // 小礼物和糖只恢复勇士的血。
+  function heal() {
+    Game.hp = Math.min(Game.maxHp, Game.hp + Config.events.smallHeal);
+  }
+
+  // 预告和结果共用下一关效果的说明。
+  function benefit(id, i) {
+    const next = '下一关时间 +' + Config.events.nextSeconds + ' 秒';
+    const cost = '下一关时间 −' + c.penalty + ' 秒';
+    const small = '回 ' + Config.events.smallHeal + ' 血';
+    return {
+      fallen: ['随机普通道具', '下一关开局护盾 +' + c.shield + ' 层'],
+      mirror: ['下一关首次有效命中必定暴击', '本局暴击率 +' + Math.round(c.crit*100) + '%'],
+      well: ['也许会想起什么，也许不会', next],
+      merchant: ['随机高级道具', '随机永久强化', small],
+      wall: ['下一关时间 +' + c.wallSeconds + ' 秒'],
+      musicbox: [cost, Config.items.types.time.name],
+      imp: [small, Game.reward(Config.items.advanced.sword).name],
+      gambler: ['一半机会换回 ' + c.prizes + ' 个，否则全输', next],
+      campfire: ['回 ' + c.heal + ' 血', cost],
+      diary: ['读到一页日记']
+    }[id][i];
   }
 
   // 一次性结算选择。演出期间通用弹窗锁住其他按钮。
@@ -91,13 +115,24 @@ const RandomEvents = (() => {
     switch (id) {
       case 'fallen':
         if (first) rewards.push(Items.draw());
+        else {
+          Game.story.nextShield += c.shield;
+          result.detail = benefit(id,index);
+        }
         break;
       case 'mirror':
-        if (first) EventArt.animate(canvas,id,c.faceMs);
+        if (first) {
+          Game.story.nextCrit = true;
+          result.detail = benefit(id,index);
+          EventArt.animate(canvas,id,c.faceMs);
+        }
         else Game.baseCrit += c.crit;
         break;
       case 'well':
-        if (!first) delta = 0;
+        if (!first) {
+          delta = 0;
+          Game.story.penalty += Config.events.nextSeconds;
+        }
         else if (Math.random() >= c.winChance) {
           text = results[1];
           delta = c.sanity.well[1];
@@ -106,14 +141,18 @@ const RandomEvents = (() => {
       case 'merchant':
         delta = trade(index, rewards, result);
         break;
+      case 'wall':
+        Game.story.penalty += c.wallSeconds;
+        break;
       case 'musicbox':
         if (first) {
-          Game.story.penalty = c.penalty;
+          Game.story.penalty -= c.penalty;
           EventArt.animate(canvas,id,c.musicMs);
-        }
+        } else rewards.push(Config.items.types.time);
         break;
       case 'imp':
-        if (!first) Game.sword += c.sword;
+        if (first) heal();
+        else Game.upgrade(Config.items.advanced.sword);
         break;
       case 'gambler':
         if (first) {
@@ -128,11 +167,11 @@ const RandomEvents = (() => {
           if (won) {
             for (let i=0; i<c.prizes; i++) rewards.push(Items.draw());
           } else text = results[1];
-        }
+        } else Game.story.penalty += Config.events.nextSeconds;
         break;
       case 'campfire':
         if (first) Game.hp = Math.min(Game.maxHp, Game.hp + c.heal);
-        else Game.story.penalty = c.penalty;
+        else Game.story.penalty -= c.penalty;
         break;
       case 'diary':
         text = Diary.read(canvas);
@@ -151,6 +190,7 @@ const RandomEvents = (() => {
       const blocked = disabled(id,i);
       return {
         label: blocked && id === 'merchant' && !i ? '血量不够' : label,
+        hint: Events.hint(benefit(id,i), id === 'well' ? 0 : c.sanity[id]?.[i]),
         disabled: blocked,
         effect: canvas => resolve(id,i,results,canvas,rewards)
       };

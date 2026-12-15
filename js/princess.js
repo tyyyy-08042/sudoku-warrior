@@ -61,7 +61,7 @@ const Princess = (() => {
     Game.maxHp -= s.princessMax;
   }
 
-  // 鸡腿是公主唯一的回血来源。
+  // 鸡腿单独计算公主的回血量。
   function heal() {
     const s = Game.story;
     if (s.princess !== '救了') return 0;
@@ -170,7 +170,14 @@ const Princess = (() => {
     }
     if (story.abby === '救了') {
       ctx.save();
-      ctx.translate(x-32,126);
+      // 冲到怪物身前咬住，短暂停留后跳回脚边。
+      const guard = c.guard;
+      const leap = s.fx === '汪！' ? Math.sin(Math.PI*s.t) : 0;
+      ctx.translate(x-32 + (336+s.enemyX-x)*leap, 126-guard.jumpPx*leap);
+      if (leap > guard.biteAt) {
+        ctx.rotate(guard.tilt*Math.sin(s.t*guard.shake));
+        ctx.stroke(new Path2D('M19 -17 L27 -13 M26 -23 l5 -5 M29 -19 h7'));
+      }
       dog(ctx,s.now,s.eat !== undefined);
       ctx.restore();
     }

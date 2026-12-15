@@ -55,7 +55,11 @@ const StoryArt = (() => {
       ctx.stroke(new Path2D('M80 92 L70 99'));
       ctx.translate(70,101);
       ctx.scale(.2,.2);
-      compass(ctx,s.now/420);
+      if (Guide.cell) {
+        ctx.shadowColor = ctx.strokeStyle = '#e4b33a';
+        ctx.shadowBlur = c.glow;
+      }
+      compass(ctx, Guide.cell ? s.now/c.spinMs : 0);
     }
     ctx.restore();
   }

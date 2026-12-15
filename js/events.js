@@ -3,7 +3,7 @@ const Events = (() => {
 
   // 比较实际结算前后数值，避免满血、上限封顶时多报奖励。
   function changes(before, result) {
-    const details = [];
+    const details = result.detail ? [result.detail] : [];
     const boost = result.boost;
     if (boost) {
       const capped = Game[boost.stat] === before[boost.stat];
@@ -18,7 +18,7 @@ const Events = (() => {
         Math.abs(diff) + (key === 'bonus' ? ' 秒' : ''));
     }
     const penalty = Game.story.penalty - before.penalty;
-    if (penalty) details.push('下一关时间 −' + penalty + ' 秒');
+    if (penalty) details.push('下一关时间 ' + (penalty > 0 ? '+' : '−') + Math.abs(penalty) + ' 秒');
     if (result.delta) details.push('理智 ' + (result.delta > 0 ? '+' : '−') + Math.abs(result.delta));
     if (result.lost) details.push('失去：' + result.lost);
     if (result.rewards?.length) details.push('获得：' + result.rewards.map(item => item.name).join('、'));
@@ -47,6 +47,9 @@ const Events = (() => {
     for (const option of options) {
       const button = document.createElement('button');
       button.textContent = option.label;
+      const small = document.createElement('small');
+      small.textContent = option.hint;
+      button.append(small);
       button.disabled = !!option.disabled;
       button.onclick = async event => {
         event.stopPropagation();
@@ -70,25 +73,34 @@ const Events = (() => {
     dialog.showModal();
   }
 
-  // 同一部位按配置对象比较，重复装备不再结算。
+  // 按钮只暗示理智方向，结果行再显示实际数值。
+  function hint(benefit, delta) {
+    return [benefit, delta > 0 ? '想起一些事' : delta < 0 ? '忘掉一些事' : ''].filter(Boolean).join(' · ');
+  }
+
+  // 普通掉落和重复装备共用拆解奖励。
   function gear() {
     const { slot, item } = Gear.roll();
     const current = Game.gear[slot];
     const unit = { head: '顶', weapon: '把', shield: '面' }[slot];
     const describe = piece => piece.name + '（' + Gear.effect(piece) + '）';
     const duplicate = current === item;
+    const dismantle = { label: '拆掉它', hint: '下一关时间 +' + cfg.nextSeconds + ' 秒', effect() {
+      Game.story.penalty += cfg.nextSeconds;
+      return { text: '拆掉了' + item.name };
+    } };
     return {
       title: '路边发现了一' + unit + item.name + '！',
       draw: canvas => GearArt.icon(canvas, slot, item),
       description: duplicate ? '已经有了' :
         '当前：' + (current ? describe(current) : '无') + ' → ' + describe(item),
-      options: duplicate ? [{ label: '继续', effect: () => null }] : [
-        { label: '装上', effect() {
+      options: duplicate ? [dismantle] : [
+        { label: '装上', hint: Gear.effect(item), effect() {
           Gear.equip(slot, item);
           GearArt.refresh();
           return '装上了' + item.name + '：' + Gear.effect(item);
         } },
-        { label: '不要', effect: () => '留下了' + item.name }
+        dismantle
       ]
     };
   }
@@ -107,19 +119,23 @@ const Events = (() => {
   }
 
   // 即使满血也允许吃掉，按实际恢复量反馈。
-  function food() {
+  function food(rewards) {
     return {
       title: '一只还冒着热气的鸡腿', draw: drumstick,
       description: '吃掉可以恢复 ' + cfg.heal + ' 点血量。',
       options: [
-        { label: '吃掉', effect() {
+        { label: '吃掉', hint: '回 ' + cfg.heal + ' 血' +
+          (Game.story.princess === '救了' ? '，公主回 ' + Config.story.princessHeal + ' 血' : ''), effect() {
           const gain = Math.min(cfg.heal, Game.maxHp - Game.hp);
           Game.hp += gain;
           const pink = Princess.heal();
           if (pink) return '恢复了 ' + gain + ' 点血量，公主恢复了 ' + pink + ' 点血量';
           return gain ? '恢复了 ' + gain + ' 点血量' : '已经吃饱了';
         } },
-        { label: '不要', effect: () => '留下了鸡腿' }
+        { label: '打包带走', hint: Config.items.types.heal.name, effect() {
+          rewards.push(Config.items.types.heal);
+          return { text: '打包带走了鸡腿', rewards };
+        } }
       ]
     };
   }
@@ -130,12 +146,19 @@ const Events = (() => {
     const key = Config.story.levels[Game.level];
     const proceed = () => key ? StoryEvents.show(key, done) : done();
     if (Game.spec.boss) return show(gear(), proceed);
+    if (Object.values(Config.story.levels).includes(Game.forcedEvent)) {
+      return StoryEvents.show(Game.forcedEvent, done, true);
+    }
     if (key) return proceed();
     const id = RandomEvents.pick();
     if (!id) return done();
-    if (id === 'gear' || id === 'food') return show(id === 'gear' ? gear() : food(), done);
+    if (id === 'gear') return show(gear(), done);
+    if (id === 'food') {
+      const rewards = [];
+      return show(food(rewards), () => rewards.length ? Items.exchange(done, rewards[0]) : done());
+    }
     RandomEvents.show(id, done);
   }
 
-  return { afterReward, show };
+  return { afterReward, show, hint };
 })();

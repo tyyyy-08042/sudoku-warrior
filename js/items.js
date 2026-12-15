@@ -101,10 +101,16 @@ const Items = (() => {
       .onfinish = () => label.remove();
   }
 
+  // 高级道具不包含永久强化。
+  function advanced() {
+    const pool = Object.values(cfg.advanced).filter(item => !item.stat);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   // 每张独立按权重抽取，允许重复。
   function draw() {
     if (Game.spec.rule) {
-      const pool = Object.values(cfg.advanced);
+      const pool = Object.values(cfg.advanced).filter(item => Game.reward(item) === item);
       return pool[Math.floor(Math.random() * pool.length)];
     }
     const types = Object.values(cfg.types);
@@ -250,5 +256,5 @@ const Items = (() => {
     }
   }
 
-  return { draw, exchange, icon, init, use, refresh, offer, close, floatTime };
+  return { draw, advanced, exchange, icon, init, use, refresh, offer, close, floatTime };
 })();

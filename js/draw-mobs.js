@@ -177,7 +177,7 @@ const MobArt = (() => {
         ctx.restore();
       }
     }
-    if (s.fx === '打断！' || s.fx === '碎盾') {
+    if (s.fx === '汪！' || s.fx === '打断！' || s.fx === '碎盾') {
       const t = s.t;
       ctx.globalAlpha = 1-t*t;
       ctx.fillText(s.fx,240,39-29*t);

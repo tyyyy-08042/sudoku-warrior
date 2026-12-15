@@ -44,6 +44,7 @@ const Mobs = {
       Game.deadline += Date.now() - wall;
       const pause = performance.now() - start;
       this.due += pause;
+      Guide.since += pause;
       Princess.delaySpeech(pause);
       Game.status = 'playing';
       Items.refresh();
@@ -159,6 +160,10 @@ const Mobs = {
   expire() {
     const c = Config.mobs, n = Game.spec.size;
     if (this.id === 'thief') this.feedback('藏起');
+    else if (Game.story.abby === '救了' && !Game.spec.guarded) {
+      Game.spec.guarded = true;
+      this.feedback('汪！');
+    }
     else {
       if (this.id === 'bomb') {
         const [t] = this.active.targets;

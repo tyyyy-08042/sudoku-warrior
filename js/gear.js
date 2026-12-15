@@ -24,7 +24,7 @@ const Gear = {
   // 永久强化独立保存，换盔时只补实际增加的上限。
   updateHealth() {
     const old = Game.maxHp;
-    const total = Config.maxHp + Game.healthBonus + (Game.gear.head?.hp || 0) - Game.story.healthCost;
+    const total = Config.maxHp + Game.story.pinkBonus + Game.healthBonus + (Game.gear.head?.hp || 0) - Game.story.healthCost;
     Game.maxHp = Math.max(1, Math.min(Game.story.healthCeiling, total) - Game.story.princessMax);
     Game.hp = Math.min(Game.maxHp, Game.hp + Math.max(0, Game.maxHp - old));
   },
@@ -38,7 +38,8 @@ const Gear = {
   // 每次命中都重新抽取，包含高级卷轴的第二格。
   strike(factor) {
     const sword = Game.gear.weapon;
-    Game.critical = !!factor && Math.random() < Game.baseCrit + (sword?.rate || 0);
+    Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < Game.baseCrit + (sword?.rate || 0));
+    if (factor) Game.spec.firstCrit = false;
     const damage = Game.sword * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
     Game.damage = Math.min(Game.monsterHp, damage);
     Game.monsterHp -= Game.damage;

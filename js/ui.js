@@ -180,7 +180,7 @@ const UI = (() => {
   function begin(level, hp, rule) {
     Game.start(level, hp, rule);
     Story.enter();
-    if (Game.spec.penalty) Items.floatTime(-Game.spec.penalty);
+    if (Game.spec.penalty) Items.floatTime(Game.spec.penalty);
     rebuildHearts();
     GearArt.refresh();
     selected = -1;
@@ -229,7 +229,7 @@ const UI = (() => {
     dialog.querySelector('h2').textContent = '接受挑战吗？';
     dialog.querySelector('p').textContent = '规则：' + rules[rule].join(' —— ');
     get('resultBest').textContent = '成功：高级奖励三选一 / 失败：勇士阵亡';
-    get('continue').textContent = '不了，继续前进';
+    get('continue').innerHTML = '不了，继续前进<small>回 ' + Config.events.smallHeal + ' 血</small>';
     get('accept').hidden = false;
     get('accept').onclick = () => {
       dialog.close();
@@ -253,7 +253,10 @@ const UI = (() => {
     get('continue').onclick = () => {
       Items.close();
       dialog.close();
-      if (!get('accept').hidden) get('accept').hidden = true;
+      if (!get('accept').hidden) {
+        Game.hp = Math.min(Game.maxHp, Game.hp + Config.events.smallHeal);
+        get('accept').hidden = true;
+      }
       else if (Game.status === 'won' && !Game.spec.rule && !Game.spec.final) {
         return Events.afterReward(() => {
           if (Game.level % Config.challenge.interval === 0) gate();

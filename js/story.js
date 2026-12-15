@@ -9,7 +9,7 @@ const Story = (() => {
   function fresh() {
     return { sanity: c.initial, compass: null, princess: null, princessHp: 0,
       princessMax: 0, nextPrincess: false, abby: null, photo: null, diaryPages: 0,
-      seen: [], lines: {}, penalty: 0, healthCost: 0, healthCeiling: Config.challenge.hpCap };
+      seen: [], lines: {}, penalty: 0, nextShield: 0, nextCrit: false, pinkBonus: 0, healthCost: 0, healthCeiling: Config.challenge.hpCap };
   }
 
   // 只在首局读参数，先穿戴装备再分血。
@@ -19,7 +19,10 @@ const Story = (() => {
     const flags = (params.get('story') || '').split(',');
     if (flags.includes('princess')) Princess.rescue();
     if (flags.includes('abby')) Game.story.abby = '救了';
-    if (flags.includes('photo')) Game.story.photo = '看了';
+    if (flags.includes('photo')) {
+      Game.story.photo = '看了';
+      Game.baseCrit += c.photoCrit;
+    }
     if (flags.includes('compass')) Game.story.compass = '带走';
   }
 
@@ -108,3 +111,39 @@ const Story = (() => {
   }
   return { fresh, debug, paint, change, screen, before, enter, resetAfterLoss };
 })();
+
+// 一次指路持续到任意正确输入，燃烧或锁链只改变目标，不再扣次数。
+const Guide = {
+  // 每关独立计次。
+  start() {
+    this.uses = 0;
+    this.clear();
+  },
+
+  // 清掉旧圈并重新计时。
+  clear() {
+    this.cell?.classList.remove('guided');
+    this.cell = this.move = null;
+    this.active = false;
+    this.since = performance.now();
+  },
+
+  // 复用小怪筛选可解格的规则，只把位置交给棋盘。
+  tick() {
+    const c = Config.story;
+    if (Game.story.compass !== '带走') return;
+    if (!this.active && (this.uses >= c.guideUses || performance.now() - this.since < c.guideMs)) return;
+    const targets = Mobs.active?.targets || [];
+    const valid = this.move && Skills.open(this.move.i) && !Skills.locks.has(this.move.digit);
+    if (valid && (!targets.length || targets.includes(this.move.i))) return;
+    const moves = Mobs.candidates();
+    const move = moves.find(m => targets.includes(m.i)) || (valid ? this.move : moves[0]);
+    this.cell?.classList.remove('guided');
+    this.move = move;
+    this.cell = move && document.getElementById('board').children[move.i];
+    if (!this.cell) return;
+    if (!this.active) this.uses++;
+    this.active = true;
+    this.cell.classList.add('guided');
+  }
+};

@@ -48,8 +48,14 @@ const Game = {
     this.bonus = this.shielded = 0;
   },
 
+  // 所有剑强化都经过同一处转换，预览与结算共用。
+  reward(item) {
+    return item.stat === 'sword' && this.sword >= Config.swordCap ? Config.items.advanced.clock : item;
+  },
+
   // 上限已满时仍可获得回血效果。
-  upgrade({ stat, amount }) {
+  upgrade(item) {
+    const { stat, amount } = this.reward(item);
     if (stat !== 'maxHp') this[stat] += amount;
     else {
       const capped = this.maxHp + this.story.princessMax === Config.challenge.hpCap;
@@ -81,7 +87,7 @@ const Game = {
       if (this.debugRun) Story.debug(params);
       hp = this.hp;
       const sword = Number(params.get('sword'));
-      if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = sword;
+      if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = Math.min(sword, Config.swordCap);
     }
     const spec = Config.difficulty(level, rule);
     const time = this.debugRun && Number(new URLSearchParams(location.search).get('time'));
@@ -90,7 +96,8 @@ const Game = {
     spec.seconds = Number.isSafeInteger(time) && time > 0 ? time : spec.duration() + this.bonus;
     if (this.story.penalty) {
       spec.penalty = this.story.penalty;
-      spec.seconds = Math.max(Config.randomEvents.minSeconds, spec.seconds - spec.penalty);
+      spec.seconds += spec.penalty;
+      if (spec.penalty < 0) spec.seconds = Math.max(Config.randomEvents.minSeconds, spec.seconds);
       this.story.penalty = 0;
     }
     if (!rule) this.record(level);
@@ -98,9 +105,13 @@ const Game = {
       level, hp, spec, frozenPull: null, status: 'playing', seconds: spec.seconds,
       deadline: Date.now() + spec.seconds * 1000
     });
-    this.shielded = Math.max(this.shielded, this.gear.shield?.layers || 0);
+    this.shielded = Math.max(this.shielded, this.gear.shield?.layers || 0) + this.story.nextShield;
+    spec.firstCrit = this.story.nextCrit;
+    this.story.nextCrit = false;
+    this.story.nextShield = 0;
     Skills.start();
     Mobs.start();
+    Guide.start();
   },
 
   // 每帧读取截止时间，加时后站位也能回退。结算时固定在最后的位置。
@@ -116,13 +127,17 @@ const Game = {
     if (this.status !== 'playing') return;
     this.seconds = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
     if (!this.seconds) this.finish('lost');
-    else Mobs.tick();
+    else {
+      Mobs.tick();
+      Guide.tick();
+    }
   },
 
   // 保存胜负确定时的吸引进度。
   finish(status) {
     this.frozenPull = this.getPullProgress();
     this.status = status;
+    Guide.clear();
     Mobs.clear();
     Skills.finish(status);
     if (status === 'cleared') this.complete();
@@ -151,6 +166,7 @@ const Game = {
       return false;
     }
     const hit = Mobs.hit(i, digit);
+    Guide.clear();
     this.board[i] = digit;
     const cap = Date.now() + this.spec.seconds * 1000;
     if (this.seconds < this.spec.seconds && this.deadline < cap) {

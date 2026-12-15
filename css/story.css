@@ -53,4 +53,15 @@ body[data-chapter="3"]::after {
 .mob-card canvas { width:36%; }
 .mob-card section { text-align:left; line-height:1.6; }
 .mob-card small { color:#716961; }
-.road div { flex-wrap:wrap; }
+.road { width:min(90vw, 600px); padding:24px 30px; }
+.road > div { display:grid; gap:10px; line-height:1.6; }
+.road button { padding:7px 10px; line-height:1.35; }
+.road button small, #accept small, #continue small {
+  display:block; margin-top:3px; font-size:15px; font-weight:normal;
+}
+.cell.guided { position:relative; }
+.cell.guided::after {
+  content:""; position:absolute; inset:19%; pointer-events:none;
+  border-radius:50%; border:3px solid #ffdf83;
+  box-shadow:0 0 0 1px #b38830, 0 0 8px #f9ca53, inset 0 0 5px #ffd970;
+}

@@ -318,7 +318,13 @@ function drawBattle(canvas, s) {
   if (s.shield || s.fragments < 1) {
     ctx.save();
     ctx.translate(s.heroX + 122, 83 - (s.jump || 0));
-    if (s.shield > 1) outerShield(ink);
+    // 铁盾叠加事件护盾时也画出第三层。
+    ctx.save();
+    for (let layer = 1; layer < s.shield; layer++) {
+      outerShield(ink);
+      ctx.scale(a.shieldScale, a.shieldScale);
+    }
+    ctx.restore();
     if (s.shield) {
       const rim = 'M-21 0 C-21 -28 21 -28 21 0 C21 28 -21 28 -21 0 Z';
       ctx.fillStyle = '#fffdf4';

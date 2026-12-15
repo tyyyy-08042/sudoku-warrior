@@ -3,7 +3,9 @@ const Config = {
     min: 0, max: 10, initial: 2, dark: 2, gray: 5, bright: 9,
     changes: { compass: [2,-1,-2], princess: [2,-1], abby: [2,-1,-3], photo: [3,-3,-1] },
     levels: { 4: 'compass', 10: 'princess', 13: 'abby', 23: 'photo' },
-    partySpace: 42, rescueCost: 1, eatHeal: 2, princessHeal: 1,
+    partySpace: 42, rescueCost: 1, rescueMin: 2, refuseHp: 2, eatHp: 1, photoHp: 1, photoCrit: .1, lightSeconds: 10,
+    guard: { jumpPx: 42, biteAt: .9, tilt: .15, shake: 50 },
+    guideMs: 20000, guideUses: 2, spinMs: 105, glow: 12, princessHeal: 1,
     openingMs: 5500, cardMs: 3700, speechMs: 2500, photoMs: 3000, resultMs: 3200,
     burnMs: 1400, captureMs: 1050, noticeMs: 2000, ambientMs: 14500, trembleMs: 550
   },
@@ -13,13 +15,13 @@ const Config = {
     chance: .5, weights: { gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
       merchant: 1, wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
     sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],
-      musicbox: [2,0], imp: [1,-2], campfire: [0,1], diary: [1] },
-    winChance: .5, crit: .05, sword: 1, heal: 2, healthCost: 1, minHp: 2,
+      musicbox: [2,-1], imp: [1,-2], campfire: [0,1], diary: [1] },
+    winChance: .5, crit: .05, shield: 1, wallSeconds: 10, heal: 2, healthCost: 1, minHp: 2,
     sanityCost: 2, prizes: 2, penalty: 10, minSeconds: 30,
     faceMs: 500, diceMs: 750, musicMs: 1800, pageMs: 8500,
     speechEvery: 3, low: 3, high: 8, speechMs: 3000
   },
-  events: { heal: 2, resultMs: 1000 },
+  events: { nextSeconds: 15, smallHeal: 1, heal: 2, resultMs: 1000 },
   gear: {
     chapterSize: 10, weights: [[.7, .3, 0], [.3, .5, .2], [.1, .4, .5]],
     flameMs: 85,
@@ -30,7 +32,7 @@ const Config = {
   },
   finale: { scale: 1.55, zoom: 0.69, groundOffset: 9, clawAngle: 0.92, barY: -76, inset: 52, jumpPx: 27, celebrateMs: 1500 },
   maxHp: 5,
-  sword: 1,
+  sword: 1, swordCap: 3,
   challenge: {
     interval: 10, holes: { 10: 32, 20: 44 }, factor: 0.8, rush: 0.7, rage: 2, hpCap: 8,
     rules: {
@@ -105,7 +107,7 @@ const Config = {
     mouthX: 376, mouthY: 68
   },
   anim: {
-    breathMs: 1500, breathPx: 2.4, jitterMs: 150, jitterPx: 1.3,
+    shieldScale: 1.2, breathMs: 1500, breathPx: 2.4, jitterMs: 150, jitterPx: 1.3,
     entryMs: 600, entryPx: 180, steps: 3, hopPx: 5,
     attackMs: 400, counterMs: 400, contact: 0.4, retreat: 0.58,
     dashPx: 158, counterPx: 198, swordAngle: 1.2, clawAngle: 1.45,
