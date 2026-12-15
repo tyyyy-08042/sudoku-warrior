@@ -105,10 +105,10 @@ const Events = (() => {
     const proceed = () => key ? StoryEvents.show(key, done) : done();
     if (Game.spec.boss) return show(gear(), proceed);
     if (key) return proceed();
-    const pool = { gear, food };
-    if (Object.hasOwn(pool, Game.forcedEvent)) return show(pool[Game.forcedEvent](), done);
-    if (Math.random() >= cfg.chance) return done();
-    show(Math.random() < cfg.gearChance ? gear() : food(), done);
+    const id = RandomEvents.pick();
+    if (!id) return done();
+    if (id === 'gear' || id === 'food') return show(id === 'gear' ? gear() : food(), done);
+    RandomEvents.show(id, done);
   }
 
   return { afterReward, show };

@@ -8,7 +8,8 @@ const Story = (() => {
   // 未遇到的选择为空，公主被抓后仍保留分走的上限。
   function fresh() {
     return { sanity: c.initial, compass: null, princess: null, princessHp: 0,
-      princessMax: 0, nextPrincess: false, abby: null, photo: null, diaryPages: 0 };
+      princessMax: 0, nextPrincess: false, abby: null, photo: null, diaryPages: 0,
+      seen: [], lines: {}, penalty: 0, healthCost: 0, healthCeiling: Config.challenge.hpCap };
   }
 
   // 只在首局读参数，先穿戴装备再分血。
@@ -96,6 +97,7 @@ const Story = (() => {
     Princess.reset();
     StoryArt.lost = null;
     StoryArt.started = performance.now();
+    Princess.prepareSpeech();
     paint();
   }
 

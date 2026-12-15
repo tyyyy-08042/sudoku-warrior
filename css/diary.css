@@ -1,0 +1,18 @@
+#readDiary { display:block; margin: 1.5vh auto; padding:4px 22px; font: bold 18px KaiTi,serif; }
+#readDiary[hidden] { display:none; }
+dialog.page {
+  border:0; color:#47311c; width:min(650px,86vw); text-align:left;
+  padding:36px 48px; font:22px/36px KaiTi, STKaiti, serif;
+  background: linear-gradient(90deg, transparent 31px,#a7443938 32px, transparent 33px),
+    repeating-linear-gradient(transparent 0 35px,#76552d35 35px 36px),
+    radial-gradient(ellipse at 40% 40%, #fff7d9, #f4e1ac 70%, #dab879);
+  clip-path:polygon(0 2%,9% 0,11% 2%,24% 1%,27% 3%,31% 0,55% 1%,58% 3%,64% 0,89% 2%,100% 0,
+    99% 37%,100% 40%,99% 97%,88% 99%,86% 96%,73% 100%,57% 98%,50% 100%,34% 97%,30% 99%,11% 98%,0 100%,1% 65%,0 58%,2% 56%,0 53%);
+}
+.page h2 { font-size:21px; margin:0; line-height:36px; }
+.page p { margin:36px 0; font-size:26px; line-height:36px; }
+.page div { text-align:right; font-size:18px; }
+#journal ol { padding-left:32px; margin:0 0 18px; }
+#journal li { margin-top: 18px; }
+#journal form { text-align:center; }
+#journal button { font:20px KaiTi,serif; background:transparent; padding:5px 30px; }

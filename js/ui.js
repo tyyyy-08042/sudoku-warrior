@@ -138,6 +138,7 @@ const UI = (() => {
 
   // 方向键跳过已锁定的格子，行列边缘停止。
   function onKey(event) {
+    if (document.querySelector('#journal[open]') || event.target.id === 'readDiary') return;
     if (Game.status === 'start' && event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
       return start();
@@ -172,6 +173,7 @@ const UI = (() => {
   function begin(level, hp, rule) {
     Game.start(level, hp, rule);
     Story.enter();
+    if (Game.spec.penalty) Items.floatTime(-Game.spec.penalty);
     rebuildHearts();
     GearArt.refresh();
     selected = -1;
@@ -231,6 +233,7 @@ const UI = (() => {
 
   // 绑定只需注册一次的页面事件。
   function init() {
+    Diary.init();
     Game.readBest();
     get('best').textContent = bestText();
     Anim.init(get('cover'), get('battle'), get('hearts').children);

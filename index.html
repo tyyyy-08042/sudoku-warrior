@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/items.css">
   <link rel="stylesheet" href="css/story.css">
+  <link rel="stylesheet" href="css/diary.css">
 </head>
 <body>
   <main>
@@ -14,6 +15,7 @@
       <h1>数独勇士</h1>
       <canvas id="cover" width="960" height="320"></canvas>
       <button id="start">开始闯关</button>
+      <button id="readDiary" hidden>日记</button>
       <p id="best"></p>
       <small>点格子 + 数字键 / 数字按钮填数 · 方向键移动 · Q W E R 使用道具</small>
     </section>
@@ -63,6 +65,10 @@
   <script src="js/draw-extra.js"></script>
   <script src="js/draw.js"></script>
   <script src="js/anim.js"></script>
+  <dialog id="journal" class="page"><h2>日记</h2><ol></ol><form method="dialog"><button>关闭</button></form></dialog>
+  <script src="js/diary.js"></script>
+  <script src="js/draw-events.js"></script>
+  <script src="js/random-events.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

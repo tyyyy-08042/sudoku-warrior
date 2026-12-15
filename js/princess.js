@@ -1,6 +1,50 @@
 const Princess = (() => {
   const c = Config.story;
-  let capture, hit, notice;
+  let capture, hit, notice, speech;
+  const cfg = Config.randomEvents;
+  const groups = {
+    normal: ['快到了……','你的手好冷。','你还记得阳光吗？','别回头。'],
+    low: ['你的眼睛……怎么变红了？','你看我的眼神好奇怪。'],
+    high: ['我好像在哪里见过你。','等出去了，我们去看海吧。']
+  };
+
+  // 从获救后的第三个正式关卡开始，每组独立抽完再补满。
+  function prepareSpeech() {
+    speech = null;
+    const { story, level, spec } = Game;
+    const rescueLevel = Number(Object.keys(c.levels).find(k => c.levels[k] === 'princess'));
+    const distance = level - (level >= rescueLevel ? rescueLevel : 0);
+    if (spec.rule || story.princess !== '救了' || !distance || distance % cfg.speechEvery) return;
+    const group = story.sanity <= cfg.low ? 'low' : story.sanity >= cfg.high ? 'high' : 'normal';
+    if (!story.lines[group]?.length) story.lines[group] = [...groups[group]];
+    const bag = story.lines[group];
+    const start = StoryArt.started + Config.anim.entryMs + (spec.boss ? c.speechMs : 0);
+    speech = { start, text: bag.splice(Math.floor(Math.random()*bag.length),1)[0] };
+  }
+
+  // 以公主的战斗坐标定位气泡，固定字的屏幕大小，避开反击时左移的血条。
+  function bubble(ctx,s,x) {
+    if (!speech || s.now < speech.start || s.now >= speech.start + cfg.speechMs ||
+        s.story.princess !== '救了' || Game.status !== 'playing') return;
+    const matrix = ctx.getTransform();
+    const head = (matrix.a*x + matrix.e)/2;
+    const bar = (matrix.a*(301+s.enemyX) + matrix.e)/2;
+    const width = 14 + speech.text.length*14;
+    const left = Math.max(4, Math.min(head-26,bar-width-8));
+    if (left+width >= bar-3) return;
+    ctx.save();
+    ctx.setTransform(2,0,0,2,left*2,10);
+    const tail = Math.round(Math.min(width-13, Math.max(12,head-left)));
+    const path = sketch(`M0 6 Q0 0 6 0 L${width-6} 0 Q${width} 0 ${width} 6 L${width} 19 Q${width} 25 ${width-6} 25 L${tail+8} 25 L${tail} 34 L${tail-4} 25 L6 25 Q0 25 0 19 Z`,s.now);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fill(path);
+    ctx.lineWidth = 1.6;
+    ctx.stroke(path);
+    ctx.fillStyle = '#211f1b';
+    ctx.font = 'bold 14px KaiTi, STKaiti, sans-serif';
+    ctx.fillText(speech.text,7,18);
+    ctx.restore();
+  }
 
   // 上限与现有血量分别向下取整。
   function rescue() {
@@ -144,5 +188,5 @@ const Princess = (() => {
     ctx.stroke(new Path2D('M0 0 L-14 8 M0 0 L-4 15 M0 0 L8 12'));
     ctx.restore();
   }
-  return { rescue, heal, counter, reset, figure, dog, companions, claw };
+  return { prepareSpeech, bubble, rescue, heal, counter, reset, figure, dog, companions, claw };
 })();

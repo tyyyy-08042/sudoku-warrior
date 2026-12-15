@@ -43,6 +43,7 @@ const Game = {
   // 本局强化独立于道具栏，阵亡后清除。
   resetBoosts() {
     this.maxHp = Config.maxHp;
+    this.baseCrit = Config.crit.rate;
     this.sword = Config.sword;
     this.bonus = this.shielded = 0;
   },
@@ -53,6 +54,7 @@ const Game = {
     else {
       const capped = this.maxHp + this.story.princessMax === Config.challenge.hpCap;
       this.healthBonus += amount;
+      this.story.healthCeiling = Math.min(Config.challenge.hpCap, this.story.healthCeiling + amount);
       Gear.updateHealth();
       if (capped) this.hp = Math.min(this.maxHp, this.hp + amount);
     }
@@ -62,7 +64,8 @@ const Game = {
   start(level = 1, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary'].some(key => params.has(key));
+      Diary.begin(this.debugRun && params.get('diary') === 'reset');
       this.startedAt = Date.now();
       this.newBest = false;
       this.slots.fill(null);
@@ -84,6 +87,11 @@ const Game = {
     const puzzle = Sudoku.create(spec);
     spec.initial = this.monsterHp = puzzle.remaining;
     spec.seconds = Number.isSafeInteger(time) && time > 0 ? time : spec.duration(puzzle.remaining) + this.bonus;
+    if (this.story.penalty) {
+      spec.penalty = this.story.penalty;
+      spec.seconds = Math.max(Config.randomEvents.minSeconds, spec.seconds - spec.penalty);
+      this.story.penalty = 0;
+    }
     if (!rule) this.record(level);
     Object.assign(this, puzzle, {
       level, hp, spec, frozenPull: null, status: 'playing', seconds: spec.seconds,

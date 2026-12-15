@@ -9,7 +9,17 @@ const Config = {
   },
   lastLevel: 30,
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
-  events: { chance: .3, gearChance: .75, heal: 2, resultMs: 1000 },
+  randomEvents: {
+    chance: .5, weights: { gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
+      merchant: 1, wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
+    sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],
+      musicbox: [2,0], imp: [1,-2], campfire: [0,1], diary: [1] },
+    winChance: .5, crit: .05, sword: 1, heal: 2, healthCost: 1, minHp: 2,
+    sanityCost: 2, prizes: 2, penalty: 10, minSeconds: 30,
+    faceMs: 500, diceMs: 750, musicMs: 1800, pageMs: 8500,
+    speechEvery: 3, low: 3, high: 8, speechMs: 3000
+  },
+  events: { heal: 2, resultMs: 1000 },
   gear: {
     chapterSize: 10, weights: [[.7, .3, 0], [.3, .5, .2], [.1, .4, .5]],
     flameMs: 85,

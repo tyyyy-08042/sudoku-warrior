@@ -328,6 +328,7 @@ function drawBattle(canvas, s) {
     }
     ctx.restore();
   }
+  if (s.story) Princess.bubble(ctx,s,12+s.walk);
   if (s.boss) StoryArt.speech(ctx,s);
   if (s.bar && (!s.boss || s.eat === undefined)) health();
   if (s.damage !== undefined) {

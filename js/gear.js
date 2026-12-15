@@ -24,8 +24,8 @@ const Gear = {
   // 永久强化独立保存，换盔时只补实际增加的上限。
   updateHealth() {
     const old = Game.maxHp;
-    Game.maxHp = Math.min(Config.challenge.hpCap,
-      Config.maxHp + Game.healthBonus + (Game.gear.head?.hp || 0)) - Game.story.princessMax;
+    const total = Config.maxHp + Game.healthBonus + (Game.gear.head?.hp || 0) - Game.story.healthCost;
+    Game.maxHp = Math.max(1, Math.min(Game.story.healthCeiling, total) - Game.story.princessMax);
     Game.hp = Math.min(Game.maxHp, Game.hp + Math.max(0, Game.maxHp - old));
   },
 

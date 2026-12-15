@@ -94,7 +94,8 @@ const Items = (() => {
   function floatTime(seconds, small = false) {
     const label = document.createElement('b');
     label.className = small ? 'bonus small' : 'bonus';
-    label.textContent = '+' + seconds + (small ? '' : '秒');
+    if (seconds < 0) label.style.color = '#e28383';
+    label.textContent = (seconds < 0 ? '−' : '+') + Math.abs(seconds) + (small ? '' : '秒');
     document.getElementById('time').after(label);
     label.animate([{ transform: 'translateY(22px)' }, { opacity: 0 }], cfg.floatMs)
       .onfinish = () => label.remove();
@@ -154,9 +155,8 @@ const Items = (() => {
     }
   }
 
-  // 罗盘交换也走原来的背包替换和飞入动画，取消即放弃道具。
-  function exchange(done) {
-    const item = draw();
+  // 事件奖励也走原来的背包替换和飞入动画，取消即放弃道具。
+  function exchange(done, item = draw()) {
     const index = Game.slots.indexOf(null);
     if (index >= 0) {
       Game.slots[index] = item.id;
@@ -250,5 +250,5 @@ const Items = (() => {
     }
   }
 
-  return { exchange, icon, init, use, refresh, offer, close, floatTime };
+  return { draw, exchange, icon, init, use, refresh, offer, close, floatTime };
 })();
