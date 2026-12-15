@@ -198,15 +198,18 @@ const SkillArt = (() => {
     const r = battle.getBoundingClientRect();
     const height = slots[0].getBoundingClientRect().bottom - r.top;
     layer.style.display = 'block';
-    layer.style.left = r.x + 'px';
+    // 弓箭手的行箭头和计时环需要棋盘左侧的绘制空间。
+    const left = s.mob === 'archer' ? Math.max(0, r.x - 56) : r.x;
+    const width = r.right - left;
+    layer.style.left = left + 'px';
     layer.style.top = r.y + 'px';
-    layer.style.width = r.width + 'px';
-    if (layer.width !== Math.ceil(r.width * 2) || layer.height !== Math.ceil(height * 2)) {
-      layer.width = Math.ceil(r.width * 2);
+    layer.style.width = width + 'px';
+    if (layer.width !== Math.ceil(width * 2) || layer.height !== Math.ceil(height * 2)) {
+      layer.width = Math.ceil(width * 2);
       layer.height = Math.ceil(height * 2);
     }
-    ctx.setTransform(2, 0, 0, 2, -2 * r.x, -2 * r.y);
-    ctx.clearRect(r.x, r.y, layer.width / 2, layer.height / 2);
+    ctx.setTransform(2, 0, 0, 2, -2 * left, -2 * r.y);
+    ctx.clearRect(left, r.y, layer.width / 2, layer.height / 2);
     ctx.lineJoin = 'round';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

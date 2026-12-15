@@ -96,24 +96,31 @@ const UI = (() => {
     return Game.best ? '最高纪录：第 ' + Game.best + ' 关' : '';
   }
 
-  // 高亮所选空格及其所在行、列、宫。
+  // 重复点击数字取消选择，空格仍保留输入焦点。
   function select(index) {
-    if (Game.status !== 'playing' || !Skills.open(index)) return;
-    selected = index;
+    if (Game.status !== 'playing' || !cells[index] || Skills.burns.has(index)) return;
+    selected = selected === index && Game.board[index] ? -1 : index;
+    highlight();
+  }
+
+  // 只比较棋盘上已有的数字，忽略临时闪红的错误输入。
+  function highlight() {
+    const index = selected, digit = Game.board[index];
     const n = Game.spec.size;
     Array.from(cells).forEach((cell, i) => {
       cell.classList.toggle('selected', i === index);
-      cell.classList.toggle('peer', Math.floor(i / n) === Math.floor(index / n) ||
-        i % n === index % n || Sudoku.box(i, Game.spec) === Sudoku.box(index, Game.spec));
+      cell.classList.toggle('same', !!digit && Game.board[i] === digit);
+      cell.classList.toggle('peer', index >= 0 && (Math.floor(i / n) === Math.floor(index / n) ||
+        i % n === index % n || Sudoku.box(i, Game.spec) === Sudoku.box(index, Game.spec)));
     });
   }
 
   // 新输入可以立即覆盖红字，取消旧回调以免擦掉正确数字。
-  function fill(digit, hint = false, follow = false) {
-    const cell = cells[selected];
-    if (!cell || Game.status !== 'playing') return;
+  function fill(index, digit, hint = false, follow = false) {
+    const cell = cells[index];
+    if (!cell || Game.status !== 'playing' || !Skills.open(index)) return;
     const protectedBefore = Game.shielded;
-    const correct = Game.enter(selected, digit, seconds => {
+    const correct = Game.enter(index, digit, seconds => {
       Anim.pushBack();
       Items.floatTime(seconds, true);
     }, hint);
@@ -129,8 +136,8 @@ const UI = (() => {
           cell.classList.remove('error');
         }, Config.flashMs);
       } else {
-        if (hint) cell.animate([{ background: '#a8dcff' }, { background: 'transparent' }], Config.flashMs);
-        for (const item of cells) item.classList.remove('peer', 'selected');
+        highlight();
+        if (hint) cell.animate([{ color: '#1681ce' }, {}], Config.flashMs);
       }
     }
     refresh();
@@ -147,7 +154,7 @@ const UI = (() => {
     const slot = Config.items.keys.indexOf(event.key.toUpperCase());
     if (slot >= 0 && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) Items.use(slot);
     const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-    if (/^[1-9]$/.test(event.key) && !event.repeat) fill(Number(event.key));
+    if (/^[1-9]$/.test(event.key) && !event.repeat) fill(selected, Number(event.key));
     if (!Object.hasOwn(moves, event.key)) return;
     event.preventDefault();
     if (selected < 0) return select(Skills.empty()[0]);
@@ -192,7 +199,7 @@ const UI = (() => {
       if (r) cell.style.borderTop = r % rows ? '1px solid #89877e' : '3px solid';
       if (c) cell.style.borderLeft = c % cols ? '1px solid #89877e' : '3px solid';
       if (digit) cell.textContent = digit;
-      else cell.onclick = () => select(i);
+      cell.onclick = () => select(i);
       get('board').append(cell);
     });
     for (let d = 1; d <= size; d++) {
@@ -200,7 +207,7 @@ const UI = (() => {
       key.textContent = d;
       key.onclick = () => {
         key.blur();
-        fill(d);
+        fill(selected, d);
       };
       get('keys').append(key);
     }
@@ -241,8 +248,7 @@ const UI = (() => {
     get('start').onclick = () => start();
     dialog.oncancel = event => event.preventDefault();
     Items.init(refresh, (index, follow) => {
-      select(index);
-      fill(Game.answer[index], true, follow);
+      fill(index, Game.answer[index], true, follow);
     });
     get('continue').onclick = () => {
       Items.close();
@@ -264,7 +270,7 @@ const UI = (() => {
   function syncSkills() {
     if (Skills.burns.has(selected)) {
       selected = -1;
-      for (const cell of cells) cell.classList.remove('peer', 'selected');
+      highlight();
     }
     Array.from(cells).forEach((cell, i) => cell.classList.toggle('burnt', Skills.burns.has(i)));
     Array.from(get('keys').children).forEach((key, i) => key.disabled = Skills.locks.has(i + 1));

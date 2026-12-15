@@ -227,11 +227,32 @@ const MobArt = (() => {
     ctx.restore();
   }
 
+  // 覆盖层只染空格，箭头和计时环沿行列中线排在棋盘外。
+  function drawAim(ctx, cells, targets, active, s) {
+    const first = cells[targets[0]].getBoundingClientRect();
+    const column = targets[1] - targets[0] === Game.spec.size;
+    ctx.globalAlpha = active ? 1 : 1 - s.t;
+    ctx.fillStyle = 'rgba(240, 38, 42, .22)';
+    for (const i of targets) {
+      if (!Skills.open(i)) continue;
+      const box = cells[i].getBoundingClientRect();
+      ctx.fillRect(box.x + 3, box.y + 3, box.width - 6, box.height - 6);
+    }
+    if (column) {
+      ctx.translate(first.x + first.width / 2, first.top - 7);
+      ctx.rotate(Math.PI / 2);
+    } else {
+      ctx.translate(first.left - 7, first.y + first.height / 2);
+    }
+    ctx.stroke(new Path2D('M-19 0 H0 M-7 -6 L0 0 L-7 6'));
+    if (active) ring(ctx, -33, 0, 9, active.end - s.now, active.duration);
+  }
+
   // 棋盘标记使用格子的实际屏幕坐标，不覆盖数字中心。
   function overlay(ctx,s,cells,center,r) {
     const a = Mobs.active, targets = a?.targets || Mobs.effect?.targets;
     if (!targets?.length) return;
-    const first = center(cells[targets[0]]), last = center(cells[targets.at(-1)]);
+    const first = center(cells[targets[0]]);
     const radius = cells[targets[0]].getBoundingClientRect().width/2-4;
     const origin = {x:r.x+r.width*.78,y:r.y+r.height*.55};
     ctx.save();
@@ -241,30 +262,13 @@ const MobArt = (() => {
       if (a && s.now-a.start < c.flightMs) bomb(ctx,origin,first,(s.now-a.start)/c.flightMs);
       if (!a) bomb(ctx,first,s.fx === '命中' ? first : origin,s.t*2);
     }
-    ctx.translate(first.x,first.y);
     if (s.mob === 'archer') {
-      const length = Math.hypot(last.x-first.x,last.y-first.y)+2*radius;
-      if (last.y !== first.y) ctx.rotate(Math.PI/2);
-      ctx.translate(-radius,-radius);
-      const cut = s.fx === '打断！' ? s.t : 0;
-      if (s.fx === '命中') ctx.translate(length*s.t,0);
-      ctx.globalAlpha = a ? 1 : 1-s.t;
-      if (cut) {
-        ctx.save();
-        ctx.translate(length/2,0);
-        ctx.strokeStyle = '#211f1b';
-        ctx.stroke(new Path2D('M-14 24 L15 -21 L-4 16'));
-        ctx.restore();
-      }
-      ctx.save();
-      ctx.rotate(-cut*.25);
-      ctx.stroke(new Path2D('M0 0 H'+(length*.5-8*cut)+' M0 0 L9 5 M0 0 L9 -5'));
+      drawAim(ctx, cells, targets, a, s);
       ctx.restore();
-      ctx.translate(length,0);
-      ctx.rotate(cut*.25);
-      ctx.stroke(new Path2D('M0 0 H'+(-length*.5+8*cut)+' M0 0 L-12 7 M0 0 L-12 -7'));
-      if (a) ring(ctx,-radius,radius,radius,a.end-s.now,a.duration);
-    } else if (a) {
+      return;
+    }
+    ctx.translate(first.x,first.y);
+    if (a) {
       ring(ctx,0,0,radius,a.end-s.now,a.duration);
       for (let i=0;i<4;i++) {
         ctx.rotate(Math.PI/2);
