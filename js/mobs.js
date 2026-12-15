@@ -1,0 +1,202 @@
+const Mobs = {
+  key: 'sudoku-warrior-mobs',
+
+  // 新局只读取一次已读列表，调试局的变动仅在内存中生效。
+  begin(params) {
+    this.previous = null;
+    this.forced = params?.get('mob');
+    this.seen = new Set();
+    if (params?.get('mobs') !== 'reset') {
+      try { this.seen = new Set(JSON.parse(localStorage.getItem(this.key))); } catch {}
+    }
+  },
+
+  // 首秀优先，只有一种可选时允许连出小鬼。
+  start() {
+    this.clear();
+    this.id = null;
+    const { spec, level } = Game, c = Config.mobs;
+    const pool = Object.keys(c.types).filter(k => c.types[k][0] <= level);
+    if (spec.boss || !pool.length) return;
+    const fresh = pool.find(k => c.types[k][0] === level);
+    const choices = pool.filter(k => k !== this.previous);
+    this.id = this.previous = Object.hasOwn(c.types, this.forced) ? this.forced :
+      fresh || Skills.sample(choices.length ? choices : pool, 1)[0];
+    this.half = false;
+    this.lastShield = null;
+    this.steals = 0;
+    this.cooldown = 0;
+    this.due = performance.now() + c.firstMs;
+    if (this.id === 'shield') this.raise();
+    if (this.id === 'bat') this.resetBite();
+  },
+
+  // 入场期间锁住输入，读卡所用时间从关卡和招式时钟中扣除。
+  introduce() {
+    if (!this.id || this.seen.has(this.id)) return;
+    Game.status = 'learning';
+    const start = performance.now(), wall = Date.now();
+    setTimeout(() => MobArt.card(this.id, () => {
+      this.seen.add(this.id);
+      if (!Game.debugRun) {
+        try { localStorage.setItem(this.key, JSON.stringify([...this.seen])); } catch {}
+      }
+      Game.deadline += Date.now() - wall;
+      const pause = performance.now() - start;
+      this.due += pause;
+      Princess.delaySpeech(pause);
+      Game.status = 'playing';
+      Items.refresh();
+    }), Config.anim.entryMs);
+  },
+
+  // 保留物种供倒地、吞食动画使用。
+  clear() {
+    this.active = this.effect = this.shield = null;
+    this.due = Infinity;
+  },
+
+  // 排除暂不可操作的目标。
+  candidates() {
+    return Sudoku.findable(Game.board, Game.spec)
+      .filter(({i,digit}) => Skills.open(i) && !Skills.locks.has(digit));
+  },
+
+  // 新盾独立计算格挡奇偶。
+  raise() {
+    const moves = this.candidates();
+    const other = moves.filter(m => m.digit !== this.lastShield);
+    this.lastShield = this.shield = Skills.sample(other.length ? other : moves, 1)[0]?.digit;
+    this.blocks = 0;
+  },
+
+  // 跨越半血只触发一次，正在追小偷时保留第二次机会。
+  checkHp() {
+    if (this.shield && !Game.answer.some((d,i) => d === this.shield && Skills.open(i) && !Skills.locks.has(d))) {
+      this.shield = null;
+      this.feedback('碎盾');
+    }
+    if (this.half || Game.monsterHp > Game.spec.initial * Config.mobs.half) return;
+    this.half = true;
+    if (this.id === 'shield') this.raise();
+    if (this.id === 'thief' && this.steals === 1 && !this.active) {
+      this.due = Math.max(this.cooldown, performance.now() + Config.mobs.windupMs);
+    }
+  },
+
+  // 每次命中或吸血后重置下一口的时间。
+  resetBite() {
+    this.due = performance.now() + Config.mobs.biteMs[Game.spec.size];
+  },
+
+  // 同一行列只抽一次，保留整条线的索引供边缘画箭。
+  target() {
+    const moves = this.candidates(), n = Game.spec.size;
+    if (this.id !== 'archer') return Skills.sample(moves, 1).map(m => m.i);
+    const lines = new Set();
+    for (const {i} of moves) {
+      lines.add(Math.floor(i/n));
+      lines.add(n + i%n);
+    }
+    const pool = [...lines].map(k => Array.from({length:n}, (_,j) => k<n ? k*n+j : j*n+k-n))
+      .filter(line => line.filter(i => Skills.open(i)).length >= Config.mobs.minLine);
+    return Skills.sample(pool, 1)[0] || [];
+  },
+
+  // 扣时只改变截止时间，不进入玩家受伤流程。
+  deduct(seconds) {
+    const now = Date.now(), left = Game.deadline - now;
+    Anim.pushBack();
+    Game.deadline -= Math.min(seconds * 1000, Math.max(0, left - Config.mobs.floor * 1000));
+    Game.seconds = Math.ceil((Game.deadline - now) / 1000);
+    Items.floatTime(-seconds);
+  },
+
+  // 输入和定时器共用结算，防止超时后仍能打断。
+  tick() {
+    if (!this.id) return;
+    const now = performance.now(), c = Config.mobs;
+    if (this.id === 'shield') return this.checkHp();
+    if (this.active) {
+      if (now >= this.active.end) this.expire();
+      return;
+    }
+    if (now < this.due) return;
+    if (this.id === 'bat') {
+      Game.monsterHp = Math.min(Game.spec.initial, Game.monsterHp + c.heal);
+      this.feedback('吸血');
+      this.resetBite();
+      return;
+    }
+    const thief = this.id === 'thief';
+    if (thief && Game.deadline - Date.now() < c.minTime * 1000) {
+      this.due = now + c.retryMs;
+      return;
+    }
+    const targets = thief ? [] : this.target();
+    if (!thief && !targets.length) {
+      this.due = now + c.retryMs;
+      return;
+    }
+    if (thief) {
+      this.steals++;
+      this.deduct(c.loot);
+    }
+    const duration = thief ? c.chaseMs : c.limitMs[Game.spec.size];
+    this.active = { targets, start: now, end: now + duration, duration, count: 0 };
+    this.due = Infinity;
+  },
+
+  // 第二次偷窃需要半血且第一次追逐已结束。
+  end() {
+    this.active = null;
+    this.cooldown = performance.now() + Config.mobs.gapMs;
+    this.due = this.id !== 'thief' || (this.steals === 1 && this.half) ?
+      this.cooldown : Infinity;
+  },
+
+  // 炸弹在相邻八格中抽取空格，复用喷火的禁用和修复流程。
+  expire() {
+    const c = Config.mobs, n = Game.spec.size;
+    if (this.id === 'thief') this.feedback('藏起');
+    else {
+      if (this.id === 'bomb') {
+        const [t] = this.active.targets;
+        const around = Skills.empty().filter(i => i !== t && Math.abs(i%n - t%n) <= 1 &&
+          Math.abs(Math.floor(i/n) - Math.floor(t/n)) <= 1);
+        for (const i of Skills.sample(around,c.burnCount)) Skills.burns.set(i, performance.now()+c.burnMs);
+        UI.syncSkills();
+      }
+      this.deduct(c.penalty);
+      this.feedback('命中');
+    }
+    this.end();
+  },
+
+  // 填错只打断连续命中。
+  miss() {
+    if (this.active) this.active.count = 0;
+  },
+
+  // 在写入答案前判定，倍率随后与装备暴击相乘。
+  hit(i, digit) {
+    const c = Config.mobs, normal = { factor: 1, seconds: 0 };
+    const thief = this.id === 'thief';
+    if (this.id === 'bat') this.resetBite();
+    if (this.shield) {
+      if (this.shield !== digit) return ++this.blocks % 2 ? { ...normal, factor: 0 } : normal;
+      this.shield = null;
+    } else {
+      if (!this.active || (thief ? ++this.active.count < c.streak : !this.active.targets.includes(i))) return normal;
+    }
+    this.feedback('打断！');
+    this.end();
+    return { factor: this.id === 'bomb' ? c.bombMultiplier : c.multiplier,
+      seconds: c.reward + (thief ? c.loot : 0) };
+  },
+
+  // 收招后绘制短暂的命中或回收动画。
+  feedback(name) {
+    this.effect = { name, start: performance.now(), targets: this.active?.targets };
+  }
+};

@@ -14,7 +14,7 @@ const Anim = (() => {
     blinking = null;
   }
 
-  // 每关按实际挖空数量初始化血条。
+  // 每关按初始怪物血量初始化血条。
   function enter(count) {
     canvas = battle;
     resetHeart();
@@ -188,7 +188,7 @@ const Anim = (() => {
         attack(s, now);
         s.amount = action.damage;
       }
-      const hp = action?.target ?? Game.monsterHp;
+      const hp = queued ? action.target : Game.monsterHp;
       displayed = barFrom + (hp - barFrom) * ease(clamp((now - barStart) / a.barMs));
       s.bar = { total, displayed, remaining: hp };
       if (ending) {
@@ -204,7 +204,10 @@ const Anim = (() => {
         s.brace *= 1 - Math.max(s.death, s.defeat, s.swallow);
       }
     }
-    if (canvas === battle) Skills.frame(s);
+    if (canvas === battle) {
+      Skills.frame(s);
+      if (Mobs.id) MobArt.pose(s);
+    }
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);
     if (canvas === battle) SkillArt.draw(s, battle);

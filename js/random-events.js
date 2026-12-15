@@ -13,8 +13,8 @@ const RandomEvents = (() => {
       ['往下喊回去', '井底的人叫出了你的名字。你几乎想起来了。', '井底传来一阵笑声。笑声越来越近。'],
       ['走开', '你没有回头。']],
     merchant: ['看不清脸的商人', '"什么都能换。"他的脸上什么都没有。',
-      ['用血换', '他收下了你的一部分。'],
-      ['用理智换', '他收下了一些你不该忘记的东西。'],
+      ['用血换（血量上限 −' + c.healthCost + '）', '他收下了你的一部分。'],
+      ['用理智换（理智 −' + c.sanityCost + '）', '他收下了一些你不该忘记的东西。'],
       ['不交易', '他朝你鞠了一躬，消失了。']],
     wall: ['墙上的刻字', '墙上刻着一行字："（随机一句刻字）"',
       ['读一读', '你把这句话记在了心里。']],
@@ -66,7 +66,7 @@ const RandomEvents = (() => {
   }
 
   // 上限损失独立于头盔，换装和分血后仍保留。
-  function trade(index, rewards) {
+  function trade(index, rewards, result) {
     const advanced = Object.values(Config.items.advanced);
     if (index === 0) {
       // 即使头盔与强化之和超过八点，交易也只收一点；后续强化仍能补回。
@@ -75,7 +75,8 @@ const RandomEvents = (() => {
       Gear.updateHealth();
       rewards.push(one(advanced.filter(item => !item.stat)));
     } else if (index === 1) {
-      Game.upgrade(one(advanced.filter(item => item.stat)));
+      result.boost = one(advanced.filter(item => item.stat));
+      Game.upgrade(result.boost);
       return -c.sanityCost;
     }
     return 0;
@@ -84,6 +85,7 @@ const RandomEvents = (() => {
   // 一次性结算选择。演出期间通用弹窗锁住其他按钮。
   async function resolve(id, index, results, canvas, rewards) {
     let delta = c.sanity[id]?.[index] || 0;
+    const result = { rewards };
     let text = results[0];
     const first = index === 0;
     switch (id) {
@@ -102,7 +104,7 @@ const RandomEvents = (() => {
         }
         break;
       case 'merchant':
-        delta = trade(index, rewards);
+        delta = trade(index, rewards, result);
         break;
       case 'musicbox':
         if (first) {
@@ -116,7 +118,10 @@ const RandomEvents = (() => {
       case 'gambler':
         if (first) {
           const slots = Game.slots.flatMap((item,i) => item ? [i] : []);
-          Game.slots[one(slots)] = null;
+          const slot = one(slots);
+          const items = { ...Config.items.types, ...Config.items.advanced };
+          result.lost = items[Game.slots[slot]].name;
+          Game.slots[slot] = null;
           Items.refresh();
           const won = Math.random() < c.winChance;
           await EventArt.animate(canvas,id,c.diceMs,won);
@@ -133,7 +138,7 @@ const RandomEvents = (() => {
         text = Diary.read(canvas);
         break;
     }
-    return { text, delta: delta ? Story.change(delta) : 0 };
+    return { text, delta: delta ? Story.change(delta) : 0, ...result };
   }
 
   // 先展示结果，关闭模态框后逐件领取，取消只放弃当前道具。

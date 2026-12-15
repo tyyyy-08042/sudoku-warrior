@@ -1,6 +1,30 @@
 const Events = (() => {
   const cfg = Config.events;
 
+  // 比较实际结算前后数值，避免满血、上限封顶时多报奖励。
+  function changes(before, result) {
+    const details = [];
+    const boost = result.boost;
+    if (boost) {
+      const capped = Game[boost.stat] === before[boost.stat];
+      details.push('获得：' + boost.name + (capped ? '（已达上限）' : ''));
+    }
+    for (const [key,label] of Object.entries({maxHp:'血量上限', sword:'剑伤害', bonus:'每关时间', baseCrit:'暴击率', hp:'血量'})) {
+      const diff = Game[key] - before[key];
+      if (!diff || boost?.stat === key) continue;
+      if (key === 'hp' && diff > 0) details.push('恢复 ' + diff + ' 点血量');
+      else if (key === 'baseCrit') details.push('暴击率 +' + Math.round(diff*100) + '%');
+      else details.push(label + (diff>0?' +':' −') +
+        Math.abs(diff) + (key === 'bonus' ? ' 秒' : ''));
+    }
+    const penalty = Game.story.penalty - before.penalty;
+    if (penalty) details.push('下一关时间 −' + penalty + ' 秒');
+    if (result.delta) details.push('理智 ' + (result.delta > 0 ? '+' : '−') + Math.abs(result.delta));
+    if (result.lost) details.push('失去：' + result.lost);
+    if (result.rewards?.length) details.push('获得：' + result.rewards.map(item => item.name).join('、'));
+    return details.join(' · ');
+  }
+
   // 事件只提供内容与效果，弹窗统一处理选择、结果和后续流程。
   function show({ title, description, draw, options, resultMs = cfg.resultMs }, done) {
     const dialog = document.createElement('dialog');
@@ -29,11 +53,13 @@ const Events = (() => {
         if (resolved) return;
         resolved = true;
         buttons.replaceChildren();
+        const { maxHp, sword, bonus, baseCrit, hp, story } = Game;
+        const before = { maxHp, sword, bonus, baseCrit, hp, penalty: story.penalty };
         const result = await option.effect(dialog.querySelector('canvas'));
         UI.rebuildHearts();
         if (!result) return advance();
         caption.textContent = result.text || result;
-        if (result.delta) buttons.textContent = '理智 ' + (result.delta > 0 ? '+' : '−') + Math.abs(result.delta);
+        if (result.text) buttons.textContent = changes(before, result);
         dialog.onclick = advance;
         timer = setTimeout(advance, resultMs);
       };

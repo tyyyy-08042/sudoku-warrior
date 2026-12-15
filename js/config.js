@@ -32,11 +32,11 @@ const Config = {
   maxHp: 5,
   sword: 1,
   challenge: {
-    interval: 10, extra: 8, cap: 58, factor: 0.8, rush: 0.5, rage: 2, hpCap: 8,
+    interval: 10, holes: { 10: 32, 20: 44 }, factor: 0.8, rush: 0.7, rage: 2, hpCap: 8,
     rules: {
       rage: ['狂暴', '填错扣 2 血'],
       seal: ['封印', '本关不能使用道具'],
-      rush: ['急速', '挑战时间再减半']
+      rush: ['急速', '挑战时间更短']
     }
   },
   skills: {
@@ -86,7 +86,7 @@ const Config = {
   },
   recordMs: 650,
   correctSeconds: 2,
-  boss: { interval: 5, factor: 0.8, scale: 1.3, zoom: 0.78, steps: 2, hopPx: 8, shakePx: 6, inset: 22, barY: -46, headStretch: 0.26 },
+  boss: { interval: 5, scale: 1.3, zoom: 0.78, steps: 2, hopPx: 8, shakePx: 6, inset: 22, barY: -46, headStretch: 0.26 },
   pull: {
     startX: 80, endX: 262, warningSeconds: 10, flashMs: 600,
     lean: 0.25, struggleMs: 180, shake: 0.025, urgentShake: 0.095,
@@ -116,39 +116,44 @@ const Config = {
     enemyInsetPx: 20, dropArmAngle: 1.8, dropSwordAngle: 0.5
   },
   stages: [
-    { first: 1, last: 2, size: 4, rows: 2, cols: 2, min: 6, max: 8, perCell: 12 },
-    { first: 3, last: 6, size: 6, rows: 2, cols: 3, min: 14, max: 20, perCell: 9 },
-    { first: 7, get last() { return Config.lastLevel; }, size: 9, rows: 3, cols: 3, min: 40, max: 55,
-      step: 1, perCell: 7, decay: 0.2, minimum: 2.5 }
+    { first: 1, last: 2, size: 4, rows: 2, cols: 2, min: 6, max: 8, rate: 15 },
+    { first: 3, last: 10, size: 6, rows: 2, cols: 3, min: 14, max: 22, rate: 12 },
+    { first: 11, last: 30, size: 9, rows: 3, cols: 3, min: 30, max: 46, rate: 12, endRate: 8 }
   ],
+  hpRatio: .7,
+  mobs: {
+    types: {
+      imp: [3, '小鬼', '它会瞄准一个格子。抢先填对那一格，就能打断它。'],
+      shield: [6, '盾兵', '填对一个盾牌上的数字，盾就会碎。'],
+      bat: [8, '吸血蝠', '别停下来。太久没填对，它就会回血。'],
+      archer: [12, '弓箭手', '它瞄准了一整行或一整列。填对其中任意一格就能挡住箭。'],
+      bomb: [14, '炸弹怪', '填对有炸弹的格子，把炸弹打回去！'],
+      thief: [17, '小偷', '他偷走了你的时间。连续填对 3 格，抢回来！']
+    },
+    firstMs: 8000, gapMs: 12000, windupMs: 1000, retryMs: 3000,
+    limitMs: { 6: 15000, 9: 25000 }, flashMs: 5000, blinkMs: 420,
+    multiplier: 2, reward: 3, penalty: 8, floor: 5, half: .5,
+    biteMs: { 6: 12000, 9: 20000 }, heal: 1, minLine: 2,
+    bombMultiplier: 3, burnCount: 4, burnMs: 6000,
+    minTime: 40, loot: 15, chaseMs: 30000, streak: 3,
+    effectMs: 850, flightMs: 420, wingMs: 330, pullPx: 20
+  },
 
-  // 按关卡计算目标空格数和本关时限。
-  difficulty(level, rule, previousHoles) {
+  // 按命中次数计时，挑战沿用上一关的速度，所有倍率应用后才取整。
+  difficulty(level, rule) {
     const stage = this.stages.find(s => level <= s.last);
-    const offset = level - stage.first;
-    const step = stage.step ?? (stage.max - stage.min) / (stage.last - stage.first);
-    const final = level === this.lastLevel;
-    const boss = final || level % this.boss.interval === 0;
-    const rate = Math.max(stage.minimum ?? 0, stage.perCell - (stage.decay ?? 0) * offset);
-    if (rule) {
-      const c = this.challenge;
-      return {
-        ...this.stages.at(-1), boss: true, final: false, rule,
-        holes: Math.min(c.cap, (previousHoles ?? this.difficulty(level).holes) + c.extra),
-        // 挑战倍率只算一次，强化秒数在倍率之外加。
-        duration(count) {
-          return Math.round(count * rate * c.factor * (rule === 'rush' ? c.rush : 1));
-        }
-      };
-    }
+    const t = (level - stage.first) / (stage.last - stage.first);
+    const rate = stage.rate + ((stage.endRate ?? stage.rate) - stage.rate) * t;
+    const c = this.challenge;
+    const holes = rule ? c.holes[level] ?? c.holes[c.interval] :
+      Math.round(stage.min + (stage.max - stage.min) * t);
+    const factor = rule ? c.factor * (rule === 'rush' ? c.rush : 1) : 1;
+    const final = !rule && level === this.lastLevel;
     return {
-      ...stage, boss, final,
-      holes: Math.min(stage.max, Math.round(stage.min + step * offset)),
-      // 先按实际挖空数取整，再应用 Boss 倍率。
-      duration(count) {
-        const base = Math.round(count * rate);
-        return boss ? Math.round(base * Config.boss.factor) : base;
-      }
+      ...(rule ? this.stages.at(-1) : stage), holes, rule, final,
+      boss: !!rule || final || level % this.boss.interval === 0,
+      initial: Math.ceil(holes * this.hpRatio),
+      duration() { return Math.round(this.initial * rate * factor); }
     };
   }
 };

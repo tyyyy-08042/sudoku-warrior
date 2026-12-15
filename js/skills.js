@@ -106,8 +106,7 @@ const Skills = {
       }
       return;
     }
-    if (!this.names.length || now < this.intro) return;
-    s.titleAge = now - this.intro;
+    if (!this.names.length && !this.burns.size) return;
     let changed = false;
     for (const effects of [this.burns, this.locks]) {
       for (const [key, end] of effects) {
@@ -121,6 +120,8 @@ const Skills = {
     this.trails = this.trails.filter(f => now < f.start + c.launchMs + c.sweepMs + c.fireMs);
     s.bound = this.locks.size > 0;
     if (changed) UI.syncSkills();
+    if (!this.names.length || now < this.intro) return;
+    s.titleAge = now - this.intro;
     if (Date.now() >= Game.deadline) return;
     if (!this.charge && this.queue.length && now >= this.ready) {
       const id = this.queue.shift();

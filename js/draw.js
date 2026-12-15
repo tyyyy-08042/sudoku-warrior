@@ -198,7 +198,7 @@ function drawBattle(canvas, s) {
     ctx.save();
     ctx.globalAlpha = 1 - s.defeat * s.defeat;
     if (s.red && s.correct) ctx.strokeStyle = ctx.fillStyle = red;
-    ctx.translate(s.enemyX - a.enemyInsetPx * s.defeat, s.hop);
+    ctx.translate(s.enemyX - a.enemyInsetPx * s.defeat, s.hop + (s.hover || 0));
     ctx.translate(390, p.groundY);
     ctx.scale(scaleEnemy, scaleEnemy);
     ctx.translate(-390, -p.groundY);
@@ -210,6 +210,7 @@ function drawBattle(canvas, s) {
       ink('M369 82 Q359 104 329 116 L346 115 L341 122 Q381 109 400 118 L420 112 L451 121 Q422 102 408 78 Z', 3);
       ink('M366 94 Q361 104 350 110 M410 93 L425 109 M402 97 L410 109', 2);
     }
+    if (s.mob) MobArt.back(ctx,s,ink);
     if (s.challenge) challengeBlades(ctx, ink);
     if (s.eat === undefined) normalHead();
     ink('M384 86 L390 102 M386 91 L414 87 L432 69', 6);
@@ -217,7 +218,10 @@ function drawBattle(canvas, s) {
     if (s.boss) {
       ink('M362 92 L358 80 L371 84 L383 96 Z M394 91 L406 80 L419 77 L415 94 Z', 3, true);
     }
+    ctx.save();
     if (!s.claw || s.cast) drawFrontClaw(ctx, s, ink, pivot);
+    ctx.restore();
+    if (s.mob) MobArt.front(ctx,s,ink);
     if (s.eat !== undefined) eatingHead();
     ctx.restore();
   }
@@ -225,7 +229,14 @@ function drawBattle(canvas, s) {
   // 日常吸气、战斗和倒地仍用原来的脸。
   function normalHead() {
     horns();
-    ink('M353 55 C354 16 416 17 414 57 C414 95 351 93 353 55 Z', s.boss ? 5 : 4);
+    const face = 'M353 55 C354 16 416 17 414 57 C414 95 351 93 353 55 Z';
+    if (s.mob === 'bomb' || s.mob === 'bat') {
+      ctx.save();
+      ctx.fillStyle = '#fffdf4';
+      ink(face,1,true);
+      ctx.restore();
+    }
+    ink(face, s.boss ? 5 : 4);
     ink('M360 48 L372 54 M393 46 L380 54', 3);
     glare(0);
     if (s.mouth > 0.03) {
@@ -331,12 +342,13 @@ function drawBattle(canvas, s) {
   if (s.story) Princess.bubble(ctx,s,12+s.walk);
   if (s.boss) StoryArt.speech(ctx,s);
   if (s.bar && (!s.boss || s.eat === undefined)) health();
+  if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.damage !== undefined) {
     ctx.fillStyle = red;
     ctx.globalAlpha = 1 - s.damage;
     ctx.font = 'bold 23px Arial';
     if (s.critical) GearArt.criticalText(ctx, s);
-    else ctx.fillText('-' + s.amount, 305, 51 - s.damage * a.risePx);
+    else ctx.fillText(s.amount ? '-' + s.amount : '铛', 305, 51 - s.damage * a.risePx);
     ctx.globalAlpha = 1;
   }
 }

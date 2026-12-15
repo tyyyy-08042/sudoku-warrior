@@ -91,7 +91,7 @@ function drawFire(ctx, s, cells, center, mouth) {
   // 焦边向中心收缩，裂纹和余烬随纸面一起消失。
   function burn(i, left) {
     const r = cells[i].getBoundingClientRect(), p = center(cells[i]);
-    const age = c.fireMs - left;
+    const age = (s.mob ? Config.mobs.burnMs : c.fireMs) - left;
     if (age < c.igniteMs) return blaze(p, r.width / 76);
     const k = clamp(left / c.repairMs);
     ctx.save();

@@ -22,7 +22,7 @@ const StoryEvents = (() => {
   function show(key, done) {
     if (Game.story[key]) return done();
     const [title, description, ...choices] = entries[key];
-    let exchange = false;
+    const rewards = [];
     if (key === 'photo' && Game.story.princess !== '救了') choices.pop();
     const options = choices.map(([label, state, text], i) => {
       const disabled = !i && ((key === 'princess' && Game.hp < 2) ||
@@ -31,7 +31,7 @@ const StoryEvents = (() => {
         label: disabled ? '血量不足' : label, disabled,
         // 照片演出完成后再结算记忆和理智。
         async effect(canvas) {
-          if (key === 'compass') exchange = i === 2;
+          if (key === 'compass' && i === 2) rewards.push(Items.draw());
           if (key === 'princess' && !i) Princess.rescue();
           if (key === 'abby') {
             if (!i) Game.hp -= c.rescueCost;
@@ -47,12 +47,12 @@ const StoryEvents = (() => {
             } else if (i === 1) await Photo.burn(canvas);
           }
           Game.story[key] = state;
-          return { text, delta: Story.change(c.changes[key][i]) };
+          return { text, rewards, delta: Story.change(c.changes[key][i]) };
         }
       };
     });
     Events.show({ title, description, options, resultMs: c.resultMs,
-      draw: canvas => StoryArt.icon(canvas, key) }, () => exchange ? Items.exchange(done) : done());
+      draw: canvas => StoryArt.icon(canvas, key) }, () => rewards.length ? Items.exchange(done, rewards[0]) : done());
   }
   return { show };
 })();

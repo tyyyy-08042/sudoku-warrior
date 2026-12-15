@@ -36,10 +36,10 @@ const Gear = {
   },
 
   // 每次命中都重新抽取，包含高级卷轴的第二格。
-  strike() {
+  strike(factor) {
     const sword = Game.gear.weapon;
-    Game.critical = Math.random() < Game.baseCrit + (sword?.rate || 0);
-    const damage = Game.sword * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
+    Game.critical = !!factor && Math.random() < Game.baseCrit + (sword?.rate || 0);
+    const damage = Game.sword * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
     Game.damage = Math.min(Game.monsterHp, damage);
     Game.monsterHp -= Game.damage;
   },

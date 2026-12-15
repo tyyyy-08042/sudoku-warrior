@@ -22,6 +22,11 @@ const Princess = (() => {
     speech = { start, text: bag.splice(Math.floor(Math.random()*bag.length),1)[0] };
   }
 
+  // 首遇说明卡关闭后再播放本关台词。
+  function delaySpeech(ms) {
+    if (speech) speech.start += ms;
+  }
+
   // 以公主的战斗坐标定位气泡，固定字的屏幕大小，避开反击时左移的血条。
   function bubble(ctx,s,x) {
     if (!speech || s.now < speech.start || s.now >= speech.start + cfg.speechMs ||
@@ -188,5 +193,5 @@ const Princess = (() => {
     ctx.stroke(new Path2D('M0 0 L-14 8 M0 0 L-4 15 M0 0 L8 12'));
     ctx.restore();
   }
-  return { prepareSpeech, bubble, rescue, heal, counter, reset, figure, dog, companions, claw };
+  return { delaySpeech, prepareSpeech, bubble, rescue, heal, counter, reset, figure, dog, companions, claw };
 })();

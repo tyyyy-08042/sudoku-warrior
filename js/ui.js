@@ -36,7 +36,7 @@ const UI = (() => {
   // 立即冻结结算时的信息栏，等待动画完成。
   function refresh() {
     const { level, seconds, status } = Game;
-    get('level').textContent = '第 ' + level + ' 关';
+    get('level').textContent = '第 ' + level + ' 关' + (Mobs.id ? ' · ' + Config.mobs.types[Mobs.id][1] : '');
     get('boss').hidden = !Game.spec.boss;
     get('time').classList.toggle('urgent', seconds <= Config.pull.warningSeconds && status === 'playing');
     get('time').style.animationDuration = Config.pull.flashMs + 'ms';
@@ -50,7 +50,7 @@ const UI = (() => {
     ].filter(Boolean).join(' · ');
     updateHearts();
     Items.refresh();
-    if (status === 'playing') return;
+    if (status === 'playing' || status === 'learning') return;
     clearInterval(timer);
     Anim.finish(showResult);
   }
@@ -113,9 +113,9 @@ const UI = (() => {
     const cell = cells[selected];
     if (!cell || Game.status !== 'playing') return;
     const protectedBefore = Game.shielded;
-    const correct = Game.enter(selected, digit, () => {
+    const correct = Game.enter(selected, digit, seconds => {
       Anim.pushBack();
-      Items.floatTime(Config.correctSeconds, true);
+      Items.floatTime(seconds, true);
     }, hint);
     if (correct !== undefined) {
       Anim.strike(correct, !correct && protectedBefore, follow);
@@ -205,6 +205,7 @@ const UI = (() => {
       get('keys').append(key);
     }
     refresh();
+    Mobs.introduce();
     timer = setInterval(() => {
       const before = Game.seconds;
       Game.tick();

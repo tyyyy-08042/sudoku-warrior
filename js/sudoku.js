@@ -74,7 +74,46 @@ const Sudoku = (() => {
     return search(0, generate ? 1 : 2);
   }
 
-  // 每格最多尝试一次。移除线索只会增加或保持解数，无需重试失败的格子。
+  // 每个单位分别记录出现过一次以上、两次以上的候选位。
+  function findable(board, spec) {
+    const n = spec.size;
+    const units = board.map((_, i) => [Math.floor(i / n), n + i % n, 2 * n + box(i, spec)]);
+    const used = new Int32Array(3 * n), seen = used.slice(), repeated = used.slice();
+    const masks = new Int32Array(board.length);
+    board.forEach((d, i) => {
+      if (d) for (const u of units[i]) used[u] |= 1 << (d - 1);
+    });
+    board.forEach((d, i) => {
+      if (d) return;
+      const [a,b,c] = units[i];
+      const mask = masks[i] = ((1 << n) - 1) & ~(used[a] | used[b] | used[c]);
+      for (const u of units[i]) {
+        repeated[u] |= seen[u] & mask;
+        seen[u] |= mask;
+      }
+    });
+    const result = [];
+    masks.forEach((mask, i) => {
+      if (!mask) return;
+      const [a,b,c] = units[i];
+      const bit = mask & (mask - 1) ? mask & ~(repeated[a] & repeated[b] & repeated[c]) : mask;
+      if (bit) result.push({ i, digit: 32 - Math.clz32(bit) });
+    });
+    return result;
+  }
+
+  // 在副本上逐轮填入所有确定格，卡住就撤销本次挖空。
+  function simple(board, spec) {
+    const copy = board.slice();
+    while (copy.includes(0)) {
+      const moves = findable(copy, spec);
+      if (!moves.length) return false;
+      for (const { i, digit } of moves) copy[i] = digit;
+    }
+    return true;
+  }
+
+  // 偶尔挖不够时换一个终盘。
   function create(spec) {
     const answer = Array(spec.size ** 2).fill(0);
     solve(answer, spec, true);
@@ -82,11 +121,11 @@ const Sudoku = (() => {
     let remaining = 0;
     for (const i of shuffle([...board.keys()])) {
       board[i] = 0;
-      if (solve(board, spec) !== 1) board[i] = answer[i];
+      if (!simple(board, spec)) board[i] = answer[i];
       else if (++remaining === spec.holes) break;
     }
-    return { board, answer, remaining };
+    return remaining === spec.holes ? { board, answer, remaining } : create(spec);
   }
 
-  return { box, create, solve };
+  return { box, create, solve, findable };
 })();

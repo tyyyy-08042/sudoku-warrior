@@ -190,7 +190,7 @@ const SkillArt = (() => {
 
   // 只在有技能时刷新覆盖层，与原战斗共用同一帧。
   function draw(s, battle) {
-    if (s.titleAge === undefined && !Skills.stolen) return clear();
+    if (s.titleAge === undefined && !Skills.stolen && !s.mobOverlay) return clear();
     const age = s.cast?.id === 'fire' ? s.now - s.cast.start - c.launchMs : -1;
     const shake = s.now / c.shakeMs;
     board.style.translate = age >= 0 && age <= c.sweepMs ?
@@ -214,6 +214,10 @@ const SkillArt = (() => {
     const screen = p => ({ x: r.x + p.x * r.width / battle.width, y: r.y + p.y * r.height / battle.height });
     if (s.hand) hand = screen(s.hand);
     ctx.lineCap = 'round';
+    if (s.mobOverlay) {
+      if (Skills.burns.size) drawFire(ctx, s, cells, center);
+      return MobArt.overlay(ctx, s, cells, center, r);
+    }
     if (s.titleAge === undefined) return steal(s);
     warning(s, r);
     if (s.chest) drawChains(ctx, s, keys, center, hand, screen(s.chest));

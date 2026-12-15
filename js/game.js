@@ -3,8 +3,8 @@ const Game = {
   status: 'start',
   best: 0,
   fastest: null,
-  fastestKey: 'sudoku-warrior-fastest-30',
-  recordKey: 'sudoku-warrior-best-30',
+  fastestKey: 'sudoku-warrior-fastest-v2',
+  recordKey: 'sudoku-warrior-best-v2',
 
   // 禁用本地存储时，仍可在本页面内记分。
   readBest() {
@@ -64,7 +64,8 @@ const Game = {
   start(level = 1, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs'].some(key => params.has(key));
+      Mobs.begin(this.debugRun ? params : null);
       Diary.begin(this.debugRun && params.get('diary') === 'reset');
       this.startedAt = Date.now();
       this.newBest = false;
@@ -82,11 +83,11 @@ const Game = {
       const sword = Number(params.get('sword'));
       if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = sword;
     }
-    const spec = Config.difficulty(level, rule, this.status === 'won' ? this.spec.initial : undefined);
+    const spec = Config.difficulty(level, rule);
     const time = this.debugRun && Number(new URLSearchParams(location.search).get('time'));
     const puzzle = Sudoku.create(spec);
-    spec.initial = this.monsterHp = puzzle.remaining;
-    spec.seconds = Number.isSafeInteger(time) && time > 0 ? time : spec.duration(puzzle.remaining) + this.bonus;
+    this.monsterHp = spec.initial;
+    spec.seconds = Number.isSafeInteger(time) && time > 0 ? time : spec.duration() + this.bonus;
     if (this.story.penalty) {
       spec.penalty = this.story.penalty;
       spec.seconds = Math.max(Config.randomEvents.minSeconds, spec.seconds - spec.penalty);
@@ -99,10 +100,12 @@ const Game = {
     });
     this.shielded = Math.max(this.shielded, this.gear.shield?.layers || 0);
     Skills.start();
+    Mobs.start();
   },
 
   // 每帧读取截止时间，加时后站位也能回退。结算时固定在最后的位置。
   getPullProgress() {
+    if (this.status === 'learning') return 0;
     if (this.frozenPull !== null) return this.frozenPull;
     const left = (this.deadline - Date.now()) / (this.spec.seconds * 1000);
     return Math.max(0, Math.min(1, 1 - left));
@@ -113,12 +116,14 @@ const Game = {
     if (this.status !== 'playing') return;
     this.seconds = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
     if (!this.seconds) this.finish('lost');
+    else Mobs.tick();
   },
 
   // 保存胜负确定时的吸引进度。
   finish(status) {
     this.frozenPull = this.getPullProgress();
     this.status = status;
+    Mobs.clear();
     Skills.finish(status);
     if (status === 'cleared') this.complete();
     if (status === 'lost') {
@@ -135,6 +140,7 @@ const Game = {
     if (this.status !== 'playing' || !Skills.open(i) || (!hint && Skills.locks.has(digit)) ||
         !(digit >= 1 && digit <= this.spec.size)) return;
     if (this.answer[i] !== digit) {
+      Mobs.miss();
       this.hitPrincess = Princess.counter();
       if (this.hitPrincess) return false;
       if (this.shielded) this.shielded--;
@@ -144,17 +150,21 @@ const Game = {
       }
       return false;
     }
+    const hit = Mobs.hit(i, digit);
     this.board[i] = digit;
     const cap = Date.now() + this.spec.seconds * 1000;
     if (this.seconds < this.spec.seconds && this.deadline < cap) {
-      beforeBonus?.();
-      this.deadline = Math.min(cap, this.deadline + Config.correctSeconds * 1000);
-      this.tick();
+      beforeBonus?.(Config.correctSeconds + hit.seconds);
+      this.deadline = Math.min(cap, this.deadline + (Config.correctSeconds + hit.seconds) * 1000);
+      this.seconds = Math.ceil((this.deadline - Date.now()) / 1000);
     }
     this.remaining--;
-    Gear.strike();
-    if (!this.monsterHp) this.finish(this.spec.final ? 'cleared' : 'won');
-    else Skills.checkHp();
+    Gear.strike(hit.factor);
+    if (this.monsterHp <= 0 || !this.remaining) this.finish(this.spec.final ? 'cleared' : 'won');
+    else {
+      Skills.checkHp();
+      Mobs.checkHp();
+    }
     return true;
   }
 };
