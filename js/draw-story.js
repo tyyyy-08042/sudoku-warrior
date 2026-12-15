@@ -1,10 +1,10 @@
 const StoryArt = (() => {
   const c = Config.story;
-  const lines = {
-    5: '又来一个解题的小虫子。', 10: '想带她走？先活下来再说。',
-    15: '你的头巾……我也戴过。', 20: '门后面，没有你要找的东西。',
-    25: '回头吧。趁你还记得自己是谁。', 30: '你终于来了。我等你很久了……另一个我。'
-  };
+  const lines = [
+    '又来一个解题的小虫子。', '想带她走？先活下来再说。',
+    '你的头巾……我也戴过。', '门后面，没有你要找的东西。',
+    '回头吧。趁你还记得自己是谁。', '你终于来了。我等你很久了……另一个我。'
+  ];
   const gate = 'M-49 0 L-50 -85 Q0 -145 50 -85 L49 0 M-43 0 L-44 -81 Q0 -134 44 -81 L43 0 M-2 0 L-2 -105 M2 0 L2 -105 M-13 -37 L-10 -37 M10 -37 L13 -37 M-72 0 L72 0 M-82 5 L82 5';
   const fallen = 'M-35 -9 C-36 -23 -14 -22 -14 -9 C-13 5 -35 5 -35 -9 M-34 -13 L-16 -5 M-34 -13 Q-45 -22 -50 -17 L-33 -11 L-47 -7 M-15 -6 L12 -5 L30 -15 L46 -3 M12 -5 L40 0 M-10 -5 L-2 2 L14 3';
   const cage = 'M-49 0 L-49 -82 C-49 -133 49 -133 49 -82 L49 0 Z M-49 -82 L49 -82 M-31 -82 L-31 0 M-9 -82 L-9 0 M13 -82 L13 0 M34 -82 L34 0 M-53 5 L52 5';
@@ -74,7 +74,7 @@ const StoryArt = (() => {
   // 环境画在人物之前，所有笔画只落在战斗画布内。
   function background(ctx,s,ink) {
     const n = s.story.sanity;
-    const chapter = Math.ceil(Game.level/Config.gear.chapterSize);
+    const chapter = Config.chapter(Game.level);
     const t = (s.now-StoryArt.started+2600)%c.ambientMs;
     ctx.save();
     ctx.translate(241,119);
@@ -101,7 +101,7 @@ const StoryArt = (() => {
       ink('M-16 1 L7 -1',1);
     }
     ctx.restore();
-    if (Game.level === 10 && !s.challenge && s.defeat && !s.story.princess) {
+    if (Config.story.levels[Game.level] === 'princess' && !s.challenge && s.defeat && !s.story.princess) {
       ctx.save();
       ctx.globalAlpha = s.defeat;
       ctx.translate(387,122);
@@ -115,7 +115,7 @@ const StoryArt = (() => {
     const age = s.now-StoryArt.started-Config.anim.entryMs;
     if (age < 0 || age > c.speechMs || s.defeat || s.eat !== undefined || s.enemyX < -24) return;
     const dark = s.story.sanity <= c.dark;
-    const words = s.challenge ? '赌命吗？' : lines[Game.level];
+    const words = s.challenge ? '赌命吗？' : lines[Game.level / Config.boss.interval - 1];
     const rows = words.length > 15 ? [words.slice(0,14),words.slice(14)] : [words];
     if (dark) rows[1] = (rows[1] || '')+'嘻嘻嘻……';
     ctx.save();

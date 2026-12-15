@@ -8,13 +8,13 @@ const Princess = (() => {
     high: ['我好像在哪里见过你。','等出去了，我们去看海吧。']
   };
 
-  // 从获救后的第三个正式关卡开始，每组独立抽完再补满。
+  // 从获救后的指定间隔开始，每组独立抽完再补满。
   function prepareSpeech() {
     speech = null;
     const { story, level, spec } = Game;
     const rescueLevel = Number(Object.keys(c.levels).find(k => c.levels[k] === 'princess'));
-    const distance = level - (level >= rescueLevel ? rescueLevel : 0);
-    if (spec.rule || story.princess !== '救了' || !distance || distance % cfg.speechEvery) return;
+    const distance = level - rescueLevel;
+    if (spec.rule || story.princess !== '救了' || distance <= 0 || distance % cfg.speechEvery) return;
     const group = story.sanity <= cfg.low ? 'low' : story.sanity >= cfg.high ? 'high' : 'normal';
     if (!story.lines[group]?.length) story.lines[group] = [...groups[group]];
     const bag = story.lines[group];

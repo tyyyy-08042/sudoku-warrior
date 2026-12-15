@@ -53,13 +53,12 @@ const RandomEvents = (() => {
     return !disabled(id,0);
   }
 
-  // 指定事件绕过概率和本局次数限制，日记仍以五页为限。
+  // 指定事件绕过权重和本局次数限制，日记仍以五页为限。
   function pick() {
     const forced = Game.forcedEvent;
     if (Object.hasOwn(c.weights, forced)) {
       return forced === 'diary' && !Diary.available ? null : forced;
     }
-    if (Math.random() >= c.chance) return null;
     const ids = Object.keys(c.weights).filter(eligible);
     let roll = Math.random() * ids.reduce((sum,id) => sum + c.weights[id], 0);
     return ids.find(id => (roll -= c.weights[id]) < 0);

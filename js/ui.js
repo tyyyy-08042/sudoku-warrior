@@ -36,7 +36,8 @@ const UI = (() => {
   // 立即冻结结算时的信息栏，等待动画完成。
   function refresh() {
     const { level, seconds, status } = Game;
-    get('level').textContent = '第 ' + level + ' 关' + (Mobs.id ? ' · ' + Config.mobs.types[Mobs.id][1] : '');
+    get('level').textContent = `第 ${Config.chapter(level)} 章 · ${level}/${Config.lastLevel}` +
+      (Game.spec.boss ? '' : ' · ' + (Mobs.id ? Config.mobs.types[Mobs.id][1] : '热身'));
     get('boss').hidden = !Game.spec.boss;
     get('time').classList.toggle('urgent', seconds <= Config.pull.warningSeconds && status === 'playing');
     get('time').style.animationDuration = Config.pull.flashMs + 'ms';
@@ -259,7 +260,7 @@ const UI = (() => {
       }
       else if (Game.status === 'won' && !Game.spec.rule && !Game.spec.final) {
         return Events.afterReward(() => {
-          if (Game.level % Config.challenge.interval === 0) gate();
+          if (Game.level % Config.chapterSize === 0) gate();
           else start(Game.level + 1, Game.hp);
         });
       }

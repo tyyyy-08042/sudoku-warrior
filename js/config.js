@@ -2,28 +2,33 @@ const Config = {
   story: {
     min: 0, max: 10, initial: 2, dark: 2, gray: 5, bright: 9,
     changes: { compass: [2,-1,-2], princess: [2,-1], abby: [2,-1,-3], photo: [3,-3,-1] },
-    levels: { 4: 'compass', 10: 'princess', 13: 'abby', 23: 'photo' },
+    levels: { 2: 'compass', 6: 'princess', 8: 'abby', 14: 'photo' },
     partySpace: 42, rescueCost: 1, rescueMin: 2, refuseHp: 2, eatHp: 1, photoHp: 1, photoCrit: .1, lightSeconds: 10,
     guard: { jumpPx: 42, biteAt: .9, tilt: .15, shake: 50 },
     guideMs: 20000, guideUses: 2, spinMs: 105, glow: 12, princessHeal: 1,
     openingMs: 5500, cardMs: 3700, speechMs: 2500, photoMs: 3000, resultMs: 3200,
     burnMs: 1400, captureMs: 1050, noticeMs: 2000, ambientMs: 14500, trembleMs: 550
   },
-  lastLevel: 30,
+  chapterSize: 6,
+  // 关卡范围与难度段共用起止点。
+  get firstLevel() { return this.stages[0].first; },
+  get lastLevel() { return this.stages.at(-1).last; },
+  // 章节号从一开始，供剧情、纸面、掉落和信息栏共用。
+  chapter(level) { return Math.floor((level - this.firstLevel) / this.chapterSize) + 1; },
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
   randomEvents: {
-    chance: .5, weights: { gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
+    weights: { gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
       merchant: 1, wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
     sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],
       musicbox: [2,-1], imp: [1,-2], campfire: [0,1], diary: [1] },
     winChance: .5, crit: .05, shield: 1, wallSeconds: 10, heal: 2, healthCost: 1, minHp: 2,
     sanityCost: 2, prizes: 2, penalty: 10, minSeconds: 30,
     faceMs: 500, diceMs: 750, musicMs: 1800, pageMs: 8500,
-    speechEvery: 3, low: 3, high: 8, speechMs: 3000
+    speechEvery: 2, low: 3, high: 8, speechMs: 3000
   },
   events: { nextSeconds: 15, smallHeal: 1, heal: 2, resultMs: 1000 },
   gear: {
-    chapterSize: 10, weights: [[.7, .3, 0], [.3, .5, .2], [.1, .4, .5]],
+    weights: [[.7, .3, 0], [.3, .5, .2], [.1, .4, .5]],
     flameMs: 85,
     head: [{ name: '皮帽', hp: 1 }, { name: '铁盔', hp: 2 }, { name: '金盔', hp: 3 }],
     weapon: [{ name: '铁剑', rate: .1 }, { name: '利剑', rate: .2 },
@@ -34,7 +39,7 @@ const Config = {
   maxHp: 5,
   sword: 1, swordCap: 3,
   challenge: {
-    interval: 10, holes: { 10: 32, 20: 44 }, factor: 0.8, rush: 0.7, rage: 2, hpCap: 8,
+    holes: [32, 44], factor: 0.8, rush: 0.7, rage: 2, hpCap: 8,
     rules: {
       rage: ['狂暴', '填错扣 2 血'],
       seal: ['封印', '本关不能使用道具'],
@@ -43,7 +48,7 @@ const Config = {
   },
   skills: {
     names: { fire: '喷火', chain: '锁链', steal: '偷窃' },
-    normalCount: 1, bigCount: 2, bigInterval: 10, repeatAt: 1 / 2,
+    normalCount: 1, bigCount: 2, repeatAt: 1 / 2,
     finale: [
       { hp: 1, cast: ['steal', 'fire'] },
       { hp: 2 / 3, cast: ['chain'] },
@@ -88,7 +93,7 @@ const Config = {
   },
   recordMs: 650,
   correctSeconds: 2,
-  boss: { interval: 5, scale: 1.3, zoom: 0.78, steps: 2, hopPx: 8, shakePx: 6, inset: 22, barY: -46, headStretch: 0.26 },
+  boss: { interval: 3, scale: 1.3, zoom: 0.78, steps: 2, hopPx: 8, shakePx: 6, inset: 22, barY: -46, headStretch: 0.26 },
   pull: {
     startX: 80, endX: 262, warningSeconds: 10, flashMs: 600,
     lean: 0.25, struggleMs: 180, shake: 0.025, urgentShake: 0.095,
@@ -118,19 +123,23 @@ const Config = {
     enemyInsetPx: 20, dropArmAngle: 1.8, dropSwordAngle: 0.5
   },
   stages: [
-    { first: 1, last: 2, size: 4, rows: 2, cols: 2, min: 6, max: 8, rate: 15 },
-    { first: 3, last: 10, size: 6, rows: 2, cols: 3, min: 14, max: 22, rate: 12 },
-    { first: 11, last: 30, size: 9, rows: 3, cols: 3, min: 30, max: 46, rate: 12, endRate: 8 }
+    { first: 1, last: 1, size: 4, rows: 2, cols: 2, min: 8, max: 8, rate: 15 },
+    { first: 2, last: 6, size: 6, rows: 2, cols: 3, min: 14, max: 22, rate: 12 },
+    { first: 7, last: 18, size: 9, rows: 3, cols: 3, min: 30, max: 46, rate: 12, endRate: 8 }
   ],
   hpRatio: .7,
   mobs: {
+    randomPools: [
+      { levels: [11], exclude: ['thief'] },
+      { levels: [13, 14, 16, 17], exclude: [] }
+    ],
     types: {
-      imp: [3, '小鬼', '它会瞄准一个格子。抢先填对那一格，就能打断它。'],
-      shield: [6, '盾兵', '填对一个盾牌上的数字，盾就会碎。'],
-      bat: [8, '吸血蝠', '别停下来。太久没填对，它就会回血。'],
-      archer: [12, '弓箭手', '它瞄准了一整行或一整列。填对其中任意一格就能挡住箭。'],
-      bomb: [14, '炸弹怪', '填对有炸弹的格子，把炸弹打回去！'],
-      thief: [17, '小偷', '他偷走了你的时间。连续填对 3 格，抢回来！']
+      imp: [2, '小鬼', '它会瞄准一个格子。抢先填对那一格，就能打断它。'],
+      shield: [4, '盾兵', '填对一个盾牌上的数字，盾就会碎。'],
+      bat: [5, '吸血蝠', '别停下来。太久没填对，它就会回血。'],
+      archer: [7, '弓箭手', '它瞄准了一整行或一整列。填对其中任意一格就能挡住箭。'],
+      bomb: [8, '炸弹怪', '填对有炸弹的格子，把炸弹打回去！'],
+      thief: [10, '小偷', '他偷走了你的时间。连续填对 3 格，抢回来！']
     },
     firstMs: 8000, gapMs: 12000, windupMs: 1000, retryMs: 3000,
     limitMs: { 6: 15000, 9: 25000 }, flashMs: 5000, blinkMs: 420,
@@ -144,10 +153,10 @@ const Config = {
   // 按命中次数计时，挑战沿用上一关的速度，所有倍率应用后才取整。
   difficulty(level, rule) {
     const stage = this.stages.find(s => level <= s.last);
-    const t = (level - stage.first) / (stage.last - stage.first);
+    const t = stage.first === stage.last ? 0 : (level - stage.first) / (stage.last - stage.first);
     const rate = stage.rate + ((stage.endRate ?? stage.rate) - stage.rate) * t;
     const c = this.challenge;
-    const holes = rule ? c.holes[level] ?? c.holes[c.interval] :
+    const holes = rule ? c.holes[this.chapter(level) - 1] ?? c.holes[0] :
       Math.round(stage.min + (stage.max - stage.min) * t);
     const factor = rule ? c.factor * (rule === 'rush' ? c.rush : 1) : 1;
     const final = !rule && level === this.lastLevel;

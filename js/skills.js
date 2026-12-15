@@ -41,7 +41,7 @@ const Skills = {
       this.waves = c.finale.slice();
     } else {
       const pool = Object.keys(c.names).filter(id => id !== 'steal' || slots.some(Boolean));
-      const count = level % c.bigInterval ? c.normalCount : c.bigCount;
+      const count = level % Config.chapterSize ? c.normalCount : c.bigCount;
       this.names = forced.length ? forced.filter(id => pool.includes(id)) : this.sample(pool, count);
       if (forced.length > this.names.length) {
         this.names.push(...this.sample(pool.filter(id => !this.names.includes(id)), forced.length - this.names.length));

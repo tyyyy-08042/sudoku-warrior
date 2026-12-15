@@ -150,8 +150,7 @@ const Events = (() => {
       return StoryEvents.show(Game.forcedEvent, done, true);
     }
     if (key) return proceed();
-    const id = RandomEvents.pick();
-    if (!id) return done();
+    const id = RandomEvents.pick() || 'gear';
     if (id === 'gear') return show(gear(), done);
     if (id === 'food') {
       const rewards = [];

@@ -85,7 +85,7 @@ h2 { font-size: 36px; margin: 0 0 18px; }
 p:empty { display: none; }
 
 #intro small { display: block; margin-top: 18px; color: #625f55; font-size: 14px; }
-#play:has(#boss:not([hidden])) strong { font-size: min(2.45vh, 20px); }
+#play header strong { font-size: min(2.2vh, 18px); white-space: nowrap; }
 #play:has(#boss:not([hidden])) #battle { width: 125%; margin-left: -12.5%; }
 #play:has(#boss:not([hidden])) #board { margin-inline: min(2.25vh, 23px); }
 #play:has(#boss:not([hidden])) header { grid-template-columns: auto 1fr auto; }

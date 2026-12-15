@@ -63,7 +63,7 @@ body:has(.reward[open])::before {
 .road button { margin: 0 8px; font-size: 20px; }
 #boosts { font-size: min(1.7vh, 14px); }
 #hearts.compact { font-size: min(2.55vh, 21px); white-space: nowrap; }
-#play:has(#boss:not([hidden])) strong:has(+ #time + #hearts.compact) { font-size: min(2vh, 17px); }
+#play header:has(.compact) strong { font-size: min(2vh, 17px); }
 #slots svg, #choices svg, .flying { overflow: visible; }
 #slots .lock { display: none; }
 #slots.sealed button { color: #88867d; background: #e6e4da; }
@@ -71,3 +71,5 @@ body:has(.reward[open])::before {
 #slots.sealed .lock { display: block; position: absolute; top: 18%; color: #56554f; }
 #choices button { min-width: 0; }
 #choices button[data-id="clock"] { font-size: min(2.6vh, 21px); }
+#hearts:has(span:nth-child(9)) { font-size: min(2vh, 17px); }
+header:has(.compact) #time { font-size: min(3.4vh, 28px); }

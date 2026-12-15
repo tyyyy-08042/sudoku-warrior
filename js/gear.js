@@ -57,7 +57,7 @@ const Gear = {
   roll() {
     const slot = this.slots[Math.floor(Math.random() * this.slots.length)];
     const cfg = Config.gear;
-    const weights = cfg.weights[Math.floor((Game.level - 1) / cfg.chapterSize)];
+    const weights = cfg.weights[Config.chapter(Game.level) - 1];
     let roll = Math.random();
     const level = weights.findIndex(weight => (roll -= weight) < 0) + 1;
     return { slot, item: this.lookup(slot, level || weights.length) };

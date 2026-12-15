@@ -29,7 +29,7 @@ const Story = (() => {
   // 将纸张和刻度同步到当前章节与理智。
   function paint(old = Game.story.sanity) {
     const n = Game.story.sanity;
-    document.body.dataset.chapter = Math.ceil(Game.level / Config.gear.chapterSize);
+    document.body.dataset.chapter = Config.chapter(Game.level);
     document.body.dataset.light = n <= c.dark ? 'dark' : n <= c.gray ? 'gray' : n >= c.bright ? 'bright' : '';
     const row = document.getElementById('sanity');
     row.textContent = '理智';
@@ -72,7 +72,7 @@ const Story = (() => {
     const status = Game.status;
     if (rule || (status === 'start' && level)) return begin();
     const retry = status !== 'start' && status !== 'won';
-    if (!level || (level - 1) % Config.gear.chapterSize === 0) {
+    if (!level || (level - Config.firstLevel) % Config.chapterSize === 0) {
       document.activeElement?.blur();
       Game.status = 'story';
       if (!level) {
@@ -83,7 +83,7 @@ const Story = (() => {
           for (const line of lines) panel.append(Object.assign(document.createElement('p'), { textContent: line }));
         });
       }
-      const index = ((level || 1) - 1) / Config.gear.chapterSize;
+      const index = Config.chapter(level || Config.firstLevel) - 1;
       await screen(c.cardMs, panel => {
         panel.innerHTML = '<canvas width="800" height="340"></canvas><h1></h1><p></p>';
         StoryArt.chapter(panel.firstChild, index);

@@ -3,8 +3,8 @@ const Game = {
   status: 'start',
   best: 0,
   fastest: null,
-  fastestKey: 'sudoku-warrior-fastest-v2',
-  recordKey: 'sudoku-warrior-best-v2',
+  fastestKey: 'sudoku-warrior-fastest-v3',
+  recordKey: 'sudoku-warrior-best-v3',
 
   // 禁用本地存储时，仍可在本页面内记分。
   readBest() {
@@ -67,7 +67,7 @@ const Game = {
   },
 
   // 新局重置血量，正常过关只更新题目和截止时间。
-  start(level = 1, hp = Config.maxHp, rule) {
+  start(level = Config.firstLevel, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
       this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs'].some(key => params.has(key));

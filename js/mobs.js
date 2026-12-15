@@ -3,7 +3,13 @@ const Mobs = {
 
   // 新局只读取一次已读列表，调试局的变动仅在内存中生效。
   begin(params) {
-    this.previous = null;
+    this.roster = new Map();
+    const types = Object.keys(Config.mobs.types);
+    for (const { levels, exclude } of Config.mobs.randomPools) {
+      const pool = types.filter(id => !exclude.includes(id));
+      const picks = Skills.sample(pool, levels.length);
+      levels.forEach((level, i) => this.roster.set(level, picks[i]));
+    }
     this.forced = params?.get('mob');
     this.seen = new Set();
     if (params?.get('mobs') !== 'reset') {
@@ -11,17 +17,16 @@ const Mobs = {
     }
   },
 
-  // 首秀优先，只有一种可选时允许连出小鬼。
+  // 固定首秀优先，其余关卡读取本局预抽的名单。
   start() {
     this.clear();
     this.id = null;
     const { spec, level } = Game, c = Config.mobs;
-    const pool = Object.keys(c.types).filter(k => c.types[k][0] <= level);
-    if (spec.boss || !pool.length) return;
-    const fresh = pool.find(k => c.types[k][0] === level);
-    const choices = pool.filter(k => k !== this.previous);
-    this.id = this.previous = Object.hasOwn(c.types, this.forced) ? this.forced :
-      fresh || Skills.sample(choices.length ? choices : pool, 1)[0];
+    if (spec.boss) return;
+    const fresh = Object.keys(c.types).find(k => c.types[k][0] === level);
+    this.id = fresh || this.roster.get(level) || null;
+    if (!this.id) return;
+    if (Object.hasOwn(c.types, this.forced)) this.id = this.forced;
     this.half = false;
     this.lastShield = null;
     this.steals = 0;
