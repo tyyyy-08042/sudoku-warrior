@@ -141,7 +141,8 @@ const Anim = (() => {
 
   // 共用一个绘制循环，仅更新当前显示的画布。
   function frame(now) {
-    const s = { now, heroX: 0, enemyX: 0, hop: 0, dx: 0, dy: 0,
+    if (canvas === battle) Magic.advance(now);
+    const s = { now: canvas === battle ? Magic.now() : now, heroX: 0, enemyX: 0, hop: 0, dx: 0, dy: 0,
       swing: 0, lean: 0, arc: 0, defeat: 0, death: 0, brace: 0, swallow: 0 };
     if (canvas === battle) {
       const progress = progressAt(now);
@@ -205,8 +206,17 @@ const Anim = (() => {
       }
     }
     if (canvas === battle) {
+      if (Magic.watch) {
+        s.enemyX = s.hop = s.dx = s.dy = 0;
+        s.mouth = Magic.mouth;
+        if (s.correct) s.lean = 0;
+        if (!s.correct) s.swing = s.arc = 0;
+        s.red = !s.correct && s.red;
+      }
       Skills.frame(s);
       if (Mobs.id) MobArt.pose(s);
+      if (Magic.cast) MagicArt.pose(s, Magic.cast);
+      if (Magic.skipped) s.flight = 1;
     }
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);
@@ -226,5 +236,12 @@ const Anim = (() => {
     requestAnimationFrame(frame);
   }
 
-  return { init, enter, strike, finish, pushBack, resetHeart };
+  // 魔法接管动作时收起未结束的普通攻击。
+  function interrupt() {
+    action = queued = entryStart = push = null;
+    resetHeart();
+    Magic.mouth = .18 + .72 * Game.getPullProgress();
+  }
+
+  return { interrupt, init, enter, strike, finish, pushBack, resetHeart };
 })();

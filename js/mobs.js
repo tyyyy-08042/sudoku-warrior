@@ -31,7 +31,7 @@ const Mobs = {
     this.lastShield = null;
     this.steals = 0;
     this.cooldown = 0;
-    this.due = performance.now() + c.firstMs;
+    this.due = Magic.now() + c.firstMs;
     if (this.id === 'shield') this.raise();
     if (this.id === 'bat') this.resetBite();
   },
@@ -40,14 +40,14 @@ const Mobs = {
   introduce() {
     if (!this.id || this.seen.has(this.id)) return;
     Game.status = 'learning';
-    const start = performance.now(), wall = Date.now();
+    const start = Magic.now(), wall = Date.now();
     setTimeout(() => MobArt.card(this.id, () => {
       this.seen.add(this.id);
       if (!Game.debugRun) {
         try { localStorage.setItem(this.key, JSON.stringify([...this.seen])); } catch {}
       }
       Game.deadline += Date.now() - wall;
-      const pause = performance.now() - start;
+      const pause = Magic.now() - start;
       this.due += pause;
       Guide.since += pause;
       Princess.delaySpeech(pause);
@@ -86,13 +86,13 @@ const Mobs = {
     this.half = true;
     if (this.id === 'shield') this.raise();
     if (this.id === 'thief' && this.steals === 1 && !this.active) {
-      this.due = Math.max(this.cooldown, performance.now() + Config.mobs.windupMs);
+      this.due = Math.max(this.cooldown, Magic.now() + Config.mobs.windupMs);
     }
   },
 
   // 每次命中或吸血后重置下一口的时间。
   resetBite() {
-    this.due = performance.now() + Config.mobs.biteMs[Game.spec.size];
+    this.due = Magic.now() + Config.mobs.biteMs[Game.spec.size];
   },
 
   // 同一行列只抽一次，保留整条线的索引供边缘画箭。
@@ -121,7 +121,7 @@ const Mobs = {
   // 输入和定时器共用结算，防止超时后仍能打断。
   tick() {
     if (!this.id) return;
-    const now = performance.now(), c = Config.mobs;
+    const now = Magic.now(), c = Config.mobs;
     if (this.id === 'shield') return this.checkHp();
     if (this.active) {
       if (now >= this.active.end) this.expire();
@@ -156,7 +156,7 @@ const Mobs = {
   // 第二次偷窃需要半血且第一次追逐已结束。
   end() {
     this.active = null;
-    this.cooldown = performance.now() + Config.mobs.gapMs;
+    this.cooldown = Magic.now() + Config.mobs.gapMs;
     this.due = this.id !== 'thief' || (this.steals === 1 && this.half) ?
       this.cooldown : Infinity;
   },
@@ -174,7 +174,7 @@ const Mobs = {
         const [t] = this.active.targets;
         const around = Skills.empty().filter(i => i !== t && Math.abs(i%n - t%n) <= 1 &&
           Math.abs(Math.floor(i/n) - Math.floor(t/n)) <= 1);
-        for (const i of Skills.sample(around,c.burnCount)) Skills.burns.set(i, performance.now()+c.burnMs);
+        for (const i of Skills.sample(around,c.burnCount)) Skills.burns.set(i, Magic.now()+c.burnMs);
         UI.syncSkills();
       }
       this.deduct(c.penalty);
@@ -207,6 +207,6 @@ const Mobs = {
 
   // 收招后绘制短暂的命中或回收动画。
   feedback(name) {
-    this.effect = { name, start: performance.now(), targets: this.active?.targets };
+    this.effect = { name, start: Magic.now(), targets: this.active?.targets };
   }
 };

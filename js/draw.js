@@ -237,7 +237,8 @@ function drawBattle(canvas, s) {
       ctx.restore();
     }
     ink(face, s.boss ? 5 : 4);
-    ink('M360 48 L372 54 M393 46 L380 54', 3);
+    if (s.flight !== undefined) ink('M364 45 L365 49 M385 43 L386 47', 5);
+    else ink('M360 48 L372 54 M393 46 L380 54', 3);
     glare(0);
     if (s.mouth > 0.03) {
       ctx.save();
@@ -284,9 +285,15 @@ function drawBattle(canvas, s) {
   if (s.story) StoryArt.background(ctx,s,ink);
   ink('M24 124 Q79 121 159 124 M39 129 L60 128 M312 124 Q384 122 455 124 M426 129 L444 129', 2);
   if (s.brace) wind();
-  if (s.story) Princess.companions(ctx,s);
-  if (s.correct) { enemy(); hero(); }
-  else { hero(); enemy(); }
+  if (s.flight !== undefined) {
+    enemy();
+    MagicArt.fly(ctx, s, hero);
+  } else {
+    if (s.story) Princess.companions(ctx,s);
+    if (s.correct) { enemy(); hero(); }
+    else { hero(); enemy(); }
+  }
+  if (s.magic) MagicArt.effects(ctx, s);
   if (s.claw) Princess.claw(ctx,s);
   // 星星和彩带从勇士两侧抛出，落下时渐隐。
   if (s.celebrate > 0 && s.celebrate < 1) {
@@ -347,7 +354,7 @@ function drawBattle(canvas, s) {
   }
   if (s.story) Princess.bubble(ctx,s,12+s.walk);
   if (s.boss) StoryArt.speech(ctx,s);
-  if (s.bar && (!s.boss || s.eat === undefined)) health();
+  if (s.bar && s.flight === undefined && (!s.boss || s.eat === undefined)) health();
   if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.damage !== undefined) {
     ctx.fillStyle = red;

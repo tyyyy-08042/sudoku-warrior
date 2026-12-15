@@ -49,10 +49,12 @@ const UI = (() => {
       Game.healthBonus && '血量上限 +' + Game.healthBonus,
       Game.bonus && '时间+' + Game.bonus + '秒'
     ].filter(Boolean).join(' · ');
+    Magic.clock();
     updateHearts();
     Items.refresh();
-    if (status === 'playing' || status === 'learning') return;
+    if (status === 'playing' || status === 'learning' || status === 'magic') return;
     clearInterval(timer);
+    if (Magic.skipped) return get('continue').click();
     Anim.finish(showResult);
   }
 
@@ -126,7 +128,7 @@ const UI = (() => {
       Items.floatTime(seconds, true);
     }, hint);
     if (correct !== undefined) {
-      Anim.strike(correct, !correct && protectedBefore, follow);
+      if (Game.status !== 'magic') Anim.strike(correct, !correct && protectedBefore, follow);
       clearTimeout(cell.flashTimer);
       cell.classList.remove('error');
       cell.textContent = digit;
@@ -152,6 +154,7 @@ const UI = (() => {
       return start();
     }
     if (Game.status !== 'playing') return;
+    if (event.key.toUpperCase() === 'T' && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) return Magic.use();
     const slot = Config.items.keys.indexOf(event.key.toUpperCase());
     if (slot >= 0 && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) Items.use(slot);
     const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
@@ -218,6 +221,7 @@ const UI = (() => {
       const before = Game.seconds;
       Game.tick();
       if (before !== Game.seconds) refresh();
+      else Magic.clock();
     }, Config.tickMs);
   }
 
@@ -252,7 +256,9 @@ const UI = (() => {
       fill(index, Game.answer[index], true, follow);
     });
     get('continue').onclick = () => {
+      get('swapMagic')?.remove();
       Items.close();
+      if (Magic.rewardPending) return Magic.offer(dialog);
       dialog.close();
       if (!get('accept').hidden) {
         Game.hp = Math.min(Game.maxHp, Game.hp + Config.events.smallHeal);
@@ -281,5 +287,5 @@ const UI = (() => {
     Items.refresh();
   }
 
-  return { init, start, syncSkills, rebuildHearts };
+  return { refresh, highlight, init, start, syncSkills, rebuildHearts };
 })();

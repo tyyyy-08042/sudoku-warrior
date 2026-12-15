@@ -145,6 +145,7 @@ const Events = (() => {
     if (Game.spec.rule || Game.spec.final) return done();
     const key = Config.story.levels[Game.level];
     const proceed = () => key ? StoryEvents.show(key, done) : done();
+    if (Magic.skipped) return proceed();
     if (Game.spec.boss) return show(gear(), proceed);
     if (Object.values(Config.story.levels).includes(Game.forcedEvent)) {
       return StoryEvents.show(Game.forcedEvent, done, true);

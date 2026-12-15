@@ -70,7 +70,9 @@ const Game = {
   start(level = Config.firstLevel, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic'].some(key => params.has(key));
+      Magic.item = null;
+      Magic.debug = this.debugRun && params.get('magic');
       Mobs.begin(this.debugRun ? params : null);
       Diary.begin(this.debugRun && params.get('diary') === 'reset');
       this.startedAt = Date.now();
@@ -109,6 +111,7 @@ const Game = {
     spec.firstCrit = this.story.nextCrit;
     this.story.nextCrit = false;
     this.story.nextShield = 0;
+    Magic.start();
     Skills.start();
     Mobs.start();
     Guide.start();
@@ -118,23 +121,27 @@ const Game = {
   getPullProgress() {
     if (this.status === 'learning') return 0;
     if (this.frozenPull !== null) return this.frozenPull;
-    const left = (this.deadline - Date.now()) / (this.spec.seconds * 1000);
+    const left = (this.deadline - Magic.wall()) / (this.spec.seconds * 1000);
     return Math.max(0, Math.min(1, 1 - left));
   },
 
   // 按实际经过的时间计算，避免切换标签页后计时变慢。
   tick() {
     if (this.status !== 'playing') return;
-    this.seconds = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+    Magic.tick();
+    this.seconds = Math.max(0, Math.ceil((this.deadline - Magic.wall()) / 1000));
     if (!this.seconds) this.finish('lost');
     else {
-      Mobs.tick();
+      if (!Magic.watch) Mobs.tick();
       Guide.tick();
     }
   },
 
   // 保存胜负确定时的吸引进度。
   finish(status) {
+    if (status === 'lost' && Magic.item === 'phoenix') return Magic.revive();
+    Magic.resume();
+    if (status === 'lost') Magic.item = null;
     this.frozenPull = this.getPullProgress();
     this.status = status;
     Guide.clear();
@@ -168,19 +175,24 @@ const Game = {
     const hit = Mobs.hit(i, digit);
     Guide.clear();
     this.board[i] = digit;
-    const cap = Date.now() + this.spec.seconds * 1000;
+    const cap = Magic.wall() + this.spec.seconds * 1000;
     if (this.seconds < this.spec.seconds && this.deadline < cap) {
       beforeBonus?.(Config.correctSeconds + hit.seconds);
       this.deadline = Math.min(cap, this.deadline + (Config.correctSeconds + hit.seconds) * 1000);
-      this.seconds = Math.ceil((this.deadline - Date.now()) / 1000);
+      this.seconds = Math.ceil((this.deadline - Magic.wall()) / 1000);
     }
     this.remaining--;
     Gear.strike(hit.factor);
+    this.checkVictory();
+    return true;
+  },
+
+  // 普通攻击和魔法共用胜利与阶段检查。
+  checkVictory() {
     if (this.monsterHp <= 0 || !this.remaining) this.finish(this.spec.final ? 'cleared' : 'won');
     else {
       Skills.checkHp();
       Mobs.checkHp();
     }
-    return true;
   }
 };

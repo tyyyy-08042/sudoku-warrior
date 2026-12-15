@@ -122,8 +122,8 @@ const Skills = {
     if (changed) UI.syncSkills();
     if (!this.names.length || now < this.intro) return;
     s.titleAge = now - this.intro;
-    if (Date.now() >= Game.deadline) return;
-    if (!this.charge && this.queue.length && now >= this.ready) {
+    if (Magic.wall() >= Game.deadline) return;
+    if (!Magic.watch && !this.charge && this.queue.length && now >= this.ready) {
       const id = this.queue.shift();
       if (id !== 'steal' || Game.slots.some(Boolean)) this.charge = { id, start: now };
     }

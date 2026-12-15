@@ -68,8 +68,23 @@ const Config = {
   },
   flashMs: 500,
   tickMs: 100,
+  magic: {
+    choices: 3, fraction: .5, damage: 1, watchMs: 30000, warningMs: 3000,
+    duration: { quill: 1200, blade: 1150, wings: 1500, phoenix: 2000 },
+    impact: .52, jumpPx: 39, flyPx: 600, liftPx: 95, burst: .42,
+    slashX: 148, swing: .16, shakePx: 8, shakeMs: 190, spread: .14,
+    flightScale: .42, flapCount: 3, rise: .45, noticeMs: 2000,
+    glow: '#c599ff', ink: '#7842ba', popMs: 240,
+    types: {
+      quill: ['魔法羽毛笔', '随机填对一半空格，每格造成 1 点伤害'],
+      blade: ['斩魔大刀', '造成怪物最大血量一半的伤害'],
+      wings: ['天使之翼', '飞过普通关，放弃奖励和随机事件'],
+      watch: ['时停怀表', '停止时间和怪物行动 30 秒，仍可填数'],
+      phoenix: ['凤凰羽毛', '阵亡时自动使用，恢复一半血量或时间']
+    }
+  },
   items: {
-    slots: 4, keys: ['Q', 'W', 'E', 'R'], choices: 3, picks: { normal: 1, boss: 2 },
+    slots: 4, keys: ['Q', 'W', 'E', 'R'], choices: 3,
     pushMs: 500, floatMs: 850, popMs: 310, staggerMs: 95,
     flyMs: 430, fadeMs: 180, pulseMs: 750, breakMs: 350,
     advanced: {

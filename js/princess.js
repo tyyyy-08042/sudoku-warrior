@@ -77,7 +77,7 @@ const Princess = (() => {
     const target = s.nextPrincess;
     s.nextPrincess = !target;
     if (!target) return false;
-    hit = performance.now() + Config.anim.counterMs * Config.anim.contact;
+    hit = Magic.now() + Config.anim.counterMs * Config.anim.contact;
     if (Game.shielded) {
       Game.shielded--;
       hit = null;

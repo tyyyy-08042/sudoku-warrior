@@ -6,7 +6,7 @@ const Items = (() => {
   const cancel = document.getElementById('cancel');
   const next = document.getElementById('continue');
   const prompt = document.querySelector('dialog p');
-  let update, fillHint, pending, picks, busy = false;
+  let update, fillHint, pending, busy = false;
   const paths = {
     sword: 'M12 31 L33 6 L43 4 L41 15 L18 36 Z M7 26 L23 41 M14 34 L5 43 M20 28 L36 11',
     heart: 'M24 42 C-16 15 14 -5 24 13 C36 -5 62 16 24 42 Z M17 23 L31 23 M24 16 L24 30',
@@ -38,6 +38,7 @@ const Items = (() => {
 
   // 只更新变动的格子，避免计时刷新打断动画。
   function refresh() {
+    Magic.refresh();
     const sealed = Game.spec.rule === 'seal' && Game.status === 'playing';
     slots.classList.toggle('sealed', sealed);
     Game.slots.forEach((id, i) => {
@@ -64,7 +65,7 @@ const Items = (() => {
     const id = Game.slots[i];
     if (Skills.stolen?.index === i || Game.status !== 'playing' || !usable(id)) return;
     Game.tick();
-    if (!Game.seconds) return update();
+    if (Game.status !== 'playing') return update();
     const item = all[id];
     Game.slots[i] = null;
     const type = item.base || id;
@@ -133,13 +134,9 @@ const Items = (() => {
 
   // 弹窗仅在倒地结束后由界面调用。
   function offer() {
-    picks = !Game.spec.rule && Game.spec.boss ? cfg.picks.boss : cfg.picks.normal;
-    deal();
-  }
-
-  // 每次领取后重新抽三张，替换取消不消耗次数。
-  function deal() {
-    document.getElementById('picks').textContent = !Game.spec.rule && Game.spec.boss ? 'Boss 奖励：还可以选 ' + picks + ' 次' : '';
+    Magic.rewardPending = Game.spec.boss && !Game.spec.rule && !Game.spec.final;
+    if (Magic.rewardPending) next.textContent = '放弃';
+    document.getElementById('picks').textContent = Magic.rewardPending ? '普通道具 · 下一轮为魔法道具' : '';
     choices.replaceChildren();
     for (let i = 0; i < cfg.choices; i++) {
       const item = draw();
@@ -176,7 +173,6 @@ const Items = (() => {
     card.innerHTML = icon(item.id) + item.description;
     choices.append(card);
     next.hidden = true;
-    picks = 1;
     choose(card);
     dialog.show();
     // 完成或取消后恢复三选一的按钮行为。
@@ -225,13 +221,12 @@ const Items = (() => {
     card.remove();
     choose();
     if (exchangeDone) return exchangeDone();
-    if (--picks === 0) next.click();
-    else deal();
+    next.click();
   }
 
   // 清理奖励状态，避免阵亡弹窗残留卡片。
   function close() {
-    // 飞行中也可放弃剩余奖励，保留已经确定的选择。
+    // 飞行中也可结束本轮，保留已经确定的选择。
     if (flight) {
       for (const el of [flight.target, flight.flying]) el.getAnimations().forEach(anim => anim.cancel());
       flight.flying.remove();
@@ -254,6 +249,7 @@ const Items = (() => {
       button.onclick = () => pending ? collect(pending, i) : use(i);
       slots.append(button);
     }
+    Magic.init(slots);
   }
 
   return { draw, advanced, exchange, icon, init, use, refresh, offer, close, floatTime };
