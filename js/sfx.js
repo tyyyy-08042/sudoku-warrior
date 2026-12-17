@@ -67,5 +67,5 @@ Object.assign(FX,{
   烧照片(b,t){ air(b,t,3300,450,1.6); for(let i=0;i<8;i++) b.hat(t+i*.12,.12); },
   心跳(b,t,n=1){ b.kick(t,n); b.kick(t+.17,n*.66); }
 });
-return {names:Object.keys(FX),play(b,id,t,n){ FX[id]?.(b,t,n); }};
+return {names:Object.keys(FX),play(b,id,t,n){ if(FX[id]) Foley.play(b,id,t,n,FX[id]); }};
 })();

@@ -43,6 +43,7 @@ class Band {
     return true;
   }
   stop(slow=false) {
+    Foley.stop(this);
     const now=this.ctx.currentTime;
     for (const [s,{g,t,end}] of this.sources) {
       if(end<=now) continue;
@@ -255,6 +256,7 @@ const Sound = (() => {
       if(!Audio) return;
       ctx=new Audio();
       mix=mixer(ctx,active);
+      Foley.prepare(ctx);
       mix.master.gain.value=prefs.mute?0:1;
       volume();
       setInterval(pump,c.poll);
@@ -270,7 +272,7 @@ const Sound = (() => {
       if(Music.names.includes(id)){
         let t=0,i=0;
         while(t<seconds && i<(Music.limits[id]??Infinity)) t+=Music.bar(m.band,id,i++,t,options);
-      } else Sfx.play(m.fx,id,0);
+      } else { await Foley.prepare(offline); Sfx.play(m.fx,id,0); }
     }
     const data=(await offline.startRendering()).getChannelData(0);
     let peak=0,sum=0;
@@ -278,10 +280,12 @@ const Sound = (() => {
     const rms=Math.sqrt(sum/data.length);
     return {peak,rms,loudness:rms,db:20*Math.log10(rms||1e-9)};
   }
+  // 近雷是 CC BY 授权，必须让玩家看得到作者，不能删。
+  const thanks='音效素材：Kenney、OpenGameArt。雷声：<a target="_blank" rel="noopener" href="https://opengameart.org/content/thunder-very-close-rain-01">Thunder, Very Close, Rain, 01</a> — InspectorJ (www.jshaw.co.uk)，<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>，有剪辑和音量调整';
   function controls(){
     const panel=document.createElement('div');
     panel.id='soundPanel'; panel.hidden=true;
-    panel.innerHTML='<label>音乐 <input type="range" max="100"></label><label>音效 <input type="range" max="100"></label><button>静音</button>';
+    panel.innerHTML='<label>音乐 <input type="range" max="100"></label><label>音效 <input type="range" max="100"></label><small>'+thanks+'</small><button>静音</button>';
     document.body.append(panel);
     const buttons=[];
     function update(){
@@ -345,6 +349,9 @@ const Sound = (() => {
         }
       });
     }
+    const credit=document.createElement('p');
+    credit.innerHTML=thanks;
+    el.append(credit);
   }
   safe(()=>{
     for(const event of ['pointerdown','keydown','click']) document.addEventListener(event,wake,true);

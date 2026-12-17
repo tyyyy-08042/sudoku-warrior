@@ -131,6 +131,8 @@ button.speaker {padding:0; background:none; box-shadow:none; border:0; vertical-
 .speaker:not(.muted) path+path {display:none}
 .speaker.muted path+path {stroke:#b32b23}
 #soundPanel {position:fixed; z-index:1001; padding:15px; background:#fffdf2; border:2px solid #302b26; border-radius:7% 3% 6% 4%; box-shadow:3px 4px #302b26; transform:rotate(-1deg)}
+#soundPanel small {display:block; width:190px; margin-bottom:12px; font-size:11px; line-height:1.4; color:#675e54}
+#soundPanel small a {color:inherit}
 #soundPanel label {display:block; font-weight:bold; margin-bottom:12px}
 #soundPanel input {appearance:none; background:transparent; width:134px; vertical-align:middle; cursor:pointer}
 #soundPanel input::-webkit-slider-runnable-track {height:4px; background:#302b26; border-radius:45%}
