@@ -2,30 +2,6 @@ const MobArt = (() => {
   const c = Config.mobs, red = '#c92224', paper = '#fffdf4';
   const clamp = t => Math.min(1, Math.max(0,t));
 
-  // 从实际战斗画面裁出同一只怪物，包含当前盾号。
-  function card(id, done) {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'mob-card';
-    dialog.innerHTML = '<canvas width="360" height="300"></canvas><section><h2></h2><p></p><small>点击继续</small></section>';
-    const [,name,tip] = c.types[id];
-    dialog.querySelector('h2').textContent = name;
-    dialog.querySelector('p').textContent = tip;
-    const scene = document.createElement('canvas');
-    scene.width = 960;
-    scene.height = 320;
-    drawBattle(scene, { mob:id, now:performance.now(), heroX:0, enemyX:0, dx:0, dy:0,
-      hop:0, defeat:0, death:0, swing:0, arc:0, brace:0, mouth:.5, swallow:0 });
-    dialog.querySelector('canvas').getContext('2d').drawImage(scene,600,16,360,270,0,15,360,270);
-    dialog.oncancel = e => e.preventDefault();
-    dialog.onclick = () => {
-      dialog.close();
-      dialog.remove();
-      done();
-    };
-    document.body.append(dialog);
-    dialog.showModal();
-  }
-
   // 把预备、飞扑、回撤和受击叠加到原有骨架上。
   function pose(s) {
     const {id,active,effect,due} = Mobs;
@@ -103,7 +79,7 @@ const MobArt = (() => {
     ctx.save();
     switch (s.mob) {
       case 'shield':
-        if (Mobs.shield) {
+        if (s.example || Mobs.shield) {
           const rim = 'M304 44 L355 46 L354 102 L331 114 L305 103 Z';
           ctx.fillStyle = paper;
           ink(rim,3,true);
@@ -111,7 +87,7 @@ const MobArt = (() => {
           ink('M310 51 L349 52 L348 97 L331 106 L311 98 Z',2);
           ctx.fillStyle = ctx.strokeStyle;
           ctx.font = 'bold 36px Arial';
-          ctx.fillText(Mobs.shield,319,91);
+          ctx.fillText(s.example || Mobs.shield,319,91);
         }
         break;
       case 'bat':
@@ -288,5 +264,5 @@ const MobArt = (() => {
     ctx.restore();
   }
 
-  return { card,pose,back,front,effects,overlay };
+  return { pose,back,front,effects,overlay };
 })();

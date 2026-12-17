@@ -16,6 +16,7 @@ const ShopArt = {
   // 信息栏固定在关卡名称左侧。
   wallet() {
     const el = document.getElementById('gold');
+    Tips.set(el,'金币','可在商店购买物品',Game.gold+' 枚');
     if (el.dataset.gold === String(Game.gold)) return;
     el.dataset.gold = Game.gold;
     el.innerHTML = this.icon('coin')+Game.gold;
@@ -70,7 +71,8 @@ const ShopArt = {
   card(parent,g,own=false) {
     if (!g) return parent.append(document.createElement('i'));
     const b = this.button(parent,'',()=>own ? Shop.sell(g) : Shop.buy(g),g.sold || (own && Shop.free));
-    b.title = g.name+' · '+g.effect;
+    Tips.set(b,g.name,g.effect,g.sold ? '已售' : own ? (Shop.free ? '无法出售' : '出售可得 '+g.sell+' 金币') :
+      Shop.free ? '免费领取' : (Shop.price(g)>Game.gold ? '金币不足 · ' : '')+Shop.price(g)+' 金币');
     if (g.kind === 'gear') {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 128;
@@ -150,6 +152,7 @@ const ShopArt = {
       '　♥ '+Game.hp+'/'+Game.maxHp+'　理智 '+Game.story.sanity+
       (Shop.free ? '　战利品 · +'+Shop.c.loot+' 金币' : '　物品栏 · 魔法格 · 装备 · 遗物　点击出售')+
       (!Shop.free && Shop.percent!==100 ? '　现价 '+Shop.percent+'%' : '');
+    Tips.set(el.querySelector('.account svg'),'金币','可在商店购买物品',Game.gold+' 枚');
     const bar = el.querySelector('footer');
     if (!Shop.free) {
       this.button(bar,'讲价',()=>Shop.bargain(),Shop.percent!==100);
@@ -255,7 +258,7 @@ const ShopArt = {
     ctx.restore();
   },
 
-  // 复用照片中的孩子，斗篷从脸前滑下。
+  // 露出戴头巾的勇士，斗篷从脸前滑下。
   reveal(done) {
     this.hide();
     const el = this.panel = document.createElement('section');

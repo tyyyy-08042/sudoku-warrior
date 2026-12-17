@@ -49,10 +49,6 @@ body[data-chapter="3"]::after {
 .road p { line-height:1.7; }
 .notice { position:absolute; top:30%; left:50%; transform:translateX(-50%); background:#fffdf4; padding:6px; font:bold 18px KaiTi; }
 
-.mob-card[open] { display:flex; align-items:center; gap:18px; width:min(600px,90vw); cursor:pointer; }
-.mob-card canvas { width:36%; }
-.mob-card section { text-align:left; line-height:1.6; }
-.mob-card small { color:#716961; }
 .road { width:min(90vw, 600px); padding:24px 30px; }
 .road > div { display:grid; gap:10px; line-height:1.6; }
 .road button { padding:7px 10px; line-height:1.35; }

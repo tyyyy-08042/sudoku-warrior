@@ -46,7 +46,7 @@ const Endings = {
     "阿比叫了两声，朝黑暗里跑去。",
     "你牵起公主的手。那里有一扇很小的门。",
     "有风。有草的味道。",
-    "你低头看见了自己的手。是一双真正的手。",
+    "风吹走了你的头巾。你没有回头。",
     "欢迎回家。",
     ""
   ],
@@ -157,6 +157,9 @@ const Endings = {
     cancelAnimationFrame(this.frame);
     this.shot = this.shots.shift();
     if (!this.shot) return this.finish();
+    // 彩色三幕使用平涂的纸条字幕。
+    const {branch,index} = this.shot;
+    this.caption.classList.toggle('meadow',branch===1 && index>=3 && index<=5);
     this.start = performance.now();
     this.typed = this.start + this.shot.line.length*Config.endings.typeMs;
     this.paint(this.start);
@@ -196,7 +199,7 @@ const Endings = {
     const gear = Object.values(Game.gear).filter(Boolean).map(g=>g.name);
     const relics = [...Game.relics].map(id=>Config.relics.types[id][0]);
     el.innerHTML = '<article><h2>结局 · '+name+'</h2><p>第 '+this.count()+' 个结局 / 共 '+this.ids.length+' 个</p>'+
-      '<hr><p>本局总用时：'+time(Game.elapsed)+'　最快纪录：'+(Game.fastest===null?'--:--':time(Game.fastest))+
+      '<hr><p>'+Config.modes[Config.mode][0]+' · 本局总用时：'+time(Game.elapsed)+'　最快纪录：'+(Game.fastest===null?'--:--':time(Game.fastest))+
       (Game.newBest?'　<b>新纪录！</b>':'')+'</p><p>剩余血量：'+Game.hp+'　理智：'+Game.story.sanity+'　金币：'+Game.gold+
       '</p><p>装备：'+(gear.join('、')||'无')+'</p><p>遗物：'+(relics.join('、')||'无')+
       '</p><hr><button>再玩一次</button><button>回到封面</button></article>';

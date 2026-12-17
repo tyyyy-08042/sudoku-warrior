@@ -208,6 +208,7 @@ const EndingArt = (() => {
   // 公主身后拉长的影子，角从影子中伸出。
   function shadow(x,y,k,horns) {
     at(x,y,k,()=>{
+      c.scale(1,-1);
       path('M-18 0L-60 150L-32 175Q-90 275 0 288Q90 275 32 175L60 150L18 0Z',0,ink);
       for(const side of [-1,1]) at(side*38,248,horns,()=>{
         c.scale(side,1);
@@ -231,9 +232,17 @@ const EndingArt = (() => {
         wash(ink,index===1?t*.4:.4+.6*t);
         return;
       }
-      const zoom=index===2?8*t:0;
-      shadow(640,350-267*zoom,.8+zoom,index===2?1:t);
-      if(index===1) princess(640,350,2.4,t>.28);
+      // 门后的浅色砖墙承接倒影，墙缝留在角和头部后面。
+      at(640,528,1,()=>{
+        c.clip(new Path2D('M-214 0V-338Q0 -647 214 -338V0Z'));
+        for(let row=0;row<8;row++) {
+          const y=-row*62;
+          path('M-220 '+y+'h440 M'+(row%2?'-100 ':'0 ')+y+'v-62',2,'','#dedbd3');
+        }
+      });
+      const zoom=index===2?4*t:0;
+      shadow(640,517+228*zoom,1.29+zoom,index===2?1:.72+.28*t);
+      if(index===1) princess(640,528,2.4,t>.28);
       else wash(ink,ease((t-.68)*4));
     }
   }

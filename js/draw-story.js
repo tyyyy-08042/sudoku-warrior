@@ -161,11 +161,9 @@ const StoryArt = (() => {
       ctx.rotate(-.5);
       ctx.stroke(new Path2D('M-40 -9 C-53 -40 -85 -9 -61 0 C-83 17 -50 34 -40 9 L40 9 C53 40 85 9 61 0 C83 -17 50 -34 40 -9 Z'));
     } else {
-      ctx.rotate(-.14);
-      ctx.fillStyle = '#e9d9ad';
-      ctx.fillRect(-65,-45,130,90);
-      ctx.strokeRect(-65,-45,130,90);
-      ctx.stroke(new Path2D('M-43 -21 L12 -21 M-43 -7 L38 -7 M-43 8 L26 8 M-72 33 Q0 13 70 38'));
+      ctx.scale(.16,.16);
+      ctx.translate(-480,-340);
+      Photo.portrait(canvas);
     }
     ctx.restore();
   }

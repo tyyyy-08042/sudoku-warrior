@@ -26,11 +26,7 @@ function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,co
 
   // 草坡、远山和回家的石子路。
   function meadow() {
-    const sky=c.createLinearGradient(0,0,0,458);
-    sky.addColorStop(0,'#469dd8');
-    sky.addColorStop(.78,'#b4e9f1');
-    sky.addColorStop(1,'#fff6c3');
-    wash(sky);
+    wash('#91d7f5');
     for(let i=0;i<4;i++) at((i*380+age/65)%1580-165,85+i%3*55,1,()=>{
       for(let j=0;j<5;j++) oval(j*44,0,55,22+28*Math.sin(j*.8),'#fffbee');
     });
@@ -69,38 +65,35 @@ function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,co
     });
   }
 
-  // 复用全家福的五官和光照，逐层画出手指和阿比的毛色。
-  function family(parents=false) {
-    Photo.portrait(c.canvas,(person,ball)=>{
-      if(parents) {
-        const arms=.2+1.08*t;
-        person(502,224,.89,.09,'#89a5ac','#465766',false,arms);
-        person(785,242,.84,-.09,'#d68d70','#8d4a42',true,arms);
-        return;
-      }
-      const bob=Math.sin(age/260)*4;
-      const lift=.3+1.9*ease((t-.5)*2);
-      person(510,266+bob,.74,-.12,'#ffda7b','#b8763b',false,lift,.3);
-      if(story.princess==='救了') {
-        person(735,274-bob,.72,.06,'#fac4ba','#b26175',true,.38);
-        path('M692 226L684 190L714 202L731 172L751 202L782 188L773 226Z',3,'#ffd958','#975d27');
-        path('M695 373Q735 397 776 373L826 500Q731 530 649 500Z',2,'#f29197','#ad6064');
-      }
-      if(story.abby==='救了') at(922,540,.94,()=>{
-        ball(0,0,56,38,'#f3cc8d','#a36530');
-        for(const x of [-30,31]) ball(x,28,13,31,'#fce1ab','#ac713a');
-        ball(22,-44,44,43,'#fff0bb','#cc8b46');
-        for(const x of [-16,61]) ball(x,-44,13,34,'#a96636','#60351d');
-        for(const x of [6,39]) ball(x,-48,6,7,'#221812');
-        ball(23,-29,10,8,'#30251b');
-        path('M-48 -5Q-90 -22 -80 -44',12,'','#a96f3d');
-      });
-      // 手掌和手指绕照片人物的肩膀旋转，避开身边的公主。
-      at(510,266+bob,.74,()=>at(-82,114,1,()=>at(-13,138,1,()=>{
-        ball(0,0,19,23,'#ffe6b7','#df9465');
-        for(let i=0;i<4;i++) ball(i*9-13,-20+Math.abs(i-2)*3,5,13,'#ffe5c2','#d98f60');
-        ball(17,-3,9,6,'#ffe7c6','#d78c62');
-      },Math.PI),lift),-.12);
+  // 上色前后共用骨架，裁切线从脚下升起。
+  function friends(color) {
+    const dark=color?'#584131':ink, skin=color?'#ffe7b6':white;
+    at(507,307,1,()=>{
+      path('M0 61L-3 189L-68 281M-3 189L60 281M-102 174L0 104L116 159',14,'',color?'#316688':ink);
+      oval(0,0,69,69,dark);
+      oval(0,0,62,62,skin);
+      for(const x of [16,43])oval(x,14,6,10,dark);
+      path('M15 37Q28 49 43 34',5,'',dark);
+      if(story.compass==='带走')at(6,173,.36,()=>compass(0));
+    });
+    if(story.princess==='救了')at(737,318,1,()=>{
+      path('M-22 186L-48 270M22 186L49 270M-114 148L0 91L103 157',12,'',dark);
+      path('M0 50L-77 205Q0 218 77 205Z',8,color?'#ef9087':white,dark);
+      oval(0,0,65,65,dark);
+      oval(0,0,58,58,skin);
+      path('M-55 -38L-72 -87L-27 -68L0 -110L26 -68L73 -89L53 -38Z',7,color?'#ffce4e':white,dark);
+      for(const x of [-37,-11])oval(x,8,6,10,dark);
+      path('M-37 28Q-25 45 -8 30',5,'',dark);
+    });
+    if(story.abby==='救了')at(936,530,1,()=>{
+      path('M-36 0L-42 57M37 0L40 57M49 -8Q93 -25 82 -57',10,'',dark);
+      oval(0,0,64,33,dark);
+      oval(0,0,57,26,color?'#d79345':white);
+      oval(-45,-46,51,48,dark);
+      oval(-45,-46,44,41,skin);
+      for(const x of [-92,2])oval(x,-46,13,32,color?'#a36235':ink);
+      for(const x of [-69,-34])oval(x,-48,6,8,dark);
+      oval(-54,-28,9,7,ink);
     });
   }
 
@@ -145,26 +138,28 @@ function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,co
   } else if(index===4) {
     meadow();
     house(890,380,.76);
-    const y=615-535*t;
+    const u=ease((t-.1)*1.28);
+    friends(false);
     c.save();
     c.beginPath();
-    c.rect(0,0,1280,y);
+    c.rect(0,610-450*ease((t-.22)*1.3),1280,720);
     c.clip();
-    warrior(510,590,2.25,'hold',1);
-    princess(738,590,3.5,false,true);
-    dog(923,590,3.6);
+    friends(true);
     c.restore();
-    c.save();
-    c.beginPath();
-    c.rect(0,y,1280,720);
-    c.clip();
-    family();
-    c.restore();
-    if(t<1) for(let i=0;i<46;i++) oval(340+i*37%670,y+14*Math.sin(age/187+i),3,3,'#fff5ac');
+    at(507-670*u,285-192*u+18*Math.sin(u*6),1,()=>{
+      path('M-57 4Q-110 -43 -155 -12L-83 5L-147 29Q-104 43 -57 13Z',4,ink);
+      path('M-62 0Q-5 '+(-6+67*u)+' 59 -14L62 2Q-4 '+(12+65*u)+' -62 16Z',4,white);
+    },-.87*u);
+    if(u>0&&u<1) for(let i=0;i<4;i++) at(874-u*660+i*72,185+i*38,1,()=>{
+      path('M0 0q-108 29 -212 2q-38 -11 -14 -25',3,'','#fffde8');
+    });
   } else if(index===5) {
     meadow();
     house(640,584,2.51);
-    family(true);
+    at(640,340,1.04,()=>{
+      c.translate(-480,-340);
+      Photo.family(c,true,t);
+    });
   } else {
     dungeon();
     wash(ink,.58);

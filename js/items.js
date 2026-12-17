@@ -54,9 +54,13 @@ const Items = (() => {
         button.innerHTML = '<kbd>' + cfg.keys[i] + '</kbd>' +
           '<svg class="lock" viewBox="0 0 32 32"><path fill="#faf8ef" d="M9 14 Q8 -5 23 6 Q25 8 24 14 M5 13 L27 12 L28 28 L5 29 Z M16 19 L16 23"/></svg>' +
           (item ? icon(id) + '<span>' + item.name + '</span>' : '');
-        button.title = item?.description || '';
       }
       button.classList.toggle('unusable', !!id && !pending && !usable(id));
+      const reason = stolen ? '已被偷走，打倒它后归还' : pending ? '点击替换' : sealed ? '封印中' :
+        Game.status !== 'playing' ? '战斗时可用' : usable(id) ? '按 '+cfg.keys[i]+' 使用' :
+        item?.hp ? '血量已满' : item?.limit ? '护盾层数已足够' : '没有可填空格';
+      const shown = item || (stolen && all[Skills.stolen.item]);
+      Tips.set(button,...(shown ? [shown.name,shown.description,reason] : []));
       button.disabled = stolen || busy || (!pending && (Game.status !== 'playing' || !usable(id)));
     });
   }
@@ -144,6 +148,7 @@ const Items = (() => {
       const item = draw();
       const card = document.createElement('button');
       card.dataset.id = item.id;
+      Tips.set(card,item.name,item.description);
       card.innerHTML = icon(item.id) + item.name + '<small>' + item.description + '</small>';
       card.onclick = () => {
         if (item.stat) {
@@ -172,6 +177,7 @@ const Items = (() => {
     dialog.querySelector('h2').textContent = item.name;
     const card = document.createElement('button');
     card.dataset.id = item.id;
+    Tips.set(card,item.name,item.description);
     card.innerHTML = icon(item.id) + item.description;
     choices.append(card);
     next.hidden = true;

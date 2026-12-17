@@ -140,6 +140,7 @@ const Anim = (() => {
 
   // 共用一个绘制循环，仅更新当前显示的画布。
   function frame(now) {
+    if (Magic.lesson) return requestAnimationFrame(frame);
     if (canvas === battle) Magic.advance(now);
     const s = { now: canvas === battle ? Magic.now() : now, heroX: 0, enemyX: 0, hop: 0, dx: 0, dy: 0,
       swing: 0, lean: 0, arc: 0, defeat: 0, death: 0, brace: 0, swallow: 0 };
@@ -241,5 +242,17 @@ const Anim = (() => {
     Magic.mouth = .18 + .72 * Game.getPullProgress();
   }
 
-  return { eat, cover() { canvas = document.getElementById("cover"); ending = null; }, interrupt, init, enter, strike, finish, pushBack, resetHeart };
+  // 入场、攻击等动作使用原生帧时间，独立平移它们的起点。
+  function delay(ms) {
+    if (entryStart !== null) entryStart += ms;
+    if (brokenAt !== null) brokenAt += ms;
+    barStart += ms;
+    if (push) push.start += ms;
+    for (const a of [action,queued]) if (a) {
+      a.start += ms;
+      a.hit += ms;
+    }
+  }
+
+  return { delay, eat, cover() { canvas = document.getElementById("cover"); ending = null; }, interrupt, init, enter, strike, finish, pushBack, resetHeart };
 })();

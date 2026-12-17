@@ -12,14 +12,15 @@ const Robbery = {
       }]]);
   },
 
-  // 按当前章节取空格数，使用该关每次命中的秒数。
+  // 商店按章节独立配置空格与每次命中秒数。
   spec(level) {
     this.pending = false;
     const c = this.c, holes = c.holes[Config.chapter(level)-1];
     const initial = Math.ceil(holes*c.ratio);
-    const rate = Config.difficulty(level).rate;
-    return {...Config.stages.at(-1),holes,initial,boss:true,robbery:true,
-      duration:()=>Math.round(initial*rate*c.duration)};
+    const rate = c.rates[Config.chapter(level)-1];
+    const seconds = Config.scaleTime(initial*rate*c.duration,level,true);
+    return {...Config.stages.at(-1),holes,initial,seconds,boss:true,robbery:true,
+      duration:()=>seconds};
   },
 
   // 调试直达时补建商店，正常抢劫沿用已经买过的状态。

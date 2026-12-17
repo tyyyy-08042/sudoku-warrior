@@ -1,5 +1,5 @@
 const Mobs = {
-  key: 'sudoku-warrior-mobs',
+  key: 'sudoku-warrior-lessons-v1',
 
   // 新局只读取一次已读列表，调试局的变动仅在内存中生效。
   begin(params) {
@@ -36,26 +36,8 @@ const Mobs = {
     if (this.id === 'bat') this.resetBite();
   },
 
-  // 入场期间锁住输入，读卡所用时间从关卡和招式时钟中扣除。
-  introduce() {
-    if (!this.id || this.seen.has(this.id)) return;
-    Game.status = 'learning';
-    const start = Magic.now(), wall = Date.now();
-    setTimeout(() => MobArt.card(this.id, () => {
-      this.seen.add(this.id);
-      if (!Game.debugRun) {
-        try { localStorage.setItem(this.key, JSON.stringify([...this.seen])); } catch {}
-      }
-      Game.deadline += Date.now() - wall;
-      const pause = Magic.now() - start;
-      this.due += pause;
-      Guide.since += pause;
-      Princess.delaySpeech(pause);
-      Game.status = 'playing';
-      Relics.freeze();
-      Items.refresh();
-    }), Config.anim.entryMs);
-  },
+  // 首章使用较温和的一组数值。
+  get tier() { return Game.level <= Config.chapterSize ? 0 : 1; },
 
   // 保留物种供倒地、吞食动画使用。
   clear() {
@@ -160,7 +142,7 @@ const Mobs = {
     if (Game.story.abby === '救了' && !Game.spec.guarded) {
       Game.spec.guarded = true;
       this.feedback('汪！');
-    } else if (this.bites >= c.biteLimit || Game.hp <= c.heal) {
+    } else if (this.bites >= c.biteLimit[this.tier] || Game.hp <= c.heal) {
       this.deduct(c.bitePenalty);
       this.feedback('命中');
     } else if (Game.shielded) {
@@ -178,7 +160,7 @@ const Mobs = {
   // 第二次偷窃需要半血且第一次追逐已结束。
   end() {
     this.active = null;
-    this.cooldown = Magic.now() + Config.mobs.gapMs;
+    this.cooldown = Magic.now() + Config.mobs.gapMs[this.tier];
     this.due = this.id !== 'thief' || (this.steals === 1 && this.half) ?
       this.cooldown : Infinity;
   },
@@ -199,7 +181,7 @@ const Mobs = {
         for (const i of Skills.sample(around,c.burnCount)) Skills.burns.set(i, Magic.now()+c.burnMs);
         UI.syncSkills();
       }
-      this.deduct(c.penalty);
+      this.deduct(c.penalty[this.tier]);
       this.feedback('命中');
     }
     this.end();

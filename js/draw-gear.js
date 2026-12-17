@@ -102,11 +102,11 @@ const GearArt = (() => {
   function refresh() {
     const row = document.getElementById('gear');
     row.replaceChildren();
-    Gear.slots.forEach((slot, i) => {
+    Gear.slots.forEach(slot => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 96;
       const item = Game.gear[slot];
-      canvas.title = item ? item.name + '：' + Gear.effect(item) : ['头盔', '剑', '盾'][i] + '：无';
+      Tips.set(canvas,item?.name,item && Gear.effect(item));
       if (item) icon(canvas, slot, item);
       else canvas.className = 'empty';
       row.append(canvas);

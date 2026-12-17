@@ -32,6 +32,7 @@ const Story = (() => {
     document.body.dataset.chapter = Config.chapter(Game.level);
     document.body.dataset.light = n <= c.dark ? 'dark' : n <= c.gray ? 'gray' : n >= c.bright ? 'bright' : '';
     const row = document.getElementById('sanity');
+    Tips.set(row,'理智','影响画面和结局',n+' / '+c.max);
     row.textContent = '理智';
     for (let i = 0; i < c.max; i++) {
       const mark = document.createElement('i');

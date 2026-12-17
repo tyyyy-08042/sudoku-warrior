@@ -29,6 +29,7 @@ const UI = (() => {
     let pink = 0;
     Array.from(get('hearts').children).forEach((heart, i) => {
       const filled = heart.classList.contains('pink') ? pink++ < Game.story.princessHp : i < Game.hp;
+      if (heart.classList.contains('pink')) Tips.set(heart,'公主的生命','轮流承受填错伤害',Game.story.princessHp+' / '+Game.story.princessMax);
       heart.textContent = filled ? '♥' : '♡';
     });
   }
@@ -52,6 +53,7 @@ const UI = (() => {
     ].filter(Boolean).join(' · ');
     Magic.clock();
     updateHearts();
+    syncKeys();
     Items.refresh();
     if (status === 'playing' || status === 'learning' || status === 'magic' || status === 'rolling') return;
     clearInterval(timer);
@@ -76,6 +78,7 @@ const UI = (() => {
       else dialog.querySelector('p').textContent = '挑战失败…… 你闯到了第 ' + level + ' 关';
     }
     if (!won && Game.spec.robbery) dialog.querySelector('p').textContent = '你倒在了商人的脚边。';
+    dialog.querySelector("h2").textContent += " · " + Config.modes[Config.mode][0];
     if (won) {
       Items.offer();
       dialog.show();
@@ -147,12 +150,14 @@ const UI = (() => {
       return;
     }
     if (Endings.active || document.querySelector('#journal[open],.archive[open]') || event.target.closest?.('#library')) return;
+    if (event.target.closest?.('#modes')) return;
     if (Game.status === 'start' && event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
       return start();
     }
     if (Game.status !== 'playing') return;
     if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (event.key.toUpperCase() === 'H') return Help.open();
       if (event.key.toUpperCase() === 'D') return Relics.use('dice');
       if (event.key.toUpperCase() === 'F') return Relics.use('pencil');
     }
@@ -160,7 +165,7 @@ const UI = (() => {
     const slot = Config.items.keys.indexOf(event.key.toUpperCase());
     if (slot >= 0 && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) Items.use(slot);
     const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-    if (/^[1-9]$/.test(event.key) && !event.repeat) fill(selected, Number(event.key));
+    if (/^[1-9]$/.test(event.key) && !event.repeat && !Game.completed(+event.key)) fill(selected, +event.key);
     if (!Object.hasOwn(moves, event.key)) return;
     event.preventDefault();
     if (selected < 0) return select(Skills.empty()[0]);
@@ -219,7 +224,8 @@ const UI = (() => {
       get('keys').append(key);
     }
     refresh();
-    Mobs.introduce();
+    get('help').hidden = !!Game.spec.robbery;
+    Help.open(true);
     if (Game.status === 'playing') Relics.freeze();
     timer = setInterval(() => {
       const before = Game.seconds;
@@ -250,6 +256,7 @@ const UI = (() => {
 
   // 绑定只需注册一次的页面事件。
   function init() {
+    Help.init();
     Diary.init();
     Game.readBest();
     get('best').textContent = bestText();
@@ -280,6 +287,16 @@ const UI = (() => {
     document.addEventListener('keydown', onKey);
   }
 
+  // 永久完成标记和临时锁链分别维护。
+  function syncKeys() {
+    Array.from(get('keys').children).forEach((key,i) => {
+      const done = Game.completed(i+1);
+      key.classList.toggle('done',done);
+      key.disabled = done || Skills.locks.has(i+1);
+      Tips.set(key,done ? '这个数字已经填完了' : '');
+    });
+  }
+
   // 火焰命中当前格时，连同行列高亮一起清除。
   function syncSkills() {
     if (Skills.burns.has(selected)) {
@@ -287,7 +304,7 @@ const UI = (() => {
       highlight();
     }
     Array.from(cells).forEach((cell, i) => cell.classList.toggle('burnt', Skills.burns.has(i)));
-    Array.from(get('keys').children).forEach((key, i) => key.disabled = Skills.locks.has(i + 1));
+    syncKeys();
     Items.refresh();
   }
 

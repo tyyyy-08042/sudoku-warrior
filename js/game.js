@@ -167,8 +167,14 @@ const Game = {
     }
   },
 
+  // 只数已确认的答案，错误闪烁不会完成数字。
+  completed(digit) {
+    return this.board.filter(d => d === digit).length === this.spec.size;
+  },
+
   // 仅接受空格的合法输入，返回本次填写是否正确。
   enter(i, digit, beforeBonus, hint = false) {
+    if (this.status !== 'playing' || this.completed(digit)) return;
     this.tick();
     if (this.status !== 'playing' || !Skills.open(i) || (!hint && Skills.locks.has(digit)) ||
         !(digit >= 1 && digit <= this.spec.size)) return;
@@ -181,7 +187,7 @@ const Game = {
       if (this.shielded) this.shielded--;
       else {
         this.spec.hurt = true;
-        this.hp = Math.max(0, this.hp - (this.spec.rule === 'rage' ? Config.challenge.rage : 1));
+        this.hp = Math.max(0, this.hp - (this.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
         if (!this.hp) this.finish('lost');
       }
       return false;

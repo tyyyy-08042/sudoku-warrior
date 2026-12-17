@@ -5,6 +5,8 @@
 #cinema canvas { width:100%; height:100%; object-fit:contain; }
 #cinema p { position:absolute; margin:0; bottom:0; width:100%; padding:7vh 6vw 6vh; color:white;
   background:linear-gradient(transparent,#080808ec); font:bold min(4.5vh,3.35vw) KaiTi,serif; text-shadow:0 2px 5px black; min-height:19vh; }
+#cinema p.meadow { width:auto; max-width:94vw; min-height:0; bottom:3vh; padding:1vh 3vw;
+  background:#fff6dc; color:#372f24; border:2px solid; border-radius:9px 4px 8px 6px; text-shadow:none; }
 #cinema p:empty { background:none; }
 #cinema button { position:absolute; right:3vw; top:3vh; opacity:.36; box-shadow:none; padding:.6vh 2vh; font:2.5vh KaiTi,serif; }
 #cinema button:hover { opacity:1; }

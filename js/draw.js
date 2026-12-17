@@ -288,9 +288,11 @@ function drawBattle(canvas, s) {
     ctx.restore();
   }
   // 圆盾随勇士移动，爪击命中后沿圆周散开。
+  if (canvas.id==='battle' && !s.shield) Tips.shield(ctx,false);
   if (s.shield || s.fragments < 1) {
     ctx.save();
     ctx.translate(s.heroX + 122, 83 - (s.jump || 0));
+    if (canvas.id==='battle' && s.shield) Tips.shield(ctx,true);
     // 铁盾叠加事件护盾时也画出第三层。
     ctx.save();
     for (let layer = 1; layer < s.shield; layer++) {
@@ -319,7 +321,7 @@ function drawBattle(canvas, s) {
     ctx.restore();
   }
   if (s.story) Princess.bubble(ctx,s,12+s.walk);
-  if (s.boss && !s.merchant) StoryArt.speech(ctx,s);
+  if (s.story && s.boss && !s.merchant) StoryArt.speech(ctx,s);
   if (s.bar && s.flight === undefined && (!s.boss || s.eat === undefined)) health();
   if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.damage !== undefined) {

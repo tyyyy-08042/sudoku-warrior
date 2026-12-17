@@ -39,7 +39,7 @@ const Magic = {
       b.innerHTML = '<kbd>T</kbd>' + MagicArt.frame +
         (item ? MagicArt.icon(this.item) + '<span>' + item[0] + '</span>' : '');
     }
-    b.title = item ? item.join(' · ') + (reason ? ' · ' + reason : '') : '魔法格';
+    Tips.set(b,...(item ? [...item,reason || (b.disabled ? '战斗时可用' : '按 T 使用')] : []));
   },
 
   // 独立的第二轮，换装确认不进入普通背包替换模式。
@@ -52,6 +52,7 @@ const Magic = {
       const card = document.createElement('button');
       const [name, description] = this.cfg.types[id];
       card.dataset.id = id;
+      Tips.set(card,name,description);
       card.innerHTML = MagicArt.icon(id) + name + '<small>' + description + '</small>';
       const take = () => {
         this.item = id;
@@ -76,11 +77,11 @@ const Magic = {
 
   // 招式使用单调时钟，关卡截止时间使用墙钟，总用时始终读取真实时间。
   now() {
-    return (this.pause?.start ?? performance.now()) - this.offset;
+    return (this.pause?.start ?? this.lesson?.start ?? performance.now()) - this.offset;
   },
   // 暂停期间仍可在固定基准上加时。
   wall() {
-    return this.pause?.wall ?? Date.now();
+    return this.pause?.wall ?? this.lesson?.wall ?? Date.now();
   },
   // 时停跨后台标签时只补回规定的时长。
   resume(limit = Infinity) {
@@ -100,7 +101,7 @@ const Magic = {
   // 在原计时器下标注剩余时停秒数，不改变布局高度。
   clock() {
     const time = document.getElementById('time');
-    const left = this.watch - Date.now();
+    const left = this.watch - (this.lesson?.wall ?? Date.now());
     document.getElementById('play').classList.toggle('stopped', !!this.watch);
     time.classList.toggle('masked',!!Relics.mask);
     const sec = Math.ceil(Math.max(0,left)/1000);

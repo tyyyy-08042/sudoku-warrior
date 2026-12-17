@@ -30,7 +30,8 @@ const Relics = {
       const [name,,effect,key] = this.c.types[id];
       const icon = document.createElement(key ? 'button' : 'span');
       icon.innerHTML = ShopArt.icon(id)+(key || '');
-      icon.title = name+' · '+effect;
+      icon.dataset.relic = id;
+      Tips.set(icon,name,effect);
       if (key) {
         icon.onclick = ()=>this.use(id);
         this.buttons[id] = icon;
@@ -63,7 +64,15 @@ const Relics = {
 
   // 受伤、烧格和锁链变化后同步可用状态。
   refresh() {
-    for (const [id,b] of Object.entries(this.buttons || {})) b.disabled = !this.can(id);
+    for (const b of document.querySelectorAll('#relics [data-relic]')) {
+      const id=b.dataset.relic, [name,,effect,key]=this.c.types[id];
+      if (key) b.disabled = !this.can(id);
+      const left = id==='dice' ? Number(!this.used) : this.c.uses-this.count;
+      const reason = Game.status!=='playing' ? '战斗时可用' : !left ? '本关已用完' :
+        Game.hp<=this.c.cost ? '血量不足' : '没有可填空格';
+      Tips.set(b,name,effect,key ? (b.disabled ? reason : '按 '+key+' 使用 · 剩余 '+left+' 次') :
+        id==='eraser' ? (this.erased ? '本关已用完' : '本关剩余 1 次') : '');
+    }
   },
 
   // 在反击和连续计数判定之前擦除，避免延迟回调覆盖新输入。

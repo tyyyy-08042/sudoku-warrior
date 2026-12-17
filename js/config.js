@@ -8,7 +8,7 @@ const Config = {
     count: [3,2], prices: [20,45,130], resale: [10,22,60], gear: [40,60,85], half: .5,
     pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
     bargainMs: 15000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
-    holes: [32,40,46], ratio: .9, duration: .9, interval: 15000, warning: 1000,
+    rates: [12,10.55,8.36], holes: [32,40,46], ratio: .9, duration: .9, interval: 15000, warning: 1000,
     heal: 3, smash: 8, floor: 5, self: 5, steal: 10, weakenMs: 10000,
     loot: 50, sanity: 5, revealMs: 3000
   },
@@ -16,9 +16,15 @@ const Config = {
     types: {
       dice: ['幸运骰子',120,'每关掷一次，点数决定命运','D'],
       eraser: ['橡皮擦',110,'每关第一次填错不受惩罚'],
-      pencil: ['滴血的铅笔',110,'耗 1 血填对 2 格，每关两次','F'],
-      piggy: ['存钱罐',40,'小怪多得 5 金币，Boss 多得 10'],
-      mask: ['无脸面具',110,'开局冻结至首次填数或使用道具，最多 60 秒']
+      get pencil() {
+        const {cost,cells,uses} = Config.relics;
+        return ['滴血的铅笔',110,'耗 '+cost+' 血填对 '+cells+' 格，每关 '+uses+' 次','F'];
+      },
+      get piggy() {
+        const [mob,boss] = Config.relics.piggy;
+        return ['存钱罐',40,'小怪多得 '+mob+' 金币，Boss 多得 '+boss];
+      },
+      get mask() { return ['无脸面具',110,'开局冻结至首次填数或用道具，最多 '+Config.relics.maskMs/1000+' 秒']; }
     },
     piggy: [5,10], maskMs: 60000, rollMs: 1200, spinMs: 75, sides: 6,
     loss: 10, gain: 15, heal: 1, shield: 1, sword: 2, fraction: .5,
@@ -35,9 +41,9 @@ const Config = {
     burnMs: 1400, captureMs: 1050, noticeMs: 2000, ambientMs: 14500, trembleMs: 550
   },
   chapterSize: 6,
-  // 关卡范围与难度段共用起止点。
-  get firstLevel() { return this.stages[0].first; },
-  get lastLevel() { return this.stages.at(-1).last; },
+  // 主线关数由逐关配置决定。
+  get firstLevel() { return 1; },
+  get lastLevel() { return this.stages.length; },
   // 章节号从一开始，供剧情、纸面、掉落和信息栏共用。
   chapter(level) { return Math.floor((level - this.firstLevel) / this.chapterSize) + 1; },
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
@@ -64,7 +70,7 @@ const Config = {
   maxHp: 5,
   sword: 1, swordCap: 3,
   challenge: {
-    holes: [32, 44], factor: 0.8, rush: 0.7, rage: 2, hpCap: 8,
+    holes: [26, 40], seconds: [240, 220], rush: 0.7, rage: 2, hpCap: 8,
     rules: {
       rage: ['狂暴', '填错扣 2 血'],
       seal: ['封印', '本关不能使用道具'],
@@ -101,10 +107,10 @@ const Config = {
     flightScale: .42, flapCount: 3, rise: .45, noticeMs: 2000,
     glow: '#c599ff', ink: '#7842ba', popMs: 240,
     types: {
-      quill: ['魔法羽毛笔', '随机填对一半空格，每格造成 1 点伤害'],
+      get quill() { return ['魔法羽毛笔', '随机填对 '+Config.magic.fraction*100+'% 空格，每格造成 '+Config.magic.damage+' 点伤害']; },
       blade: ['斩魔大刀', '造成怪物最大血量一半的伤害'],
       wings: ['天使之翼', '飞过普通关，放弃奖励和随机事件'],
-      watch: ['时停怀表', '停止时间和怪物行动 2 分钟，仍可填数'],
+      get watch() { return ['时停怀表', '停止时间和怪物行动 '+Config.magic.watchMs/1000+' 秒，仍可填数']; },
       phoenix: ['凤凰羽毛', '阵亡时自动使用，恢复一半血量或时间']
     }
   },
@@ -115,11 +121,11 @@ const Config = {
     advanced: {
       timePlus: { id: 'timePlus', base: 'time', name: '高级沙漏', seconds: 60,
         get description() { return '倒计时 +' + this.seconds + ' 秒'; } },
-      healPlus: { id: 'healPlus', base: 'heal', name: '高级药水', hp: 2, description: '恢复 2 点血量' },
-      hintPlus: { id: 'hintPlus', base: 'hint', name: '高级卷轴', count: 2, description: '随机填对两格' },
-      shieldPlus: { id: 'shieldPlus', base: 'shield', name: '高级护盾', limit: 2, description: '护盾补至两层' },
-      sword: { id: 'sword', stat: 'sword', amount: 1, name: '剑伤害 +1', description: '本局每刀多扣 1 血' },
-      heart: { id: 'heart', stat: 'maxHp', amount: 1, name: '血量上限 +1', description: '上限最多 8，同时回 1 血' },
+      healPlus: { id: 'healPlus', base: 'heal', name: '高级药水', hp: 2, get description() { return '恢复 '+this.hp+' 点血量'; } },
+      hintPlus: { id: 'hintPlus', base: 'hint', name: '高级卷轴', count: 2, get description() { return '随机填对 '+this.count+' 格'; } },
+      shieldPlus: { id: 'shieldPlus', base: 'shield', name: '高级护盾', limit: 2, get description() { return '护盾补至 '+this.limit+' 层'; } },
+      sword: { id: 'sword', stat: 'sword', amount: 1, name: '剑伤害 +1', get description() { return '本局每刀多扣 '+this.amount+' 血'; } },
+      heart: { id: 'heart', stat: 'maxHp', amount: 1, name: '血量上限 +1', get description() { return '上限最多 '+Config.challenge.hpCap+'，同时回 '+this.amount+' 血'; } },
       clock: { id: 'clock', stat: 'bonus', amount: 15, name: '每关时间 +15 秒', description: '本局后续关卡均生效' }
     },
     types: {
@@ -128,7 +134,7 @@ const Config = {
       heal: { id: 'heal', name: '回血药水', hp: 1, weight: 1,
         get description() { return '恢复 ' + this.hp + ' 点血量'; } },
       hint: { id: 'hint', name: '提示卷轴', description: '随机填对一格', weight: 1 },
-      shield: { id: 'shield', name: '护盾', description: '抵挡一次填错伤害', limit: 1, weight: 1 }
+      shield: { id: 'shield', name: '护盾', get description() { return '抵挡 '+this.limit+' 次填错伤害'; }, limit: 1, weight: 1 }
     }
   },
   recordMs: 650,
@@ -162,10 +168,33 @@ const Config = {
     fallMs: 1000, kneelPart: 0.38, kneelPx: 16, fallSlidePx: 3,
     enemyInsetPx: 20, dropArmAngle: 1.8, dropSwordAngle: 0.5
   },
+  modes: { easy: ['轻松',1.25], normal: ['普通',1], hard: ['困难',.75] },
+  mode: 'normal',
+  helpDelay: 500, demoMs: 3600, tipDelay: 100, wrongDamage: 1,
+  // 仅主线第一章免除困难缩时，额外战斗沿用选择的倍率。
+  scaleTime(seconds, level, extra = false) {
+    const factor = !extra && level <= this.chapterSize && this.mode === 'hard' ? 1 : this.modes[this.mode][1];
+    return Math.round(seconds * factor);
+  },
   stages: [
-    { first: 1, last: 1, size: 4, rows: 2, cols: 2, min: 8, max: 8, rate: 15 },
-    { first: 2, last: 6, size: 6, rows: 2, cols: 3, min: 14, max: 22, rate: 12 },
-    { first: 7, last: 18, size: 9, rows: 3, cols: 3, min: 30, max: 46, rate: 12, endRate: 8 }
+    { size: 4, rows: 2, cols: 2, holes: 6, seconds: 100 }, // 1
+    { size: 6, rows: 2, cols: 3, holes: 10, seconds: 126 }, // 2
+    { size: 6, rows: 2, cols: 3, holes: 12, seconds: 162 }, // 3
+    { size: 6, rows: 2, cols: 3, holes: 13, seconds: 170 }, // 4
+    { size: 6, rows: 2, cols: 3, holes: 14, seconds: 160 }, // 5
+    { size: 6, rows: 2, cols: 3, holes: 16, seconds: 192 }, // 6
+    { size: 9, rows: 3, cols: 3, holes: 24, seconds: 250 }, // 7
+    { size: 9, rows: 3, cols: 3, holes: 26, seconds: 250 }, // 8
+    { size: 9, rows: 3, cols: 3, holes: 28, seconds: 250 }, // 9
+    { size: 9, rows: 3, cols: 3, holes: 30, seconds: 245 }, // 10
+    { size: 9, rows: 3, cols: 3, holes: 32, seconds: 245 }, // 11
+    { size: 9, rows: 3, cols: 3, holes: 34, seconds: 240 }, // 12
+    { size: 9, rows: 3, cols: 3, holes: 36, seconds: 240 }, // 13
+    { size: 9, rows: 3, cols: 3, holes: 38, seconds: 240 }, // 14
+    { size: 9, rows: 3, cols: 3, holes: 40, seconds: 235 }, // 15
+    { size: 9, rows: 3, cols: 3, holes: 42, seconds: 235 }, // 16
+    { size: 9, rows: 3, cols: 3, holes: 44, seconds: 235 }, // 17
+    { size: 9, rows: 3, cols: 3, holes: 46, seconds: 235 }, // 18
   ],
   hpRatio: .7,
   mobs: {
@@ -174,37 +203,35 @@ const Config = {
       { levels: [13, 14, 16, 17], exclude: [] }
     ],
     types: {
-      imp: [2, '小鬼', '它会瞄准一个格子。抢先填对那一格，就能打断它。'],
-      shield: [4, '盾兵', '填对一个盾牌上的数字，盾就会碎。'],
-      bat: [5, '吸血蝠', '别停下来。太久没填对，它就会来吸你的血。'],
-      archer: [7, '弓箭手', '它瞄准了一整行或一整列。填对其中任意一格就能挡住箭。'],
-      bomb: [8, '炸弹怪', '填对有炸弹的格子，把炸弹打回去！'],
-      thief: [10, '小偷', '他偷走了你的时间。连续填对 3 格，抢回来！']
+      imp: [2, '小鬼'],
+      shield: [4, '盾兵'],
+      bat: [5, '吸血蝠'],
+      archer: [7, '弓箭手'],
+      bomb: [8, '炸弹怪'],
+      thief: [10, '小偷']
     },
-    firstMs: 8000, gapMs: 12000, windupMs: 1000, retryMs: 3000,
-    limitMs: { 6: 15000, 9: 25000 }, flashMs: 5000, blinkMs: 420,
-    multiplier: 2, reward: 3, penalty: 8, floor: 5, half: .5,
-    biteMs: { 6: 18000, 9: 30000 }, biteLimit: 2, bitePenalty: 3, biteWarning: 5000, heal: 1, minLine: 2,
+    firstMs: 8000, gapMs: [18000,12000], windupMs: 1000, retryMs: 3000,
+    limitMs: { 6: 20000, 9: 25000 }, flashMs: 5000, blinkMs: 420,
+    multiplier: 2, reward: 3, penalty: [4,8], floor: 5, half: .5,
+    biteMs: { 6: 24000, 9: 30000 }, biteLimit: [1,2], bitePenalty: 3, biteWarning: 5000, heal: 1, minLine: 2,
     bombMultiplier: 3, burnCount: 4, burnMs: 6000,
     minTime: 40, loot: 15, chaseMs: 30000, streak: 3,
     effectMs: 850, flightMs: 420, wingMs: 330, pullPx: 20
   },
 
-  // 按命中次数计时，挑战沿用上一关的速度，所有倍率应用后才取整。
+  // 使用独立的挑战表，急速与难度一起取整。
   difficulty(level, rule) {
-    const stage = this.stages.find(s => level <= s.last);
-    const t = stage.first === stage.last ? 0 : (level - stage.first) / (stage.last - stage.first);
-    const rate = stage.rate + ((stage.endRate ?? stage.rate) - stage.rate) * t;
-    const c = this.challenge;
-    const holes = rule ? c.holes[this.chapter(level) - 1] ?? c.holes[0] :
-      Math.round(stage.min + (stage.max - stage.min) * t);
-    const factor = rule ? c.factor * (rule === 'rush' ? c.rush : 1) : 1;
+    const c = this.challenge, index = this.chapter(level)-1;
+    const stage = rule ? this.stages.at(-1) : this.stages[level-1];
+    const holes = rule ? c.holes[index] ?? c.holes[0] : stage.holes;
+    const seconds = rule ? (c.seconds[index] ?? c.seconds[0]) * (rule === 'rush' ? c.rush : 1) : stage.seconds;
+    const duration = this.scaleTime(seconds, level, !!rule);
     const final = !rule && level === this.lastLevel;
     return {
-      ...(rule ? this.stages.at(-1) : stage), rate, holes, rule, final,
+      ...stage, seconds: duration, holes, rule, final,
       boss: !!rule || final || level % this.boss.interval === 0,
       initial: Math.ceil(holes * this.hpRatio),
-      duration() { return Math.round(this.initial * rate * factor); }
+      duration() { return duration; }
     };
   }
 };

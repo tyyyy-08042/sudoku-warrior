@@ -48,7 +48,7 @@ const Skills = {
         this.names.push(...this.sample(pool.filter(id => !this.names.includes(id)), forced.length - this.names.length));
       }
       this.queue.push(...this.names);
-      this.waves.push({ hp: c.repeatAt, cast: this.names.filter(id => id !== 'steal') });
+      if (level !== Config.boss.interval) this.waves.push({ hp: c.repeatAt, cast: this.names.filter(id => id !== 'steal') });
     }
     this.intro = performance.now() + Config.anim.entryMs + Config.anim.shakeMs;
     this.ready = this.intro + c.titleMs;

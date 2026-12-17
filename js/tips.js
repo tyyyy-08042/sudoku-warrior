@@ -1,0 +1,87 @@
+// 原生顶层纸片可覆盖模态框。用指针坐标命中禁用按钮，纸片本身不接收点击。
+const Tips = (() => {
+  const paper = document.createElement('aside');
+  paper.id = 'paperTip';
+  paper.popover = 'manual';
+  document.body.append(paper);
+  let target, timer, x, y;
+
+  // 内容变化或图标被移走时立即收起。
+  function hide() {
+    clearTimeout(timer);
+    target = null;
+    if (paper.matches(':popover-open')) paper.hidePopover();
+  }
+
+  // 空槽清掉上一个物品的说明，保留数字本身的可访问名称。
+  function set(el,...lines) {
+    const text = lines.filter(Boolean).join('\n');
+    if ((el.dataset.tip || '')===text) return;
+    if (target===el) hide();
+    if (text) {
+      el.dataset.tip = text;
+      el.setAttribute('aria-label',text.replaceAll('\n','，'));
+    } else {
+      delete el.dataset.tip;
+      el.removeAttribute('aria-label');
+    }
+  }
+
+  // 在四个方向中优先选不挡棋盘的位置。
+  function place() {
+    const r = target.getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect();
+    const w = paper.offsetWidth, h = paper.offsetHeight;
+    const cx = Math.max(4,Math.min(innerWidth-w-4,r.left+(r.width-w)/2));
+    const cy = Math.max(4,Math.min(innerHeight-h-4,r.top+(r.height-h)/2));
+    const fits = [[cx,r.top-h-9],[cx,r.bottom+9],[r.left-w-9,cy],[r.right+9,cy]]
+      .filter(([u,v])=>u>=0 && v>=0 && u+w<=innerWidth && v+h<=innerHeight);
+    const [left,top] = fits.find(([u,v])=>u+w<=b.left||u>=b.right||v+h<=b.top||v>=b.bottom)
+      || fits[0] || [cx,cy];
+    paper.style.left = left+'px';
+    paper.style.top = top+'px';
+  }
+
+  // 用同一个循环检测静止鼠标下方的售卖、替换和移动。
+  function check() {
+    if (!target) return;
+    if (!target.isConnected || !target.contains(document.elementFromPoint(x,y))) return hide();
+    place();
+    requestAnimationFrame(check);
+  }
+
+  document.addEventListener('pointermove',e=>{
+    x=e.clientX;
+    y=e.clientY;
+    const el = document.elementFromPoint(x,y)?.closest('[data-tip]');
+    if (target===el) return;
+    hide();
+    if (!el) return;
+    target=el;
+    timer=setTimeout(()=>{
+      paper.textContent=el.dataset.tip;
+      paper.showPopover();
+      check();
+    },Config.tipDelay);
+  },true);
+  document.addEventListener('pointerout',e=>{
+    if (target && !target.contains(e.relatedTarget)) hide();
+  },true);
+  document.addEventListener('pointerdown',hide,true);
+  document.documentElement.addEventListener('pointerleave',hide);
+  window.addEventListener('blur',hide);
+
+  // Canvas 的护盾随勇士移动，按实际变换矩阵定位透明命中区。
+  const rim=document.createElement('span');
+  document.querySelector('.scene').append(rim);
+  rim.style.cssText='position:absolute;border-radius:50%';
+  function shield(ctx,visible) {
+    rim.hidden=!visible;
+    if(!visible) return;
+    const canvas=ctx.canvas, m=ctx.getTransform(), k=canvas.clientWidth/canvas.width;
+    const size=44*m.a*k;
+    Object.assign(rim.style,{left:canvas.offsetLeft+m.e*k-size/2+'px',top:canvas.offsetTop+m.f*k-size/2+'px',
+      width:size+'px',height:size+'px'});
+    set(rim,'护盾','抵挡填错伤害','剩余 '+Game.shielded+' 层');
+  }
+  return {set,shield};
+})();
