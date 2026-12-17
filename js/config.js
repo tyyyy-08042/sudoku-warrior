@@ -1,4 +1,5 @@
 const Config = {
+  classic: { holes: {easy:36, normal:44, hard:50}, delay:1000, speed:.72, gain:.22 },
   sound: {
     music:.5, effects:.7, voices:112, ahead:.33, poll:40, fade:.3, repeat:.085,
     tempo:{封面:120,商店:78,回家:88,照片:88,八音盒:96,拆掉它:96,引路人:96,守门人:96,最终魔王:188,头奖:212},

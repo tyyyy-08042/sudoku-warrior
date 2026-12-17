@@ -84,6 +84,7 @@ const Endings = {
     this.seen = !!this.saved[id];
     if (Game.debugRun || forced) return;
     this.saved[id] = this.current;
+    Classic.unlock();
     try { localStorage.setItem(this.key,JSON.stringify(this.saved)); } catch {}
   },
 

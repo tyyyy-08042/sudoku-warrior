@@ -164,7 +164,10 @@ const Sound = (() => {
     const t=ctx.currentTime;
     if(!list && t-recent.get(id)<c.repeat) return;
     recent.set(id,t);
-    Sfx.play(mix.fx,id,t+.01,n);
+    if(id==='写字') {
+      mix.fx.noise(t,.075,{type:'bandpass',freq:3400,to:1800,vol:.045});
+      mix.fx.noise(t+.055,.06,{type:'bandpass',freq:2100,to:3700,vol:.026});
+    } else Sfx.play(mix.fx,id,t+.01,n);
   });
   function ending(){
     const shot=Endings.shot, {branch,index:i}=shot;
@@ -219,15 +222,16 @@ const Sound = (() => {
     if(!mix || document.hidden) return;
     const t=ctx.currentTime;
     if(override && (t>=override.until || Game.status==='lost' || document.querySelector('#cinema'))) override=null;
-    if(!list) gameSounds(t);
+    const classic=document.body.classList.contains('classic');
+    if(!list && !classic) gameSounds(t);
     if(override && override.name!=='静默' && (Magic.watch || document.querySelector('#shop') || Game.spec?.robbery || Game.spec?.witch)) override=null;
     const [song,options]=variations[preview]||[preview,{}];
-    const name=list?song:override?.name??Music.scene();
+    const name=classic?'经典':list?song:override?.name??Music.scene();
     change(name,t);
     const battle=!list && ['第一章','第二章','第三章','Boss','挑战关','抢劫商人','女巫战','最终魔王'].includes(name) && !document.querySelector('#cinema');
     const dim=!list && !override && !Endings.active && (Magic.lesson || Game.status==='learning' || Game.status==='story' ||
       battle && (Game.status==='won'||document.querySelector('dialog[open],.story-screen')));
-    const gain=dim?.34:name==='照片'?.55:1;
+    const gain=classic?Config.classic.gain:dim?.34:name==='照片'?.55:1;
     if(mix.target!==gain){
       mix.target=gain;
       ramp(mix.filter.frequency,dim?680:19000,t);
@@ -236,10 +240,10 @@ const Sound = (() => {
     if(!name || name==='静默') return;
     const ratio=battle && Game.spec?Game.seconds/Game.spec.seconds:1;
     const speed=1+(c.rush-1)*Math.max(0,1-ratio/c.lowTime);
-    const state=list?options:battle?{speed,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
+    const state=classic?{speed:Config.classic.speed}:list?options:battle?{speed,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
     if(next<t) next=t+.01;
     while(next<t+c.ahead && index<(Music.limits[name]??Infinity)){
-      next+=Music.bar(mix.band,name,index++,next,state);
+      next+=Music.bar(mix.band,classic?'回家':name,index++,next,state);
       mix.band.starting=false;
     }
   });
@@ -288,11 +292,11 @@ const Sound = (() => {
     panel.innerHTML='<label>音乐 <input type="range" max="100"></label><label>音效 <input type="range" max="100"></label><small>'+thanks+'</small><button>静音</button>';
     document.body.append(panel);
     const buttons=[];
-    function update(){
+    function update(persist=true){
       volume();
       panel.lastChild.textContent=prefs.mute?'恢复声音':'静音';
       for(const b of buttons) b.classList.toggle('muted',prefs.mute);
-      try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}
+      if(persist && !Object.hasOwn(Config.classic.holes,new URLSearchParams(location.search).get("classic"))) try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}
     }
     panel.querySelectorAll('input').forEach((slider,i)=>{
       const k=i?'effects':'music';
@@ -315,7 +319,7 @@ const Sound = (() => {
         b.blur();
       };
     }
-    update();
+    update(false);
     document.addEventListener('keydown',e=>{
       if(e.key.toLowerCase()==='m' && !e.ctrlKey && !e.metaKey && !e.altKey){
         if(!e.repeat) panel.lastChild.click();
@@ -360,7 +364,7 @@ const Sound = (() => {
     }));
     controls();
     if(list){ library(); return; }
-    document.addEventListener('click',e=>{if(e.target.closest?.('button')) fx('按钮');},true);
+    document.addEventListener('click',e=>{if(!document.body.classList.contains('classic') && e.target.closest?.('button')) fx('按钮');},true);
     new MutationObserver(records=>{
       if(records.some(r=>r.target.matches('dialog[open]'))) fx('弹窗');
     }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
