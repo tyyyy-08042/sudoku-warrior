@@ -34,6 +34,14 @@ const Events = (() => {
     const caption = dialog.querySelector('p');
     caption.textContent = description;
     draw(dialog.querySelector('canvas'));
+    if(Game.story.hand || Game.story.foot || Game.story.eye || Game.story.shadow){
+      const traveler=document.createElement('canvas');
+      traveler.width=160;traveler.height=160;
+      traveler.style.display='inline-block';
+      dialog.querySelector('canvas').style.display='inline-block';
+      caption.before(traveler);
+      WitchArt.traveler(traveler.getContext('2d'),77,145,1.25,Game.story);
+    }
     const buttons = dialog.querySelector('div');
     let resolved = false, timer;
     // 点击与定时器只允许一个进入下一步。
@@ -127,7 +135,7 @@ const Events = (() => {
         { label: '吃掉', hint: '回 ' + cfg.heal + ' 血' +
           (Game.story.princess === '救了' ? '，公主回 ' + Config.story.princessHeal + ' 血' : ''), effect() {
           const gain = Math.min(cfg.heal, Game.maxHp - Game.hp);
-          Game.hp += gain;
+          Hearts.full(); Game.hp += gain;
           const pink = Princess.heal();
           if (pink) return '恢复了 ' + gain + ' 点血量，公主恢复了 ' + pink + ' 点血量';
           return gain ? '恢复了 ' + gain + ' 点血量' : '已经吃饱了';

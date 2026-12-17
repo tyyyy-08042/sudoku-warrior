@@ -11,30 +11,16 @@ const UI = (() => {
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   }
 
-  // 事件改变上限时立即换色，避免等到下一关才看到分血。
-  function rebuildHearts() {
-    get('hearts').replaceChildren();
-    const pink = Game.story.princess === '救了' ? Game.story.princessMax : 0;
-    for (let i = 0; i < Game.maxHp + pink; i++) {
-      const heart = document.createElement('span');
-      if (i >= Game.maxHp) heart.className = 'pink';
-      get('hearts').append(heart);
-    }
-    get('hearts').classList.toggle('compact', get('hearts').children.length > Config.maxHp);
-    updateHearts();
+  // 事件和商店保留原有心形，开局和换关直接同步。
+  function rebuildHearts(reset = false) {
+    updateHearts(reset);
   }
 
-  // 保留原有元素，避免打断受伤闪烁。
-  function updateHearts() {
-    let pink = 0;
-    Array.from(get('hearts').children).forEach((heart, i) => {
-      const filled = heart.classList.contains('pink') ? pink++ < Game.story.princessHp : i < Game.hp;
-      if (heart.classList.contains('pink')) Tips.set(heart,'公主的生命','轮流承受填错伤害',Game.story.princessHp+' / '+Game.story.princessMax);
-      heart.textContent = filled ? '♥' : '♡';
-    });
+  // 统一比较两次刷新之间的血量与上限。
+  function updateHearts(reset = false) {
+    Hearts.sync(get('hearts'), reset);
   }
 
-  // 立即冻结结算时的信息栏，等待动画完成。
   function refresh() {
     const { level, seconds, status } = Game;
     ShopArt.wallet();
@@ -44,12 +30,12 @@ const UI = (() => {
     get('time').classList.toggle('urgent', seconds <= Config.pull.warningSeconds && status === 'playing');
     get('time').style.animationDuration = Config.pull.flashMs + 'ms';
     get('time').textContent = formatTime(seconds);
-    get('boss').querySelector('b').textContent = Game.spec.robbery ? '商人' : Game.spec.rule ?
+    get('boss').querySelector('b').textContent = Game.spec.witch ? '女巫' : Game.spec.robbery ? '商人' : Game.spec.rule ?
       '挑战：' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '最终 Boss' : 'Boss';
     get('boosts').textContent = [
       Game.sword > Config.sword && '剑×' + Game.sword,
       Game.healthBonus && '血量上限 +' + Game.healthBonus,
-      Game.bonus && '时间+' + Game.bonus + '秒'
+      Game.bonus && '时间'+(Game.bonus>0?'+':'') + Game.bonus + '秒'
     ].filter(Boolean).join(' · ');
     Magic.clock();
     updateHearts();
@@ -77,6 +63,8 @@ const UI = (() => {
       if (won) dialog.querySelector('h2').textContent = '挑战成功！';
       else dialog.querySelector('p').textContent = '挑战失败…… 你闯到了第 ' + level + ' 关';
     }
+    if (Game.spec.voluntary) dialog.querySelector('h2').textContent='你选择了死亡';
+    else if (!won && Game.spec.witch) dialog.querySelector('p').textContent='你变成了她锅里的汤。';
     if (!won && Game.spec.robbery) dialog.querySelector('p').textContent = '你倒在了商人的脚边。';
     dialog.querySelector("h2").textContent += " · " + Config.modes[Config.mode][0];
     if (won) {
@@ -109,7 +97,7 @@ const UI = (() => {
     const n = Game.spec.size;
     Array.from(cells).forEach((cell, i) => {
       cell.classList.toggle('selected', i === index);
-      cell.classList.toggle('same', !!digit && Game.board[i] === digit);
+      cell.classList.toggle('same', !Game.story.eye && !!digit && Game.board[i] === digit);
       cell.classList.toggle('peer', index >= 0 && (Math.floor(i / n) === Math.floor(index / n) ||
         i % n === index % n || Sudoku.box(i, Game.spec) === Sudoku.box(index, Game.spec)));
     });
@@ -197,7 +185,7 @@ const UI = (() => {
     Game.start(level, hp, rule);
     Story.enter();
     if (Game.spec.penalty) Items.floatTime(Game.spec.penalty);
-    rebuildHearts();
+    rebuildHearts(true);
     GearArt.refresh();
     selected = -1;
     get('intro').hidden = true;
@@ -231,7 +219,8 @@ const UI = (() => {
       get('keys').append(key);
     }
     refresh();
-    get('help').hidden = !!Game.spec.robbery;
+    get('help').hidden = !!(Game.spec.robbery || Game.spec.witch);
+    if (Witch.direct) return Witch.openDirect();
     Help.open(true);
     if (Game.status === 'playing') Relics.freeze();
     timer = setInterval(() => {
@@ -267,7 +256,7 @@ const UI = (() => {
     Diary.init();
     Game.readBest();
     get('best').textContent = bestText();
-    Anim.init(get('cover'), get('battle'), get('hearts').children);
+    Anim.init(get('cover'), get('battle'));
     get('start').onclick = () => start();
     dialog.oncancel = event => event.preventDefault();
     Items.init(refresh);
@@ -277,7 +266,7 @@ const UI = (() => {
       if (Magic.rewardPending) return Magic.offer(dialog);
       dialog.close();
       if (!get('accept').hidden) {
-        Game.hp = Math.min(Game.maxHp, Game.hp + Config.events.smallHeal);
+        Hearts.full(); Game.hp = Math.min(Game.maxHp, Game.hp + Config.events.smallHeal);
         get('accept').hidden = true;
       }
       else if (Game.status === 'won' && !Game.spec.rule && !Game.spec.final) {
@@ -315,5 +304,5 @@ const UI = (() => {
     Items.refresh();
   }
 
-  return { bestText, formatTime, begin, fill, refresh, highlight, init, start, syncSkills, rebuildHearts };
+  return { showResult, bestText, formatTime, begin, fill, refresh, highlight, init, start, syncSkills, rebuildHearts };
 })();

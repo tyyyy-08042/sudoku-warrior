@@ -71,6 +71,29 @@ header {
 }
 #board.large .cell { font-size: calc(68cqw / 9); line-height: 1; }
 .cell { cursor: pointer; }
+/* 路边事件保留棋盘上方的钱包，画布等比缩放。 */
+dialog.fortune { width:min(96vw,690px); padding:2vh 2vw; max-height:94vh; overflow:auto; }
+.fortune h2,.fortune p { margin:.6em auto; }
+.fortune>canvas:first-of-type { display:block; width:min(100%,88vh); height:auto; margin:auto; }
+.fortune b { display:block; font-size:15px; min-height:1.4em; }
+.fortune div { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; min-height:58px; margin-top:10px; }
+.fortune button { font-size:clamp(15px,2.4vh,20px); padding:6px 16px; }
+.fortune small { display:block; max-width:19em; font-size:13px; }
+.fortune button:disabled { background:#ccc; color:#777; cursor:default; }
+.fortune.blackWheel { background:#222; color:#fff; filter:grayscale(1); }
+.fortune.blackWheel button { color:#222; }
+.blackWheel::backdrop { backdrop-filter:grayscale(1); background:#000d; }
+.fortune:has(.rainCoins) { overflow:visible; }
+canvas.rainCoins,canvas.witchReach { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:30; }
+.shivering { display:inline-block; animation:heartTremor .1s infinite alternate; }
+@keyframes heartTremor { from { transform:translate(-2px,1px) rotate(-9deg); } to { transform:translate(2px,-1px) rotate(9deg); } }
+#board .witchFog { position:relative; }
+#board .witchFog::after { content:""; position:absolute; inset:-1px; pointer-events:none; z-index:4; background:radial-gradient(ellipse at 60% 80%,#adc18a,#557653 85%); animation:mist 1.8s infinite alternate; }
+@keyframes mist { to { background-position:20px 8px; filter:brightness(.86); } }
+#board .brew,#board .cell:has(.brewBurst) { position:relative; }
+.brewBurst { position:absolute; color:#637540; pointer-events:none; }
+#board .brew::after { content:""; width:65%; height:80%; pointer-events:none; position:absolute; top:8%; left:18%; background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40'%3E%3Cpath d='M4 16Q-5 40 18 37Q40 39 32 16ZM2 15H34' stroke='%23222' stroke-width='3' fill='%23332b30'/%3E%3Cg fill='%238cba52'%3E%3Cellipse cx='18' cy='17' rx='14' ry='3'/%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Ccircle cx='23' cy='4' r='3'/%3E%3C/g%3E%3C/svg%3E"); animation:heartTremor .48s infinite alternate; }
+#board.thorns { outline:4px solid #462d4b; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath fill='none' stroke='%234f2857' stroke-width='3' d='M0 6H48M6 0V48M42 0V48M0 42H48'/%3E%3Cpath fill='%234f2857' d='M16 7L26 0L30 7M7 16L0 26L7 30M41 16L48 26L41 30M16 41L26 48L30 41'/%3E%3C/svg%3E") 12 / 12px / 10px round; }
 .given { font-weight: 700; }
 .peer { background: #e2f2fc; }
 .selected { background: #afdafa; box-shadow: inset 0 0 0 2px #729fbe; }

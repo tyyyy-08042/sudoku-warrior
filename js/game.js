@@ -70,7 +70,7 @@ const Game = {
   start(level = Config.firstLevel, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','gift'].some(key => params.has(key));
       Achievements.reset();
       Magic.item = null;
       Magic.debug = this.debugRun && params.get('magic');
@@ -89,11 +89,13 @@ const Game = {
       Shop.reset(this.debugRun ? params : null);
       Gear.reset(this.debugRun ? params : null);
       if (this.debugRun) Story.debug(params);
+      Witch.reset(this.debugRun ? params : null);
       hp = this.hp;
       const sword = Number(params.get('sword'));
       if (this.debugRun && Number.isSafeInteger(sword) && sword > 0) this.sword = Math.min(sword, Config.swordCap);
     }
-    const spec = Robbery.pending ? Robbery.spec(level) : Config.difficulty(level, rule);
+    const spec = Witch.pending ? Witch.spec(level) : Robbery.pending ? Robbery.spec(level) : Config.difficulty(level, rule);
+    if (!spec.rule && !spec.robbery && !spec.witch && level>this.story.eyeUntil) this.story.eye=false;
     const time = this.debugRun && Number(new URLSearchParams(location.search).get('time'));
     const puzzle = Sudoku.create(spec);
     this.monsterHp = spec.initial;
@@ -139,7 +141,8 @@ const Game = {
     else {
       if (!Magic.pause) {
         Mobs.tick();
-        if (this.spec.robbery) Robbery.tick();
+        if (this.spec.witch) Witch.tick();
+        else if (this.spec.robbery) Robbery.tick();
       }
       Guide.tick();
     }
@@ -148,7 +151,9 @@ const Game = {
   // 保存胜负确定时的吸引进度。
   finish(status) {
     Weapons.cancel();
+    if (this.spec.voluntary) Magic.item=null;
     if (status === 'lost' && Magic.item === 'phoenix') return Magic.revive();
+    if (this.spec.witch) Witch.clear();
     Magic.resume();
     if (status === 'lost') Magic.item = null;
     this.frozenPull = this.getPullProgress();
@@ -192,7 +197,7 @@ const Game = {
       if (this.shielded) this.shielded--;
       else {
         this.spec.hurt = true;
-        this.hp = Math.max(0, this.hp - (this.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
+        this.hp = Math.max(0, this.hp - (this.spec.witch && Witch.cursed() ? Config.witch.double : this.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
         if (!this.hp) this.finish('lost');
       }
       return false;
@@ -205,6 +210,7 @@ const Game = {
   resolve(i, beforeBonus, source = 'manual') {
     const digit = this.answer[i];
     const hit = Mobs.hit(i, digit);
+    if (this.spec.witch) hit.factor *= Witch.correct(i);
     Guide.clear();
     this.board[i] = digit;
     const cap = Magic.wall() + this.spec.seconds * 1000;
@@ -216,7 +222,7 @@ const Game = {
     }
     this.remaining--;
     if (source === 'bolt') {
-      this.damage = Math.min(this.monsterHp, Robbery.damage(this.sword + (this.spec.enchanted || 0)));
+      this.damage = Math.min(this.monsterHp, Robbery.damage(this.sword + (this.spec.enchanted || 0)) * (this.spec.witch ? hit.factor : 1));
       this.critical = false;
       this.monsterHp -= this.damage;
     } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite());

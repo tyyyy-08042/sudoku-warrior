@@ -69,10 +69,20 @@ function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,co
   function friends(color) {
     const dark=color?'#584131':ink, skin=color?'#ffe7b6':white;
     at(507,307,1,()=>{
-      path('M0 61L-3 189L-68 281M-3 189L60 281M-102 174L0 104L116 159',14,'',color?'#316688':ink);
+      const blue=color?'#316688':ink;
+      if(color || !story.shadow) oval(0,281,103,10,'#2224');
+      path('M0 61L-3 189L60 281M0 104L116 159',14,'',blue);
+      if(!color && story.foot){
+        path('M-3 189L-35 235',14);path('M-35 235V281',7);
+        WitchArt.wrap(c,-35,235,2);
+      } else path('M-3 189L-68 281',14,'',blue);
+      if(!color && story.hand){
+        path('M0 104L-39 131',14);WitchArt.wrap(c,-39,131,2);
+      } else path('M-102 174L0 104',14,'',blue);
       oval(0,0,69,69,dark);
       oval(0,0,62,62,skin);
       for(const x of [16,43])oval(x,14,6,10,dark);
+      if(story.eye) WitchArt.patch(c,16,14,2.4);
       path('M15 37Q28 49 43 34',5,'',dark);
       if(story.compass==='带走')at(6,173,.36,()=>compass(0));
     });
@@ -139,13 +149,16 @@ function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,co
     meadow();
     house(890,380,.76);
     const u=ease((t-.1)*1.28);
-    friends(false);
-    c.save();
-    c.beginPath();
-    c.rect(0,610-450*ease((t-.22)*1.3),1280,720);
-    c.clip();
-    friends(true);
-    c.restore();
+    // 上下分区分别画，复原后的手脚下方不会残留木棍或绷带。
+    const edge=610-450*ease((t-.22)*1.3);
+    for(const color of [false,true]){
+      c.save();
+      c.beginPath();
+      c.rect(0,color?edge:0,1280,color?720-edge:edge);
+      c.clip();
+      friends(color);
+      c.restore();
+    }
     at(507-670*u,285-192*u+18*Math.sin(u*6),1,()=>{
       path('M-57 4Q-110 -43 -155 -12L-83 5L-147 29Q-104 43 -57 13Z',4,ink);
       path('M-62 0Q-5 '+(-6+67*u)+' 59 -14L62 2Q-4 '+(12+65*u)+' -62 16Z',4,white);

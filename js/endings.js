@@ -13,28 +13,7 @@ function endingName(story) {
 const Endings = {
   key: 'sudoku-warrior-endings',
   ids: ['home','rampage','guide','keeper','hell'],
-  titles: [
-  [
-    "回家",
-    "找回丢掉的每一样东西。也别拿走别人的。"
-  ],
-  [
-    "失控",
-    "带着她，忘掉自己。"
-  ],
-  [
-    "引路人",
-    "她真的是公主吗？"
-  ],
-  [
-    "守门人",
-    "记得一切，却一个人走到最后。"
-  ],
-  [
-    "地狱之门",
-    "光，不一定是出口。"
-  ]
-],
+  titles: ['回家','失控','引路人','守门人','地狱之门'],
   lines: [
   [
     "面具下面，是一个绑着头巾的火柴人。",
@@ -97,8 +76,9 @@ const Endings = {
   // 最后一击锁定同行者与穿戴情况，首看标志在写档前取得。
   capture(forced) {
     const {princess,compass,abby,photo,sanity,robbed} = Game.story;
-    const story = {princess,compass,abby,photo,sanity,robbed};
-    const id = forced || this.ids[this.titles.findIndex(([name])=>name===endingName(story))];
+    const {hand,foot,eye,shadow}=Game.story;
+    const story = {princess,compass,abby,photo,sanity,robbed,hand,foot,eye,shadow};
+    const id = forced || this.ids[this.titles.indexOf(endingName(story))];
     const gear = Object.fromEntries(Gear.slots.map(k=>[k,Config.gear[k].indexOf(Game.gear[k])]));
     this.current = {id,story,gear};
     this.seen = !!this.saved[id];
@@ -195,7 +175,7 @@ const Endings = {
     const el = document.createElement('section');
     el.id = 'settlement';
     const time = UI.formatTime;
-    const name = this.titles[this.ids.indexOf(this.current.id)][0];
+    const name = this.titles[this.ids.indexOf(this.current.id)];
     const gear = Object.values(Game.gear).filter(Boolean).map(g=>g.name);
     const relics = [...Game.relics].map(id=>Config.relics.types[id][0]);
     el.innerHTML = '<article><h2>结局 · '+name+'</h2><p>第 '+this.count()+' 个结局 / 共 '+this.ids.length+' 个</p>'+
@@ -242,12 +222,14 @@ const Endings = {
   collection() {
     const list = this.archive('结局收集','album');
     this.ids.forEach((id,i)=>{
-      const [name,hint] = this.titles[i], snap = this.saved[id];
+      const name = this.titles[i], snap = this.saved[id];
       const b = document.createElement('button');
       list.append(b);
       if (!snap) {
         b.disabled = true;
-        b.innerHTML = '<strong>?</strong><small>'+hint+'</small>';
+        b.title='未解锁';
+        b.setAttribute('aria-label','未解锁');
+        b.innerHTML = '<strong>?</strong>';
         return;
       }
       b.innerHTML = '<canvas width="400" height="225"></canvas>'+name;

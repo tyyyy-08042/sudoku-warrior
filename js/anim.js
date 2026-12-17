@@ -1,6 +1,6 @@
 const Anim = (() => {
   const a = Config.anim, p = Config.pull;
-  let canvas, battle, hearts, blinking;
+  let canvas, battle;
   let push, brokenAt, brokenLayers, queued;
   let total, displayed, barFrom, barStart, entryStart, action, ending;
 
@@ -8,16 +8,9 @@ const Anim = (() => {
   const clamp = t => Math.max(0, Math.min(1, t));
   const ease = t => t * t * (3 - 2 * t);
 
-  // 停止上一颗心的闪烁。
-  function resetHeart() {
-    if (blinking) blinking.textContent = '♡';
-    blinking = null;
-  }
-
   // 每关按初始怪物血量初始化血条。
   function enter(count) {
     canvas = battle;
-    resetHeart();
     total = displayed = barFrom = count;
     entryStart = barStart = performance.now();
     ending = action = queued = push = brokenAt = null;
@@ -47,7 +40,6 @@ const Anim = (() => {
       return;
     }
     queued = null;
-    resetHeart();
     entryStart = null;
     const start = performance.now();
     const duration = correct ? a.attackMs : a.counterMs;
@@ -59,7 +51,8 @@ const Anim = (() => {
       if (blocked) {
         brokenAt = action.hit;
         brokenLayers = blocked;
-      } else blinking = hearts[action.princess ? Game.maxHp + Game.story.princessHp : Game.hp];
+        Hearts.block();
+      }
     }
   }
 
@@ -69,7 +62,6 @@ const Anim = (() => {
     const now = performance.now();
     if (!Game.seconds) {
       queued = action = entryStart = null;
-      resetHeart();
     }
     if (ending) return;
     ending = { won, eaten: !Game.seconds, done, start: action ? (queued || action).start + action.duration + (action.correct ? Config.weapons.stopMs : 0) : Math.max(now,WeaponArt.slowUntil || 0) };
@@ -114,11 +106,6 @@ const Anim = (() => {
       const phase = shake * a.shakeCycles * Math.PI * 2;
       s.dx = Math.sin(phase) * (1 - shake) * a.shakePx;
       s.dy = Math.sin(phase * 1.5) * (1 - shake) * a.shakePx / 2;
-      if (blinking) {
-        const cycle = elapsed / a.blinkMs;
-        if (cycle >= a.blinks) resetHeart();
-        else blinking.textContent = cycle >= 0 && cycle % 1 < 0.5 ? '♥' : '♡';
-      }
     }
   }
 
@@ -150,6 +137,7 @@ const Anim = (() => {
       s.gear = Game.lostGear || Game.gear;
       s.boss = Game.spec.boss;
       s.merchant = Game.spec.robbery;
+      s.witch = Game.spec.witch;
       s.challenge = !!Game.spec.rule;
       s.final = Game.spec.final;
       s.shield = Game.shielded;
@@ -225,6 +213,8 @@ const Anim = (() => {
     }
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);
+    Hearts.heroX = s.heroX + 113;
+    if (s.witch) WitchArt.reach(s.now);
     if (canvas !== battle && Endings.saved.home) EndingArt.leaf(canvas,now);
     if (canvas === battle) SkillArt.draw(s, battle);
     if (ending?.done && !Skills.stolen && (s.eat === 1 || s.death === 1 || s.defeat === 1)) {
@@ -235,17 +225,15 @@ const Anim = (() => {
   }
 
   // 封面与战斗区共用待机动画。
-  function init(cover, scene, icons) {
+  function init(cover, scene) {
     canvas = cover;
     battle = scene;
-    hearts = icons;
     requestAnimationFrame(frame);
   }
 
   // 魔法接管动作时收起未结束的普通攻击。
   function interrupt() {
     action = queued = entryStart = push = null;
-    resetHeart();
     Magic.mouth = .18 + .72 * Game.getPullProgress();
   }
 
@@ -261,5 +249,5 @@ const Anim = (() => {
     }
   }
 
-  return { delay, eat, cover() { canvas = document.getElementById("cover"); ending = null; }, interrupt, init, enter, strike, finish, pushBack, resetHeart };
+  return { delay, eat, cover() { canvas = document.getElementById("cover"); ending = null; }, interrupt, init, enter, strike, finish, pushBack };
 })();

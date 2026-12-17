@@ -152,9 +152,15 @@ const GearArt = (() => {
     const leg = (standing, bent, lying) => Math.round(
       standing * (1 - knee) + bent * (knee - fall) + lying * fall);
     const ground = Math.round(122 - knee * a.kneelPx * (1 - fall));
-    ink(`M80 98 L${leg(69, 91, 101)} ${leg(110, 106, 110)}
-      L${leg(57, 65, 136)} ${ground}
-      M80 98 L${leg(108, 105, 108)} ${leg(100, 89, 95)}
+    const body=s.story||{};
+    if(!body.shadow) WitchArt.pen(ctx).oval(86,ground,39,3,'#211f1b25',null);
+    const lx=leg(69,91,101),ly=leg(110,106,110);
+    ink(`M80 98 L${lx} ${ly}`,5);
+    if(body.foot) {
+      ink(`M${lx} ${ly}L${leg(67,65,136)} ${ground}`,3);
+      WitchArt.wrap(ctx,lx,ly,.7);
+    } else ink(`M${lx} ${ly}L${leg(57,65,136)} ${ground}`,5);
+    ink(`M80 98 L${leg(108, 105, 108)} ${leg(100, 89, 95)}
       L${leg(120, 113, 125)} ${ground}`, 5);
     const struggle = Math.sin(s.now * 2 * Math.PI / p.struggleMs) *
       (s.urgent ? p.urgentShake : p.shake);
@@ -162,15 +168,20 @@ const GearArt = (() => {
     ctx.translate(0, Math.sin(phase) * a.breathPx * (1 - s.death));
     if (s.bound && !s.binding) ctx.translate(Config.skills.strugglePx * Math.sin(s.now / Config.skills.shakeMs), 0);
     if (s.bound || Skills.breaks?.length) s.chest = new DOMPoint(85, 85).matrixTransform(ctx.getTransform());
+    ctx.save();
+    if(body.hand) {ctx.translate(64,84);ctx.rotate(-.7);ctx.scale(.66,1);ctx.translate(-59,-81);}
     shield(ctx, s.gear?.shield);
+    ctx.restore();
     ink('M71 49 Q52 33 34 45 Q48 41 65 55 M65 52 Q46 51 39 66 L70 56', 2, true);
     ink('M113 53 C113 22 67 22 67 53 C67 84 113 84 113 53 Z M68 51 L111 44');
     ctx.save();
     if (s.story?.sanity <= Config.story.dark) ctx.strokeStyle = red;
     ink('M98 54 L99 59 M107 53 L108 57', 5);
     ctx.restore();
-    ink('M88 77 L80 98 M85 82 L60 92 L50 82', 5);
+    ink(body.hand?'M88 77L80 98M85 82L74 86':'M88 77 L80 98 M85 82 L60 92 L50 82',5);
+    if(body.hand) WitchArt.wrap(ctx,74,86,.8);
     helmet(ctx, s.gear?.head);
+    if(body.eye) WitchArt.patch(ctx,98,56,.84);
     if (s.story) StoryArt.hero(ctx,s);
     // 魔王反击时双角也会逼近，勇士提前竖剑格挡。
     const distance = s.heroX - (s.final ? Math.min(0, s.enemyX) : 0);

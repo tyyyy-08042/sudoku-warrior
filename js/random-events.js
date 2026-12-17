@@ -41,6 +41,7 @@ const RandomEvents = (() => {
 
   // 先剔除已完成和无法参与的事件，再按剩余总权重抽一次。
   function eligible(id) {
+    if (id==='slot' && Game.story.robbed || id==='witch' && Game.level<Config.witch.first) return false;
     if (id === 'diary') return Diary.available;
     if (Game.story.seen.includes(id)) return false;
     return !disabled(id,0);
@@ -59,7 +60,7 @@ const RandomEvents = (() => {
 
   // 小礼物和糖只恢复勇士的血。
   function heal() {
-    Game.hp = Math.min(Game.maxHp, Game.hp + Config.events.smallHeal);
+    Hearts.full(); Game.hp = Math.min(Game.maxHp, Game.hp + Config.events.smallHeal);
   }
 
   // 预告和结果共用下一关效果的说明。
@@ -141,7 +142,7 @@ const RandomEvents = (() => {
         } else Game.story.penalty += Config.events.nextSeconds;
         break;
       case 'campfire':
-        if (first) Game.hp = Math.min(Game.maxHp, Game.hp + c.heal);
+        if (first) { Hearts.full(); Game.hp = Math.min(Game.maxHp, Game.hp + c.heal); }
         else Game.story.penalty -= c.penalty;
         break;
       case 'diary':
@@ -153,6 +154,10 @@ const RandomEvents = (() => {
 
   // 先展示结果，关闭模态框后逐件领取，取消只放弃当前道具。
   function show(id, done) {
+    if (id==='witch' || id==='slot') {
+      Game.story.seen.push(id);
+      return (id==='witch'?Witch:Slot).show(done);
+    }
     const [title, template, ...choices] = entries[id];
     if (id !== 'diary' && !Game.story.seen.includes(id)) Game.story.seen.push(id);
     const description = id === 'wall' ? template.replace('（随机一句刻字）',one(inscriptions)) : template;

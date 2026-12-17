@@ -46,7 +46,7 @@ const Help = {
 
   // 嵌套时停时同时平移起点和终点，避免重复补偿。
   open(auto=false) {
-    if (Game.status!=='playing' || Game.spec.robbery || document.querySelector('dialog[open]')) return;
+    if (Game.status!=='playing' || Game.spec.witch || Game.spec.robbery || document.querySelector('dialog[open]')) return;
     Weapons.cancel();
     const all = Game.spec.rule ? ['challenge'] : Game.spec.boss ? Skills.names : [Mobs.id || 'basics'];
     const ids = all.filter(id => !auto || id!=='challenge' && !Mobs.seen.has(id));

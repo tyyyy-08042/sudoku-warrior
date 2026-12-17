@@ -8,6 +8,8 @@ const validLevel = Number.isSafeInteger(initialLevel) && initialLevel >= Config.
 const rule = new URLSearchParams(location.search).get('challenge');
 if (Endings.preview()) {
   Endings.play();
+} else if (Witch.boot(validLevel && initialLevel)) {
+  // 新事件直达不进入普通关的介绍和倒计时。
 } else if (new URLSearchParams(location.search).get('rob') === '1') {
   Robbery.pending = true;
   UI.start(validLevel ? initialLevel : Config.shop.levels[0]);

@@ -80,6 +80,7 @@ const Story = (() => {
         Game.story = fresh();
         const lines = retry ? ['又一个勇士醒来了。'] :
           ['你在一间漆黑的地牢里醒来。手里只有一把剑。', '墙上刻着一行字：解开它们，就能出去。'];
+        if (Witch.hasGift()) lines.push('你的口袋里有东西。你不记得是谁放的。');
         await screen(retry ? c.cardMs : c.openingMs, panel => {
           for (const line of lines) panel.append(Object.assign(document.createElement('p'), { textContent: line }));
         });

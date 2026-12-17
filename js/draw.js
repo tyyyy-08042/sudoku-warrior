@@ -185,6 +185,11 @@ function drawBattle(canvas, s) {
     ctx.scale(scaleEnemy, scaleEnemy);
     ctx.translate(-390, -p.groundY);
     pivot(390, 102, s.defeat * Math.PI / 2 + (s.correct ? s.lean : 0));
+    if (s.witch) {
+      WitchArt.enemy(ctx,s);
+      ctx.restore();
+      return;
+    }
     ink('M390 102 L365 103 L351 122 M390 102 L413 106 L425 122', 6);
     if (s.tilt) pivot(390, 102, s.tilt);
     ctx.translate(0, breath);
@@ -322,7 +327,7 @@ function drawBattle(canvas, s) {
     ctx.restore();
   }
   if (s.story) Princess.bubble(ctx,s,12+s.walk);
-  if (s.story && s.boss && !s.merchant) StoryArt.speech(ctx,s);
+  if (s.story && s.boss && !s.witch && !s.merchant) StoryArt.speech(ctx,s);
   if (s.bar && s.flight === undefined && (!s.boss || s.eat === undefined)) health();
   if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.bar && s.walk!==undefined) WeaponArt.overlay(ctx,s);

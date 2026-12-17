@@ -116,17 +116,26 @@ const EndingArt = (() => {
       // 逆光勾边，深色门板前也能分辨四肢。
       c.shadowBlur=4;
       c.shadowColor='#ffffffae';
-      path(sit?'M0 -43L42 -36L44 0M0 -43L-34 -17L-5 0':
-        'M0 -55L'+(-22+sway)+' 0M0 -55L'+(22-sway)+' 0',7);
+      if(!story.shadow) oval(0,1,48,5,'#2224');
+      path(sit?'M0 -43L42 -36L44 0':'M0 -55L'+(22-sway)+' 0',7);
+      if(story.foot){
+        const x=sit?-34:-11+sway/2,y=sit?-17:-26;
+        path((sit?'M0 -43L':'M0 -55L')+x+' '+y,7);
+        path('M'+x+' '+y+'L'+(sit?-5:x)+' 0',4);
+        WitchArt.wrap(c,x,y,1);
+      } else path(sit?'M0 -43L-34 -17L-5 0':'M0 -55L'+(-22+sway)+' 0',7);
       c.translate(0,(sit?12:0)-Math.abs(sway*.22));
-      path('M0 -55L0 -112M0 -93L-37 -61',7);
+      path(story.hand?'M0 -55L0 -112M0 -93L-15 -80':'M0 -55L0 -112M0 -93L-37 -61',7);
+      if(story.hand) WitchArt.wrap(c,-15,-80,1);
       if(pose==='lift') {
         // 手沿面具外侧从地面抬到脸旁。
         path('M0 -92L'+(74-32*t)+' '+(-54-38*t)+'L'+(95-63*t)+' '+(-34-96*t),7);
       } else path(pose==='hold'?'M0 -92L65 -72':'M0 -92L32 -62',7);
       if(pose!=='monster') at(0,-138,1,()=>head(.35));
       if(pose!=='monster') at(-126,-214,1.45,()=>GearArt.helmet(c,gear.head));
-      at(-95,-141,1,()=>GearArt.shield(c,gear.shield));
+      if(story.eye && pose!=='monster') WitchArt.patch(c,8,-133,1.1);
+      if(story.hand) at(-27,-80,.95,()=>at(-59,-81,1,()=>GearArt.shield(c,gear.shield)),-.65);
+      else at(-95,-141,1,()=>GearArt.shield(c,gear.shield));
       at(-34,-59,.85,()=>{
         c.translate(-135,-76);
         GearArt.blade(c,gear.weapon,age,(d,w)=>path(d,w,'',c.strokeStyle),true);
@@ -258,6 +267,7 @@ const EndingArt = (() => {
       wash('#555');
       at(602,328,7+t,()=>{
         head(.5,true);
+        if(story.eye) WitchArt.patch(c,8,4,1.1);
         at(-126,-76,1.45,()=>GearArt.helmet(c,gear.head));
         path('M20 17l-'+(12+20*t)+' 1l-5 -4l-2 4',1.6,'',red);
       });
@@ -284,6 +294,7 @@ const EndingArt = (() => {
       warrior(634,557,1.48,'monster');
       at(636,375+6*Math.sin(age/205),1.72,()=>{
         head(.1,true);
+        if(story.eye) WitchArt.patch(c,8,7,1.1);
         at(-126,-76,1.45,()=>GearArt.helmet(c,gear.head));
         path('M-23 13Q5 25 28 13L20 27H-13Z',2,ink);
         path('M11 21L32 17L38 30L27 26L23 35L17 28L12 33Z',2,paper);
@@ -341,6 +352,7 @@ const EndingArt = (() => {
       at(638,357,4,()=>{
         c.globalAlpha=.18+.82*t;
         head();
+        if(story.eye) WitchArt.patch(c,8,8,1.1);
         for(const x of [8,22]) oval(x,8,4,6*(1-t),paper);
       },.42-t*.38);
     }

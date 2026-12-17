@@ -135,7 +135,7 @@ const Relics = {
       Items.floatTime(seconds);
     }
     if (value === 4) {
-      Game.hp = Math.min(Game.maxHp,Game.hp+c.heal);
+      Hearts.full(); Game.hp = Math.min(Game.maxHp,Game.hp+c.heal);
       Game.shielded += c.shield;
     }
     if (value === 5) spec.enchanted = c.sword;

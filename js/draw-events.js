@@ -99,6 +99,7 @@ const EventArt = (() => {
       ctx.stroke(new Path2D(path));
     });
     if (id === 'mirror' && t < 1) face(ctx);
+    if (id==='mirror' && Game.story.eye) WitchArt.patch(ctx,69,62,.84);
     if (id === 'musicbox' && t < 1) notes(ctx,t);
     if (id === 'gambler') dice(ctx,t,won);
   }

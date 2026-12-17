@@ -1,4 +1,19 @@
 const Config = {
+  hearts: { flight:700, gap:150, breakMs:600, pulse:1150, bounce:440, flash:320 },
+  slot: {
+    odds:{777:8,coin:12,heart:12,bomb:10,skull:10,pair:33,none:15},
+    price:20, pulls:3, kick:15, sanity:1, heal:2,
+    prizes:{777:150,coin:40,skull:20,pair:10},
+    stop:[700,1210,1700], suspense:840, shower:3000, coins:240
+  },
+  witch: {
+    odds:{candy:15,gold:12,bottle:8,hand:17,foot:17,eye:13,shadow:10,death:8},
+    first:7, spin:3100, dark:1000, closeup:680, farewell:2300, limbMs:900,
+    goldMin:40, goldMax:150, fallback:150, cost:2, footGold:100, penalty:10,
+    eyeCost:1, crit:.2, levels:3, sanity:3, gift:50, loot:100, heal:1,
+    fights:[[34,.9,230],[42,1,215]], drain:15000, easy:20000, reach:7000, shake:5000,
+    interval:20000, warn:1000, pot:20000, effect:10000, double:2, chew:1250
+  },
   endings: {
     home: 8, rampage: 3, keeper: 7, typeMs: 95, waitMs: 5000, silentMs: 3000,
     fadeMs: 650, motionMs: 3400, toastMs: 3000, crits: 5, challenges: 2, fastSeconds: 1800
@@ -48,7 +63,7 @@ const Config = {
   chapter(level) { return Math.floor((level - this.firstLevel) / this.chapterSize) + 1; },
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
   randomEvents: {
-    weights: { gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
+    weights: { slot:1, witch:1, gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
       wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
     sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],
       musicbox: [2,-1], imp: [1,-2], campfire: [0,1], diary: [1] },

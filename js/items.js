@@ -84,10 +84,8 @@ const Items = (() => {
       Game.tick();
       floatTime(item.seconds);
     } else if (type === 'heal') {
-      Anim.resetHeart();
-      const heart = document.getElementById('hearts').children[Game.hp];
       Game.hp = Math.min(Game.maxHp, Game.hp + item.hp);
-      heart.animate({ transform: ['scale(.6)', 'scale(1.6)', 'scale(1)'] }, Config.flashMs);
+
     }
     update();
   }

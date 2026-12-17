@@ -164,7 +164,7 @@ const Magic = {
     Skills.burns.delete(i);
     Game.board[i] = Game.answer[i];
     Game.remaining--;
-    Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage);
+    Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage * (Game.spec.witch ? Witch.correct(i) : 1));
     if (Mobs.id === 'bat') Mobs.resetBite();
     if (Mobs.active?.targets.includes(i) || Mobs.shield === Game.answer[i]) {
       Mobs.shield = null;

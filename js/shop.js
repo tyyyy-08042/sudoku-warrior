@@ -20,7 +20,7 @@ const Shop = {
   // 怪物倒下时开始抛币，动画与结算都结束后才进入下一幕。
   drop() {
     const {spec,status} = Game;
-    if (status === 'lost' || spec.rule || spec.robbery || spec.coins) return;
+    if (status === 'lost' || spec.rule || spec.robbery || spec.witch || spec.coins) return;
     const b = Number(spec.boss), c = this.c;
     const ratio = Math.min(1, Game.seconds / spec.seconds);
     const amount = c.gold[b] + Math.round(c.timeGold * ratio) +
@@ -35,6 +35,7 @@ const Shop = {
   async reward(next) {
     const {spec,status} = Game;
     if (status === 'lost' || spec.rule) return next();
+    if (spec.witch) return Witch.win();
     if (spec.robbery) return Robbery.win();
     this.drop();
     await spec.coins;

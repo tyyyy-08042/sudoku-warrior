@@ -129,6 +129,7 @@ const Achievements = {
   win() {
     if (Game.debugRun || Magic.skipped) return;
     const s = Game.spec;
+    if (s.witch) return;
     if (s.robbery) return this.unlock('黑吃黑');
     if (s.rule) {
       if (++this.challenges===Config.endings.challenges) this.unlock('挑战者');
@@ -154,7 +155,7 @@ const Achievements = {
       const demon = !lit && name==='拯救公主' && Endings.saved.guide;
       el.className = lit ? '' : 'locked';
       el.innerHTML = '<svg viewBox="0 0 48 48"><path fill="'+(i===10?'currentColor':'none')+
-        '" d="'+(demon?this.demon:this.icons[i])+'"/></svg><b>'+name+'</b><small>'+condition+'</small>';
+        '" d="'+(demon?this.demon:this.icons[i])+'"/></svg><b>'+name+'</b><small>'+(!lit && name==='拯救公主'?'？？？':condition)+'</small>';
       list.append(el);
     });
   }

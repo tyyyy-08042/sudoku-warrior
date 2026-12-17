@@ -67,7 +67,9 @@ const Weapons = {
   // 取消未落地的攻击，已经偷走的物品仍按原规则归还。
   steal() {
     const seconds=this.c.stealSeconds;
-    this.until=Magic.now()+seconds*1000;
+    const now=Magic.now(), previous=Math.max(now,this.until);
+    this.until=now+seconds*1000;
+    if(Game.spec.witch) Witch.suspend(now,previous);
     if (Mobs.active) Mobs.end();
     Mobs.effect=Mobs.shield=null;
     if (Skills.cast?.id==='chain') for (const d of Skills.cast.targets) Skills.locks.delete(d);
@@ -84,6 +86,7 @@ const Weapons = {
 
   // 先抵挡再判胜，不经过公主分伤或装备盾。
   bounce() {
+    Hearts.block();
     this.reflect=false;
     const damage=Math.max(this.c.minimum,Math.ceil(Game.spec.initial*this.c.reflectRate));
     Game.damage=Math.min(damage,Game.monsterHp);
@@ -100,7 +103,7 @@ const Weapons = {
     this.fangs--;
     if (this.heals) {
       this.heals--;
-      Anim.resetHeart();
+      Hearts.full();
       Game.hp=Math.min(Game.maxHp,Game.hp+1);
     }
     WeaponArt.drain();
