@@ -15,6 +15,13 @@ const Tips = (() => {
   document.body.append(paper);
   let target, timer, x, y;
 
+  // 第一行是名字，加粗显示。
+  function fill(el,text) {
+    const [title,...rest] = text.split('\n'), b = document.createElement('b');
+    b.textContent = title;
+    el.replaceChildren(b,rest.length ? '\n'+rest.join('\n') : '');
+  }
+
   // 内容变化或图标被移走时立即收起。
   function hide() {
     clearTimeout(timer);
@@ -71,7 +78,7 @@ const Tips = (() => {
     if (!el) return;
     target=el;
     timer=setTimeout(()=>{
-      paper.textContent=el.dataset.tip;
+      fill(paper,el.dataset.tip);
       open();
       check();
     },Config.tipDelay);
@@ -101,7 +108,7 @@ const Tips = (() => {
     const note=paper.cloneNode(false);
     note.removeAttribute('id');
     note.className=guide?'learnTip touchGuide':'learnTip';
-    note.textContent=typeof item==='string' ? item : [item.name,item.description,document.body.classList.contains('touch') ? '点一下使用' : '按 '+key+' 使用'].join('\n');
+    fill(note,typeof item==='string' ? item : [item.name,item.description,document.body.classList.contains('touch') ? '点一下使用' : '按 '+key+' 使用'].join('\n'));
     document.body.append(note);
     requestAnimationFrame(()=>{
       if (!note.isConnected) return;
@@ -111,5 +118,5 @@ const Tips = (() => {
       setTimeout(()=>note.remove(),Config.weapons.noticeMs);
     });
   }
-  return {set,shield,learn,paper,open,hide};
+  return {set,shield,learn,fill,paper,open,hide};
 })();

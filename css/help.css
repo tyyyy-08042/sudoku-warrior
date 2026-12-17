@@ -23,7 +23,8 @@ html:has(.lesson[open]) { overflow:hidden; }
 #keys button.done::after { content:""; position:absolute; left:6%; width:88%; height:4px; background:#48463f; clip-path:polygon(0 36%,36% 4%,64% 19%,94% 0,100% 32%,93% 79%,56% 91%,30% 74%,2% 100%); transform-origin:center; top:48%; transform:rotate(calc(-3deg * var(--n))); animation:cross .22s ease-out; }
 @keyframes cross { from { width:0; top:69%; } }
 :is(#paperTip,.learnTip) { position:fixed; inset:auto; margin:0; padding:9px 15px; background:#fff6d9; color:#312819; border:2px solid; border-radius:3% 6% 4% 8%; box-shadow:3px 4px #382c2160; font:17px/1.5 "Microsoft YaHei",sans-serif; text-align:left; pointer-events:none; max-width:96vw; white-space:pre-line; }
-:is(#paperTip,.learnTip)::first-line { font-weight:bold; color:#8f421e; }
+/* 标题行用 b 标签。不要用 ::first-line，它会让 Safari 的内核随机卡死。 */
+:is(#paperTip,.learnTip) b { color:#8f421e; }
 
 #pause { padding:1px 3px; margin-left:5px; vertical-align:middle; border-radius:46% 52% 43% 57%; transform:rotate(-5deg); box-shadow:1px 2px; }
 #pause svg { display:block }

@@ -85,7 +85,7 @@ const TouchUI=(()=>{
     if(!p.el.isConnected || !p.el.dataset.tip) return;
     blocked=p.shown=true;
     const box=Tips.paper;
-    box.textContent=p.el.dataset.tip.replace(/按\s*[QWERTDF]\s*使用/g,'点一下使用');
+    Tips.fill(box,p.el.dataset.tip.replace(/按\s*[QWERTDF]\s*使用/g,'点一下使用'));
     Tips.open();
     const w=box.offsetWidth,h=box.offsetHeight;
     box.style.left=Math.max(6,Math.min(innerWidth-w-6,p.x-w/2))+'px';
