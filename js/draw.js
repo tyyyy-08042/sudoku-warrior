@@ -177,7 +177,15 @@ function drawBattle(canvas, s) {
   // 怪物前爪从上向下扫过，受击时向后仰。
   function enemy() {
     ctx.save();
-    if (s.white) ctx.filter='brightness(12) drop-shadow(0 0 3px #b84b23)';
+    if (s.white) {
+      ctx.filter='brightness(12) drop-shadow(0 0 3px #b84b23)';
+      // 旧版 Safari 没有画布滤镜，用白线加红色描影代替。
+      if (!ctx.filter || ctx.filter==='none') {
+        ctx.strokeStyle=ctx.fillStyle='#fff';
+        ctx.shadowColor='#b84b23';
+        ctx.shadowBlur=6;
+      }
+    }
     ctx.globalAlpha = 1 - s.defeat * s.defeat;
     if (s.red && s.correct) ctx.strokeStyle = ctx.fillStyle = red;
     ctx.translate(s.enemyX - a.enemyInsetPx * s.defeat, s.hop + (s.hover || 0));
@@ -244,7 +252,7 @@ function drawBattle(canvas, s) {
     ctx.save();
     ctx.translate(mouthX - 25 * scaleEnemy - 30 * s.bubble, mouthY - 6 - 36 * s.bubble);
     ctx.globalAlpha = Math.sin(s.bubble * Math.PI);
-    ctx.font = 'bold ' + p.burpFontPx + 'px KaiTi, STKaiti, cursive';
+    ctx.font = 'bold ' + (Config.phone.matches ? Math.max(21,p.burpFontPx) : p.burpFontPx) + 'px ' + Config.handFont + ', cursive';
     ctx.textAlign = 'right';
     ctx.fillText('嗝~', -p.burpGap, p.burpBaseline);
     ctx.scale(p.bubbleScale, p.bubbleScale);

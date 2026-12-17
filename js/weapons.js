@@ -14,6 +14,7 @@ const Weapons = {
   // 反弹盾可以带到下一关，新局清空。
   start() {
     this.aim = this.volley = null;
+    TouchUI.end();
     this.until = this.fangs = this.heals = 0;
     WeaponArt.reset();
   },
@@ -23,6 +24,7 @@ const Weapons = {
   // 只在成功入包时提示，替换取消不会记为已获得。
   learned(id,i) {
     const item = Config.items.types[id] || Config.items.advanced[id];
+    if (TouchUI.learn(i)) return;
     if (!item.weapon || this.seen.has(id)) return;
     this.seen.add(id);
     Tips.learn(document.getElementById('slots').children[i],item,Config.items.keys[i]);
@@ -78,6 +80,7 @@ const Weapons = {
     const digit=1+Array.from({length:Game.spec.size},(_,d)=>this.targets({kind:'aim',digit:d+1}).length>0).indexOf(true);
     this.aim={slot,id,kind,i,digit,column:false};
     WeaponArt.cursor(id);
+    TouchUI.begin(this.aim);
     UI.syncSkills();
   },
 
@@ -144,7 +147,7 @@ const Weapons = {
   // 第一枚准星失效时允许重新选择。
   preview() {
     const a=this.aim;
-    if (!a) return;
+    if (!a || (a.touch && !a.selected)) return;
     if (a.first && !this.targets({...a,digit:a.first}).length) a.first=null;
     // 准星只标出已经写在棋盘上的数字，不能提前泄露空格答案。
     const aiming=a.kind==='aim';
@@ -153,6 +156,7 @@ const Weapons = {
     const ready=a.digit!==a.first && this.targets(a).length;
     const cells=!ready ? [] : aiming ? shown(a.digit) : this.targets(a);
     WeaponArt.preview(a,cells,held);
+    if (a.touch) TouchUI.update(a);
   },
 
   // 指针靠近格子的左右边选行，上下边选列。
@@ -205,6 +209,7 @@ const Weapons = {
     if (!this.aim) return;
     this.aim=null;
     WeaponArt.clear();
+    TouchUI.end();
     UI.syncSkills();
   },
 
@@ -317,7 +322,7 @@ const Weapons = {
 };
 
 document.addEventListener('contextmenu',e=>{
-  if (Weapons.aim) {
+  if (Weapons.aim && !Weapons.aim.touch) {
     e.preventDefault();
     Weapons.cancel();
   }

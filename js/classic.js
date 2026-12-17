@@ -35,7 +35,7 @@ const Classic = (() => {
     document.addEventListener('keydown',keydown,true);
     number=0;
     let last;
-    try { last=localStorage.getItem(key); } catch {}
+    try { last=Config.storage.getItem(key); } catch {}
     screen.querySelectorAll('.cLevels button').forEach((button,i)=>{
       const mode=Object.keys(cfg.holes)[i];
       button.classList.toggle('last',mode===last);
@@ -54,7 +54,7 @@ const Classic = (() => {
   }
   function start(mode) {
     level=mode;
-    if(!direct) try { localStorage.setItem(key,mode); } catch {}
+    if(!direct) try { Config.storage.setItem(key,mode); } catch {}
     screen.querySelector('.cLevels').remove();
     screen.insertAdjacentHTML('beforeend','<div class="cGrid"></div><div class="cKeys"></div>'+
       '<div class="cTools"><button title="N">✎ 笔记</button><button title="Ctrl+Z">撤销</button><button title="退格键">擦除</button></div>');

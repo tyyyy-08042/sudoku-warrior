@@ -72,7 +72,7 @@ const Achievements = {
   init() {
     this.saved = new Set();
     try {
-      const names = JSON.parse(localStorage.getItem(this.key));
+      const names = JSON.parse(Config.storage.getItem(this.key));
       if (Array.isArray(names)) this.saved = new Set(names.filter(n=>this.entries.some(e=>e[0]===n)));
     } catch {}
     document.getElementById('badges').onclick = ()=>this.show();
@@ -91,7 +91,7 @@ const Achievements = {
     if (Game.debugRun || this.saved.has(name)) return;
     this.saved.add(name);
     Sound.fx('成就');
-    try { localStorage.setItem(this.key,JSON.stringify([...this.saved])); } catch {}
+    try { Config.storage.setItem(this.key,JSON.stringify([...this.saved])); } catch {}
     if (this.queue.push(name) === 1) this.toast();
   },
 

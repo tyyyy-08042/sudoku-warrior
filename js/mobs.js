@@ -13,7 +13,7 @@ const Mobs = {
     this.forced = params?.get('mob');
     this.seen = new Set();
     if (params?.get('mobs') !== 'reset') {
-      try { this.seen = new Set(JSON.parse(localStorage.getItem(this.key))); } catch {}
+      try { this.seen = new Set(JSON.parse(Config.storage.getItem(this.key))); } catch {}
     }
   },
 

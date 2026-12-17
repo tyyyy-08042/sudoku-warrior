@@ -9,9 +9,9 @@ const Game = {
   // 禁用本地存储时，仍可在本页面内记分。
   readBest() {
     try {
-      const value = Number(localStorage.getItem(this.recordKey));
+      const value = Number(Config.storage.getItem(this.recordKey));
       if (Number.isSafeInteger(value) && value > this.best) this.best = Math.min(value, Config.lastLevel);
-      const time = localStorage.getItem(this.fastestKey);
+      const time = Config.storage.getItem(this.fastestKey);
       const seconds = Number(time);
       if (time && Number.isSafeInteger(seconds) && seconds >= 0 &&
           (this.fastest === null || seconds < this.fastest)) this.fastest = seconds;
@@ -24,7 +24,7 @@ const Game = {
     if (this.debugRun || level <= this.best) return;
     this.best = level;
     this.newBest = true;
-    try { localStorage.setItem(this.recordKey, String(level)); } catch {}
+    try { Config.storage.setItem(this.recordKey, String(level)); } catch {}
   },
   // 最后一刀命中时锁定总用时，选道具和过关动画期间不暂停。
   complete() {
@@ -33,7 +33,7 @@ const Game = {
     this.newBest = !this.debugRun && (this.fastest === null || this.elapsed < this.fastest);
     if (!this.newBest) return;
     this.fastest = this.elapsed;
-    try { localStorage.setItem(this.fastestKey, String(this.elapsed)); } catch {}
+    try { Config.storage.setItem(this.fastestKey, String(this.elapsed)); } catch {}
   },
 
   slots: Array(Config.items.slots).fill(null),

@@ -30,18 +30,20 @@ const Princess = (() => {
     const head = (matrix.a*x + matrix.e)/2;
     const bar = (matrix.a*(301+s.enemyX) + matrix.e)/2;
     const width = 14 + speech.text.length*14;
-    const left = Math.max(4, Math.min(head-26,bar-width-8));
-    if (left+width >= bar-3) return;
+    const scale=Config.phone.matches ? Math.min(1.55,(bar-14)/width) : 1;
+    const left = Math.max(4, Math.min(head-26,bar-width*scale-8));
+    if (left+width*scale >= bar-3) return;
     ctx.save();
     ctx.setTransform(2,0,0,2,left*2,2);
-    const tail = Math.round(Math.min(width-13, Math.max(12,head-left)));
+    ctx.scale(scale,scale);
+    const tail = Math.round(Math.min(width-13, Math.max(12,(head-left)/scale)));
     const path = sketch(`M0 6 Q0 0 6 0 L${width-6} 0 Q${width} 0 ${width} 6 L${width} 19 Q${width} 25 ${width-6} 25 L${tail+8} 25 L${tail} 30 L${tail-4} 25 L6 25 Q0 25 0 19 Z`,s.now);
     ctx.fillStyle = '#fffaf0';
     ctx.fill(path);
     ctx.lineWidth = 1.6;
     ctx.stroke(path);
     ctx.fillStyle = '#211f1b';
-    ctx.font = 'bold 14px KaiTi, STKaiti, sans-serif';
+    ctx.font = 'bold 14px ' + Config.handFont + ', sans-serif';
     ctx.fillText(speech.text,7,18);
     ctx.restore();
   }
@@ -132,7 +134,7 @@ const Princess = (() => {
     ctx.stroke();
     ctx.fill(new Path2D('M6 -28 C-6 -30 -4 -8 4 -15 Z M15 -24 L18 -22 L15 -20 Z M19 -21 L24 -20 L20 -17 Z'));
     if (bark) {
-      ctx.font = 'bold 14px KaiTi';
+      ctx.font = 'bold 14px ' + Config.handFont;
       ctx.fillText('汪',15,-35);
       ctx.fillText('汪',31,-43+3*Math.sin(now/60));
     }

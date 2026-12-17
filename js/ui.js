@@ -22,6 +22,7 @@ const UI = (() => {
   }
 
   function refresh(clockOnly=false,displayOnly=false) {
+    if (Weapons.aim?.touch && Game.status!=='playing') Weapons.cancel();
     if (!clockOnly) Save.battle();
     get('pause').hidden=!Save.inBattle();
     const { level, seconds, status } = Game;
@@ -222,14 +223,14 @@ const UI = (() => {
       if (r) cell.style.borderTop = r % rows ? '1px solid #89877e' : '3px solid';
       if (c) cell.style.borderLeft = c % cols ? '1px solid #89877e' : '3px solid';
       if (digit) cell.textContent = digit;
-      cell.onpointermove = e => Weapons.point(i,e);
+      cell.onpointermove = e => { if (!TouchUI.finger(e)) Weapons.point(i,e); };
       cell.onclick = e => Weapons.aim ? Weapons.point(i,e,true) : select(i);
       get('board').append(cell);
     });
     for (let d = 1; d <= size; d++) {
       const key = document.createElement('button');
       key.textContent = d;
-      key.onpointerenter = () => Weapons.number(d);
+      key.onpointerenter = e => { if (!TouchUI.finger(e)) Weapons.number(d); };
       key.onclick = () => {
         key.blur();
         if (Weapons.aim) return Weapons.number(d,true);

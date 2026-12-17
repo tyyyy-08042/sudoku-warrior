@@ -1,0 +1,171 @@
+/* 横屏触摸设备也需要确认栏，普通鼠标操作不会显示。 */
+#aimBar:not([hidden]) {display:flex;gap:8px;margin-top:8px}
+#aimBar button {flex:1;padding:3px;min-height:48px;font-size:16px}
+#aimBar button:disabled {color:#888;background:#ddd}
+#aimBar button:first-child:enabled {background:#ffdb8c}
+#play:has(#aimBar:not([hidden])) #slots {position:absolute;visibility:hidden;pointer-events:none;width:100%;inset:auto 0 0}
+#play:has(#aimBar:not([hidden])) {position:relative}
+body.touch :is(#board,#keys) {touch-action:none}
+body.touch #slots kbd {display:none}
+body.touch #relics button {font-size:0}
+
+@media (max-width:600px) and (orientation:portrait) {
+  :root {
+    --t:env(safe-area-inset-top,0px); --b:env(safe-area-inset-bottom,0px);
+    --l:env(safe-area-inset-left,0px); --r:env(safe-area-inset-right,0px);
+    --safe:var(--t) var(--r) var(--b) var(--l);
+    --h:calc(100dvh - var(--t) - var(--b));
+    --w:calc(100vw - var(--l) - var(--r) - 16px);
+    overscroll-behavior:none;overflow-x:hidden;
+  }
+  * {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  body {min-height:100dvh;padding:var(--safe);font-size:16px;overflow-x:clip;font-family:"Warrior Heart","Microsoft YaHei",sans-serif}
+  #hearts,#resultHp,.heartFx {font-family:"Warrior Heart","Segoe UI Symbol",sans-serif!important}
+  main,main:has(#play:not([hidden])) {width:var(--w);min-width:0}
+  button {min-height:44px;min-width:44px;padding:6px 12px;font-size:17px}
+  button:active {transform:none}
+  #intro {padding:8px 0}
+  #intro h1 {font-size:min(12vw,8dvh)}
+  #intro .speaker {right:0;top:4px}
+  #intro #modes small,.fortune small,.album small,.medals small,#soundPanel small {font-size:14px}
+  #cover {margin:2dvh auto}
+  #library,#modes,#best {margin:10px auto;gap:8px}
+  #library button {padding:4px 12px;font-size:17px}
+  #intro>small {margin-top:10px}
+  #soundPanel {inset:calc(var(--t) + 55px) calc(var(--r) + 10px) auto auto!important;max-height:calc(var(--h) - 66px);overflow:auto}
+  #soundPanel input {height:44px}
+  /* 先让战斗画面收缩到最小高度，剩余空间再限制棋盘边长。 */
+  html:has(#play:not([hidden])),body:has(#play:not([hidden])) {overflow:hidden;height:100dvh}
+  #play:not([hidden]) {
+    --row:0px;--slot:54px;display:flex;flex-direction:column;justify-content:center;
+    height:var(--h);padding:2px 0 7px;gap:6px;min-width:0;
+    /* 战斗画面最矮 84，剩下的给棋盘。战斗画面永远 3:1，不能压扁。 */
+    --board:min(var(--w),calc(var(--h) - 259px - var(--slot) - var(--row)));
+    --scene:min(calc(var(--w) / 3),calc(var(--h) - 175px - var(--slot) - var(--row) - var(--board)))
+  }
+  #play:has(#gear canvas:not(.empty),#relics:not(:empty),#boosts:not(:empty)) {--row:46px}
+  #play header,#play:has(#boss:not([hidden])) header {
+    flex:none;display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:44px 32px 16px;
+    gap:0;padding:0;position:relative
+  }
+  #play header strong,#play:has(#boss:not([hidden])) header strong {
+    grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:6px;font-size:14px
+  }
+  #level {min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #play header strong button {margin:0;width:44px;height:44px;flex:none;padding:0}
+  #play header #pause {margin-left:auto;place-items:center}
+  #pause:not([hidden]) {display:grid}
+  #pause svg {position:static;transform:none}
+  /* 定位以第一行为准，时间冻结的灰色滤镜才不会让它跳位置。 */
+  #play header strong {position:relative}
+  #sanity {position:absolute;bottom:-48px;left:0;font-size:14px;line-height:16px}
+  #gold {position:static;grid-area:2/1;gap:3px;font-size:17px}
+  #play header #time {grid-area:2/2;font-size:27px}
+  #play #hearts {grid-area:2/3;display:flex;justify-content:flex-end;min-width:0;font-size:20px}
+  #play #hearts:has(span:nth-child(6)) {font-size:clamp(14px,4vw,18px)}
+  #play #hearts span {min-width:0;text-align:center}
+  .scene {display:flex;flex-direction:column;flex:none;height:calc(var(--scene) + var(--row))}
+  #play .scene #battle,#play:has(#boss:not([hidden])) #battle {width:calc(var(--scene) * 3);height:var(--scene);margin:0 auto;flex:none}
+  #loadout {position:static;order:1;flex:0 0 var(--row);flex-direction:row;justify-content:center;align-items:center;gap:6px}
+  #gear:not(:has(canvas:not(.empty))) {display:none}
+  #play #gear:empty,#gear canvas.empty,#loadout:has(#gear:not(:has(canvas:not(.empty)))):has(#relics:empty):has(#boosts:empty) {display:none}
+  #gear canvas {width:26px}
+  #relics:not(:empty) {display:flex;gap:6px;margin:0;padding:0;border:none}
+  #relics:empty {display:none}
+  #relics button {font-size:0;padding:1px}
+  #relics svg {width:28px}
+  #boosts {white-space:normal;font-size:14px;line-height:15px;overflow-wrap:anywhere}
+  .shopNote {left:50%;top:0;translate:-50% 0;width:94%;padding:5px;font-size:16px;z-index:4}
+  .shopNote svg {display:inline-block;width:26px;margin:0;vertical-align:middle}
+  #play #board,#play:has(#boss:not([hidden])) #board {
+    flex:none;width:var(--board);margin:0 auto;touch-action:none
+  }
+  #keys,#slots,#aimBar:not([hidden]) {margin:0;gap:6px;flex:none}
+  #keys button,.cKeys button {min-width:0;height:48px;font-size:23px}
+  #slots button,#aimBar button {height:var(--slot);font-size:14px;line-height:15px;min-width:0}
+  #slots button span {max-width:100%;overflow-wrap:anywhere}
+  #slots svg {width:24px}
+  #slots button:has(span) {grid-template-rows:auto auto}
+  #slots #magic .rim {width:100%}
+  #slots kbd {display:none}
+  #aimBar button {font-size:16px}
+  #play #board.thorns {outline-width:2px;border-image-outset:5px}
+  /* 弹窗保留底部操作，长内容在内部滚动。 */
+  body dialog,body dialog.page,body dialog.fortune,body dialog#rest {
+    max-width:var(--w);max-height:calc(var(--h) - 22px);padding:12px;overflow:auto;
+    overscroll-behavior:contain;overflow-wrap:anywhere;font-size:16px
+  }
+  body dialog:not(.reward) {inset:var(--safe)}
+  dialog h2,dialog.reward h2 {font-size:23px;margin-bottom:8px;text-wrap:balance}
+  dialog.reward {top:calc(var(--t) + var(--h) / 2 - 30px);max-height:calc(var(--h) - 105px)}
+  .reward p {margin:5px 0;font-size:16px}
+  #choices:not(:empty) {display:grid;grid-template-columns:1fr;gap:9px;margin:10px 0}
+  #choices button,#choices button[data-id] {height:auto;min-height:68px;display:grid;grid-template-columns:52px 1fr;
+    gap:3px 8px;align-items:center;justify-items:start;text-align:left;padding:6px;font-size:17px}
+  #choices button>svg,#choices button>canvas {grid-area:1/1/3/2;width:46px}
+  #choices small {font-size:14px;line-height:1.35;grid-column:2}
+  .reward>button {font-size:16px;margin:4px}
+  .lesson p,.combatHelp {font-size:15px}
+  .lesson section {flex-direction:column}
+  .lesson section div {width:100%}
+  .lesson>button,.archive>button,#journal form,.fortune>div:last-child,.road>div:last-child {
+    position:sticky;bottom:0;z-index:2;background:#fff9e8
+  }
+  .fortune>div:last-child,.road>div:last-child {max-height:50dvh;overflow:auto;padding:5px}
+  .road button {margin:0;font-size:16px}
+  .road p,.fortune p {line-height:1.45;margin:6px auto}
+  .archive .medals {grid-template-columns:1fr}
+  .archive .album {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .album button {font-size:18px;min-height:150px}
+  .award {width:max-content;max-width:94vw;font-size:16px}
+  dialog.page {clip-path:none}
+  .page p {font-size:18px;margin:12px 0}
+  #journal ol {padding-left:24px}
+  .story-screen,#cinema,#settlement {padding:var(--safe);height:100dvh;overflow:auto;grid-template-columns:100%}
+  .story-screen {font-size:19px;line-height:1.6;align-content:safe center}
+  .story-screen h1 {font-size:30px}
+  #cinema {grid-template-rows:52% 1fr;align-items:start}
+  #cinema canvas {align-self:end;height:auto;max-height:calc(100% - 60px)}
+  #cinema p,#cinema p.meadow {position:static;font-size:20px;line-height:1.6;padding:12px;margin-top:12px}
+  #cinema button {opacity:1;top:calc(var(--t) + 8px);font-size:18px}
+  #settlement article {width:94%;max-height:90%;overflow:auto;padding:14px;font-size:18px}
+  #settlement h2 {font-size:28px}
+  #classic {--side:min(var(--w),calc(var(--h) - 190px))}
+  #classic .cGrid button {min-height:0;min-width:0}
+  #classic .cKeys button {min-height:48px;min-width:0}
+  .cKeys,.cTools {gap:6px}
+  .cKeys {height:48px}
+  /* 商店上方对话、下方背包，中间货架独立滚动。 */
+  #shop {height:100dvh;padding:calc(var(--t) + 6px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px);gap:7px;font-size:15px}
+  .stall {width:100%;height:auto;display:flex;flex:1;min-height:0;flex-direction:column;gap:6px}
+  .stall aside {display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:6px;max-height:18dvh}
+  .stall aside canvas {width:min(20vw,13dvh);margin:0}
+  .stall aside p {padding:7px 12px;line-height:1.35;transform:none;border-radius:12px}
+  .stall aside p:after {display:none}
+  .shelf {width:100%;height:auto;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;background:none;padding:4px 5px 10px}
+  .rack {flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:32px}
+  .rack strong {font-size:15px;line-height:21px;white-space:nowrap}
+  #shop .shelf button {padding:7px;gap:4px;rotate:none;font-size:16px}
+  .shelf small,#shop .shelf em,#shop .shelf button.poor b:before {font-size:14px}
+  .shelf button>svg,.shelf canvas {width:36px;height:36px}
+  .account {width:100%;padding:4px 0 0;font-size:14px}
+  #shop .bag {width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .bag div {display:contents}
+  .bag div:not(:has(button,i)) {display:none}
+  .bag strong,.bag button span {display:none}
+  #shop .bag button,.bag i {width:100%;height:44px;min-width:44px;padding:1px}
+  .bag canvas,.bag button>svg {width:30px}
+  #shop footer {gap:7px;margin:0;width:100%}
+  #shop footer button {flex:1;padding:4px 1px;font-size:16px;white-space:nowrap}
+  #shop footer .danger {flex:1.4}
+  #shop .deal {line-height:1.5}
+  #shop .dealBoard span {font-size:clamp(20px,6vw,30px)}
+  #shop .deal div {flex-wrap:wrap;gap:7px}
+  #shop .deal button {font-size:16px;padding:5px 10px}
+  #shop:has(.dealBoard) :is(.bag,footer,.account) {display:none}
+  .dealBoard {width:100%;margin:auto}
+  .dealBoard>div {width:min(var(--w),58dvh);height:min(var(--w),58dvh)}
+  .dealBoard nav {gap:6px}
+  #shop .dealBoard button {flex:1;min-width:0;height:48px;padding:0;font-size:22px}
+  .unveil {width:min(80vw,45dvh)}
+}

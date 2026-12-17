@@ -116,7 +116,7 @@ const WitchArt = {
       c.fill();c.lineWidth=2;c.strokeStyle='#efe8d9';c.stroke();
       const theta=angle+mid;
       at(Math.sin(theta)*93,-Math.cos(theta)*93,1,()=>{
-        c.fillStyle='#fff9e8';c.textAlign='center';c.font=i===7?'bold 31px KaiTi,serif':'bold 17px Microsoft YaHei';
+        c.fillStyle='#fff9e8';c.textAlign='center';c.font=i===7?'bold 31px ' + Config.handFont + ',serif':'bold 17px Microsoft YaHei';
         if(icons[i]) at(0,-12,1,()=>path(icons[i],2,null,'#fff9e8'));
         c.fillText(names[i],0,i===7?10:18);
       });
@@ -242,7 +242,7 @@ const WitchArt = {
     at(px,py,.77,()=>{
       path('M6 5L-16 13L-4 1L-26 -5L-6 -7L-18 -19L6 -9Z',3,'#fffdf5');
       for(const i of [-21,-12]) oval(i,6+(now/30-i)%23,2,5,'#89a945','#506721');
-      if(chew<.62){c.fillStyle='#c23235';c.font='bold 26px serif';c.fillText('♥',-12,7);}
+      if(chew<.62){c.fillStyle='#c23235';c.font=Config.phone.matches?'bold 26px "Warrior Heart",serif':'bold 26px serif';c.fillText('♥',-12,7);}
     });
   }
 };

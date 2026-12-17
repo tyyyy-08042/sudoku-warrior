@@ -142,7 +142,7 @@ const MagicArt = (() => {
     hero();
     ctx.restore();
     ctx.save();
-    ctx.font = 'bold 18px KaiTi';
+    ctx.font = 'bold 18px ' + Config.handFont;
     ctx.fillText('？！',417,14);
     ctx.restore();
   }

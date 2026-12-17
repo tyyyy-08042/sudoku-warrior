@@ -1,5 +1,5 @@
 const Save = {
-  debug: ['difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','gift'].some(key => new URLSearchParams(location.search).has(key)),
+  debug: Config.simulateTouch || ['difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','gift'].some(key => new URLSearchParams(location.search).has(key)),
   key:'sudoku-warrior-run', version:'0.9.4', last:0,
   stages:'battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic'.split(' '),
 
@@ -21,7 +21,7 @@ const Save = {
   read() {
     if (this.debug) return;
     try {
-      const {data,check}=JSON.parse(localStorage.getItem(this.key));
+      const {data,check}=JSON.parse(Config.storage.getItem(this.key));
       if (data.version!==this.version || this.checksum(JSON.stringify(data))!==check) return;
       const g=data.game;
       if (!this.stages.includes(data.stage) || !Object.hasOwn(Config.modes,data.mode) ||
@@ -40,14 +40,14 @@ const Save = {
     const data=this.data;
     data.elapsed=Math.max(0,(Magic.lesson?.wall??Date.now())-Game.startedAt);
     try {
-      localStorage.setItem(this.key,JSON.stringify({data,check:this.checksum(JSON.stringify(data))}));
+      Config.storage.setItem(this.key,JSON.stringify({data,check:this.checksum(JSON.stringify(data))}));
     } catch {}
   },
   remove() {
     this.data=null;
     document.getElementById('summary').hidden=document.getElementById('restart').hidden=true;
     document.getElementById('start').textContent='开始闯关';
-    if (!this.debug && !Game.debugRun) try {localStorage.removeItem(this.key);} catch {}
+    if (!this.debug && !Game.debugRun) try {Config.storage.removeItem(this.key);} catch {}
   },
 
   // 战斗时钟保留原坐标，刷新后用 offset 将所有技能对齐到同一时刻。
@@ -92,7 +92,7 @@ const Save = {
     if (status==='won') return this.step('won');
     if (Game.debugRun || this.debug) return;
     const {events,early}=Game.route;
-    try {localStorage.setItem('warrior-previous',JSON.stringify({events,early}));} catch {}
+    try {Config.storage.setItem('warrior-previous',JSON.stringify({events,early}));} catch {}
     this.remove();
   },
 

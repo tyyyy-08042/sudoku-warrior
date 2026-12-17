@@ -12,7 +12,7 @@ const Diary = (() => {
   // 存储不可用时仍可在同一窗口接续阅读。
   function begin(reset = false) {
     try {
-      const value = Number(localStorage.getItem(key));
+      const value = Number(Config.storage.getItem(key));
       if (Number.isInteger(value) && value <= pages.length) saved = Math.max(saved, value);
     } catch {}
     current = reset ? 0 : saved;
@@ -43,7 +43,7 @@ const Diary = (() => {
     if (!Game.debugRun) {
       saved = current;
       if (saved === pages.length) Achievements.unlock('读完日记');
-      try { localStorage.setItem(key, String(saved)); } catch {}
+      try { Config.storage.setItem(key, String(saved)); } catch {}
     }
     const dialog = canvas.closest('dialog');
     dialog.classList.add('page');

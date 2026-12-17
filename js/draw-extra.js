@@ -127,7 +127,7 @@ const SkillArt = (() => {
     }
     origin = hand;
     if (s.cast?.id !== 'steal') return carry(hand, size * .68);
-    const t = s.phase, edge = board.getBoundingClientRect().right + c.armClearance;
+    const t = s.phase, edge = board.getBoundingClientRect().right + (Config.phone.matches ? -6 : c.armClearance);
     const grab = Math.max(0, Math.min(1, (t - c.hoverAt) / (c.grabAt - c.hoverAt)));
     const reach = Math.min(1, t / c.hoverAt, (1 - t) / (1 - c.grabAt));
     const extension = reach * reach * (3 - 2 * reach);

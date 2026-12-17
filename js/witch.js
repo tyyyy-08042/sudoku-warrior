@@ -32,14 +32,14 @@ const Witch = {
   // 片头只读，真正开局时才消费。调试礼物与正式存档隔离。
   hasGift() {
     if(new URLSearchParams(location.search).get('gift')==='1' && !this.used) return true;
-    try { return localStorage.getItem(this.key)==='1'; } catch { return false; }
+    try { return Config.storage.getItem(this.key)==='1'; } catch { return false; }
   },
   reset(params) {
     Slot.forced=params?.get('slot');
     this.forced=params?.get('witch');
     this.done=null;
     if(params ? params.get('gift')==='1' : this.hasGift()) {
-      if(!params) try { localStorage.removeItem(this.key); } catch {}
+      if(!params) try { Config.storage.removeItem(this.key); } catch {}
       this.used=true;
       Game.gold+=this.c.gift;
       Game.slots[Math.max(0,Game.slots.indexOf(null))]=Slot.weapon();
@@ -162,7 +162,7 @@ const Witch = {
           d.clear();
           state.zoom=0;
           d.say("'乖孩子。'她往你的口袋里塞了点东西。'下一个你，会用得上的。'");
-          if(!Game.debugRun) try {localStorage.setItem(this.key,'1');} catch {}
+          if(!Game.debugRun) try {Config.storage.setItem(this.key,'1');} catch {}
           Game.spec.voluntary=true;
           Game.hp=0;
           Game.finish('lost');

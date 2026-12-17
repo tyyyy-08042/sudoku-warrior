@@ -2,7 +2,7 @@
 #modes button { padding:5px 1px; flex:1; font-size:17px; border-color:#807768; box-shadow:none; }
 #modes button[aria-pressed=true] { background:#ffebae; border-color:inherit; box-shadow:2px 3px; transform:rotate(-2deg); }
 #intro #modes small { margin:3px 0; font:normal min(13px,2.8vw) sans-serif; }
-#help { padding:0; margin-left:5px; width:1.4em; height:1.4em; border-radius:48% 55% 43% 60%; transform:rotate(8deg); font:bold 16px KaiTi; box-shadow:1px 1px; }
+#help { padding:0; margin-left:5px; width:1.4em; height:1.4em; border-radius:48% 55% 43% 60%; transform:rotate(8deg); font:bold 16px var(--hand); box-shadow:1px 1px; }
 .lesson { width:min(830px,96vw); max-height:98vh; padding:1.6vh 3%; border-radius:9px 4px 12px 5px; }
 html:has(.lesson[open]) { overflow:hidden; }
 .lesson:not(:has(section:nth-of-type(2))) section { flex-direction:column; gap:1vh; }

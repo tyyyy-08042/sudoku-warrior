@@ -59,7 +59,7 @@ const Endings = {
   // 只读已知分支，重看时还原装备等级。
   init() {
     try {
-      const saved = JSON.parse(localStorage.getItem(this.key));
+      const saved = JSON.parse(Config.storage.getItem(this.key));
       for (const id of this.ids) if (saved?.[id]?.story && saved[id].gear) this.saved[id]=saved[id];
     } catch {}
     document.getElementById('collection').onclick = ()=>this.collection();
@@ -85,7 +85,7 @@ const Endings = {
     if (Game.debugRun || forced) return;
     this.saved[id] = this.current;
     Classic.unlock();
-    try { localStorage.setItem(this.key,JSON.stringify(this.saved)); } catch {}
+    try { Config.storage.setItem(this.key,JSON.stringify(this.saved)); } catch {}
   },
 
   // 直达预览不生成战斗，不计纪录。默认带上分镜要求的角色。

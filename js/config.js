@@ -1,6 +1,15 @@
 const Config = {
+  handFont:getComputedStyle(document.documentElement).getPropertyValue('--hand').trim(),
+  touch:{hold:350, linger:1500, drift:10},
+  simulateTouch:new URLSearchParams(location.search).get('touch')==='1',
+  phone:matchMedia('(max-width:600px) and (orientation:portrait)'),
+  // 模拟触摸时连封面、经典模式和声音偏好也与真实记录隔离。
+  get storage() {
+    return this.simulateTouch ? {getItem:()=>null,setItem(){},removeItem(){}} : localStorage;
+  },
   classic: { holes: {easy:36, normal:44, hard:50}, delay:1000, speed:.72, gain:.22 },
   sound: {
+    score:{gain:.94,fade:.48,blend:.32},
     music:.5, effects:.7, voices:112, musicVoices:400, moon:348, storm:154, finalSpeed:1.08, ahead:.33, poll:40, fade:.3, repeat:.085,
     tempo:{封面:120,商店:78,回家:88,照片:88,八音盒:96,拆掉它:96,引路人:96,守门人:96,头奖:212},
     waltz:172, rush:1.28, lowTime:.25, jackpot:4, heartbeat:10

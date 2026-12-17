@@ -145,7 +145,8 @@ const ShopArt = {
 
   // 全屏纸面下方按背包、魔法、装备和遗物顺序排列。
   render(line=Shop.line) {
-    document.querySelectorAll('.learnTip').forEach(note=>note.remove());
+    const scroll=Config.phone.matches ? this.panel?.querySelector('.shelf')?.scrollTop : 0;
+    document.querySelectorAll('.learnTip:not(.touchGuide)').forEach(note=>note.remove());
     Save.step('shop');
     this.hide();
     this.wallet();
@@ -170,6 +171,7 @@ const ShopArt = {
       shelf.append(group);
       for (const g of Shop.stock.filter(g=>g.kind===kind)) this.card(group,g);
     }
+    if(scroll) shelf.scrollTop=scroll;
     const bag=el.querySelector('.bag'), goods=Shop.inventory();
     for (const [title,count] of [['道具',Game.slots.length],['魔法',1],['装备',Gear.slots.length],['遗物',Game.relics.size]]) {
       const group=document.createElement('div');

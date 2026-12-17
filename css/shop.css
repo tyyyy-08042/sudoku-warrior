@@ -1,6 +1,6 @@
 #gold { position:absolute; right:105%; display:flex; align-items:center; gap:5px; color:#885410; }
 svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width:2.5; vertical-align:middle; }
-.coinFlight,.rub,.rolling { position:fixed; pointer-events:none; z-index:120; color:#a96a0d; font:bold 24px KaiTi,sans-serif; }
+.coinFlight,.rub,.rolling { position:fixed; pointer-events:none; z-index:120; color:#a96a0d; font:bold 24px var(--hand),sans-serif; }
 .rub { color:#bc3030; }
 .rub svg { position:absolute; width:64%; left:25%; top:10%; stroke:#28231c; fill:#ffe8d5; stroke-width:3; }
 #loadout { right:112%; flex-direction:column; align-items:flex-end; }
@@ -9,7 +9,7 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
 #relics svg,.shelf svg,.bag svg { width:3.5vh; stroke:currentColor; stroke-width:3; stroke-linejoin:round; stroke-linecap:round; fill:none; display:block; margin:auto; }
 #relics button:disabled,#shop button:disabled,#shop .poor { color:#77736c; background:#e6e4dd; box-shadow:none; }
 #play.stopped #time.masked { color:#85837b; animation:none; }
-.shopNote { position:absolute; top:24%; left:115%; width:23vh; padding:1.3vh; font:bold 2.3vh KaiTi,sans-serif;
+.shopNote { position:absolute; top:24%; left:115%; width:23vh; padding:1.3vh; font:bold 2.3vh var(--hand),sans-serif;
   background:#fff9ec; border:2px solid; border-radius:7% 4% 8% 5%; pointer-events:none; }
 .shopNote svg { display:block; margin:0 auto .7vh; width:5vh; fill:none; stroke:currentColor; stroke-width:3; }
 .rolling { left:50%; top:50%; translate:-50% -50%; width:17vh; height:17vh; padding:2vh; border:5px solid #27231e;
@@ -17,14 +17,14 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
 .rolling b { background:#27231e; border-radius:50%; margin:12%; }
 #shop { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; justify-content:center; align-items:center;
   gap:1.9vh; background:radial-gradient(ellipse,#fffdf6cc,#eee3c9cc),repeating-linear-gradient(0deg,#fff9ec 0 25px,#958866 26px);
-  font:bold min(2.4vh,20px) KaiTi,sans-serif; color:#30281e; }
+  font:bold min(2.4vh,20px) var(--hand),sans-serif; color:#30281e; }
 .stall { display:grid; grid-template-columns:26% 71%; gap:3%; align-items:center; width:min(93vw,147vh); height:55vh; }
 .stall aside p { background:#fffef8; line-height:1.5; padding:2vh; border:2px solid; border-radius:42% 33% 36% 23% / 24% 45% 30% 42%; transform:rotate(-3deg); margin:0; position:relative; }
 .stall aside p::after { content:''; position:absolute; bottom:-1.8vh; left:44%; width:2vh; height:2vh; border-right:2px solid; background:#fffef8; transform:skew(-32deg) rotate(20deg); }
 .stall aside canvas { max-width:36vh; margin:1vh auto 0; }
 .shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.6vh 1.4vh; height:54vh; grid-template-rows:repeat(2,1fr);
   background:linear-gradient(transparent 94%,#332519 94% 95%,#b8956b 95% 99%,#332519 99%) 0 0/100% 50%; padding:0 1vh 1.5vh; }
-#shop button { font-size:2.3vh; font-family:KaiTi,sans-serif; padding:1vh 2vh; }
+#shop button { font-size:2.3vh; font-family:var(--hand),sans-serif; padding:1vh 2vh; }
 #shop .shelf button { display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:.55vh; min-width:0; flex:1; border-radius:6% 3% 5% 4%; }
 .shelf button:nth-child(odd) { rotate:-1deg; }
 .shelf button:nth-child(even) { rotate:.8deg; }

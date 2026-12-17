@@ -48,7 +48,7 @@ const StoryArt = (() => {
   function hero(ctx,s) {
     ctx.save();
     if (s.story.photo !== '看了') {
-      ctx.font = 'bold 22px KaiTi, cursive';
+      ctx.font = 'bold 22px ' + Config.handFont + ', cursive';
       ctx.fillText('?',101,17);
     }
     if (s.story.compass === '带走') {
@@ -116,11 +116,15 @@ const StoryArt = (() => {
     if (age < 0 || age > c.speechMs || s.defeat || s.eat !== undefined || s.enemyX < -24) return;
     const dark = s.story.sanity <= c.dark;
     const words = s.challenge ? '赌命吗？' : lines[Game.level / Config.boss.interval - 1];
-    const rows = words.length > 15 ? [words.slice(0,14),words.slice(14)] : [words];
-    if (dark) rows[1] = (rows[1] || '')+'嘻嘻嘻……';
+    const rows = Config.phone.matches ? (words+(dark?'嘻嘻嘻……':'')).match(/.{1,10}/g) : words.length > 15 ? [words.slice(0,14),words.slice(14)] : [words];
+    if (dark && !Config.phone.matches) rows[1] = (rows[1] || '')+'嘻嘻嘻……';
     ctx.save();
     ctx.setTransform(2,0,0,2,0,0);
     ctx.translate(s.challenge ? 263 : 239,4);
+    if(Config.phone.matches){
+      const scale=Math.min(1.55,226/(Math.max(...rows.map(r=>r.length))*13+16));
+      ctx.scale(scale,scale);
+    }
     const w = Math.max(...rows.map(r=>r.length))*13+16;
     const h = rows.length*15+8;
     const path = sketch(`M0 5 Q-1 0 -6 0 L-${w-6} 1 Q-${w} 1 -${w} 7 L-${w} ${h-5} Q-${w} ${h} -${w-5} ${h} L-15 ${h} L9 ${h+8} L-3 ${h-3} Q1 ${h-4} 0 5 Z`,s.now);
@@ -130,7 +134,7 @@ const StoryArt = (() => {
     ctx.stroke(path);
     ctx.fillStyle = dark ? '#b51e29' : '#221d18';
     ctx.textAlign = 'center';
-    ctx.font = 'bold 13px KaiTi, STKaiti, sans-serif';
+    ctx.font = 'bold 13px ' + Config.handFont + ', sans-serif';
     rows.forEach((row,i)=>ctx.fillText(row,-w/2+(dark ? Math.sin(s.now/19) : 0),15+i*15+(dark ? Math.cos(s.now/16) : 0)));
     ctx.restore();
   }

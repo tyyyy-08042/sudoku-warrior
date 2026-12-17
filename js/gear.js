@@ -9,7 +9,7 @@ const Gear = {
     for (const [id,pool] of Object.entries(Config.randomEvents.storyPools)) levels[Skills.sample([...pool],1)[0]]=id;
     Game.route = {levels, events:[], early:[], last:null, previous:{}};
     if (!Game.debugRun) try {
-      const prev=JSON.parse(localStorage.getItem('warrior-previous'));
+      const prev=JSON.parse(Config.storage.getItem('warrior-previous'));
       if (Array.isArray(prev?.events) && Array.isArray(prev.early)) Game.route.previous=prev;
     } catch {}
     Game.baseCrit = Config.crit.rate;

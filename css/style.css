@@ -1,3 +1,8 @@
+/* 手写字体：电脑用自带楷体，没有楷体的手机才下载 Warrior Hand（改自霞鹜文楷，授权见 fonts/OFL.txt）。 */
+@font-face { font-family:"Warrior Hand"; src:url("../fonts/warrior-hand.woff") format("woff"); font-display:swap; }
+/* 只取爱心，避免 iPhone 把 ♥ 显示成彩色表情。 */
+@font-face { font-family:"Warrior Heart"; src:url("../fonts/warrior-hand.woff") format("woff"); unicode-range:U+2661,U+2665; }
+:root { --hand: KaiTi, STKaiti, "Warrior Hand"; }
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -25,7 +30,7 @@ button {
 }
 button:hover { background: #eeeade; }
 button:active { transform: translate(2px, 3px); box-shadow: none; }
-h1, h2 { font-family: KaiTi, STKaiti, "Microsoft YaHei", sans-serif; }
+h1, h2 { font-family: var(--hand), "Microsoft YaHei", sans-serif; }
 h1 {
   font-size: min(10vh, 15vw);
   letter-spacing: .08em;
@@ -82,7 +87,7 @@ dialog.fortune { width:min(96vw,690px); padding:2vh 2vw; max-height:94vh; overfl
 .fortune button:disabled { background:#ccc; color:#777; cursor:default; }
 .fortune.blackWheel { background:#222; color:#fff; filter:grayscale(1); }
 .fortune.blackWheel button { color:#222; }
-.blackWheel::backdrop { backdrop-filter:grayscale(1); background:#000d; }
+.blackWheel::backdrop { -webkit-backdrop-filter:grayscale(1); backdrop-filter:grayscale(1); background:#000d; }
 .fortune:has(.rainCoins) { overflow:visible; }
 canvas.rainCoins,canvas.witchReach { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:30; }
 .shivering { display:inline-block; animation:heartTremor .1s infinite alternate; }

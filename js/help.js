@@ -4,7 +4,7 @@ const Help = {
   init() {
     const key = 'sudoku-warrior-mode';
     let mode = new URLSearchParams(location.search).get('difficulty');
-    try { mode ??= localStorage.getItem(key); } catch {}
+    try { mode ??= Config.storage.getItem(key); } catch {}
     if (Object.hasOwn(Config.modes,mode)) Config.mode = mode;
     const row = document.getElementById('modes');
     const subtitle = {easy:'时间宽裕，慢慢想',normal:'刚刚好',hard:'越快催得越紧，填对也不加时'};
@@ -15,7 +15,7 @@ const Help = {
       b.onclick = () => {
         if (Game.status !== 'start') return;
         Config.mode = id;
-        try { localStorage.setItem(key,id); } catch {}
+        try { Config.storage.setItem(key,id); } catch {}
         for (const other of row.children) other.setAttribute('aria-pressed',other===b);
       };
       row.append(b);
@@ -85,7 +85,7 @@ const Help = {
       page.remove();
       ids.forEach(id=>Mobs.seen.add(id));
       if (!Game.debugRun) {
-        try { localStorage.setItem(Mobs.key,JSON.stringify([...Mobs.seen])); } catch {}
+        try { Config.storage.setItem(Mobs.key,JSON.stringify([...Mobs.seen])); } catch {}
       }
       this.unfreeze(clock);
       Game.status = 'playing';

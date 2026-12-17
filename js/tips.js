@@ -3,6 +3,15 @@ const Tips = (() => {
   const paper = document.createElement('aside');
   paper.id = 'paperTip';
   paper.popover = 'manual';
+  // iOS 16 没有 popover，用 hidden 控制显示。
+  const native = !!paper.showPopover;
+  paper.hidden = !native;
+  let opened = false;
+  function open() {
+    if (native && !opened) paper.showPopover();
+    paper.hidden = false;
+    opened = true;
+  }
   document.body.append(paper);
   let target, timer, x, y;
 
@@ -10,7 +19,10 @@ const Tips = (() => {
   function hide() {
     clearTimeout(timer);
     target = null;
-    if (paper.matches(':popover-open')) paper.hidePopover();
+    if (!opened) return;
+    opened = false;
+    if (native) paper.hidePopover();
+    else paper.hidden = true;
   }
 
   // 空槽清掉上一个物品的说明，保留数字本身的可访问名称。
@@ -50,6 +62,7 @@ const Tips = (() => {
   }
 
   document.addEventListener('pointermove',e=>{
+    if (Config.simulateTouch || e.pointerType==='touch') return;
     x=e.clientX;
     y=e.clientY;
     const el = document.elementFromPoint(x,y)?.closest('[data-tip]');
@@ -59,7 +72,7 @@ const Tips = (() => {
     target=el;
     timer=setTimeout(()=>{
       paper.textContent=el.dataset.tip;
-      paper.showPopover();
+      open();
       check();
     },Config.tipDelay);
   },true);
@@ -67,7 +80,7 @@ const Tips = (() => {
     if (target && !target.contains(e.relatedTarget)) hide();
   },true);
   document.addEventListener('pointerdown',hide,true);
-  document.documentElement.addEventListener('pointerleave',hide);
+  document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch') hide();});
   window.addEventListener('blur',hide);
 
   // Canvas 的护盾随勇士移动，按实际变换矩阵定位透明命中区。
@@ -78,24 +91,25 @@ const Tips = (() => {
     rim.hidden=!visible;
     if(!visible) return;
     const canvas=ctx.canvas, m=ctx.getTransform(), k=canvas.clientWidth/canvas.width;
-    const size=44*m.a*k;
-    Object.assign(rim.style,{left:canvas.offsetLeft+m.e*k-size/2+'px',top:canvas.offsetTop+m.f*k-size/2+'px',
+    const size=44*m.a*k, ky=canvas.clientHeight/canvas.height;
+    Object.assign(rim.style,{left:canvas.offsetLeft+m.e*k-size/2+'px',top:canvas.offsetTop+m.f*ky-size/2+'px',
       width:size+'px',height:size+'px'});
     set(rim,'护盾','抵挡填错伤害','剩余 '+Game.shielded+' 层');
   }
   // 自动说明独立于鼠标提示，继续使用纸片的样式和摆放算法。
-  function learn(button,item,key) {
+  function learn(button,item,key,guide=false) {
     const note=paper.cloneNode(false);
     note.removeAttribute('id');
-    note.className='learnTip';
-    note.textContent=typeof item==='string' ? item : [item.name,item.description,'按 '+key+' 使用'].join('\n');
+    note.className=guide?'learnTip touchGuide':'learnTip';
+    note.textContent=typeof item==='string' ? item : [item.name,item.description,document.body.classList.contains('touch') ? '点一下使用' : '按 '+key+' 使用'].join('\n');
     document.body.append(note);
     requestAnimationFrame(()=>{
       if (!note.isConnected) return;
-      note.showPopover();
+      note.hidden = false;
+      note.showPopover?.();
       place(button,note);
       setTimeout(()=>note.remove(),Config.weapons.noticeMs);
     });
   }
-  return {set,shield,learn};
+  return {set,shield,learn,paper,open,hide};
 })();

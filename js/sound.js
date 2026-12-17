@@ -138,7 +138,7 @@ const Sound = (() => {
   }
   const prefs={music:c.music,effects:c.effects,mute:false};
   try {
-    const saved=JSON.parse(localStorage.getItem(key));
+    const saved=JSON.parse(Config.storage.getItem(key));
     for(const k of ['music','effects']) if(saved?.[k]>=0 && saved[k]<=1) prefs[k]=Number(saved[k]);
     prefs.mute=!!saved?.mute;
   } catch {}
@@ -155,7 +155,7 @@ const Sound = (() => {
     master.connect(limit).connect(context.destination);
     filter.frequency.value=19000;
     music.gain.value=.52; effects.gain.value=.88;
-    return {master,filter,level,music,effects,band:new Orchestra(context,music,live && new Set()),fx:new Band(context,effects,live)};
+    return {master,filter,level,music,effects,score:ChapterAudio.player(context,music),band:new Orchestra(context,music,live && new Set()),fx:new Band(context,effects,live)};
   }
   function volume(){
     if(!mix) return;
@@ -208,6 +208,7 @@ const Sound = (() => {
   const positions=new Map();
   let scheduled=[];
   function resetMusic(){
+    mix?.score.reset();
     positions.clear();
     scheduled=[];
     resume=null;
@@ -222,7 +223,7 @@ const Sound = (() => {
     }
     scheduled=[];
     const id=Music.songId(name);
-    if(id) Songs.prepare(mix.band,id);
+    if(id && !ChapterAudio.chapter(name)) Songs.prepare(mix.band,id);
     t=ctx.currentTime;
     const slow=name==='时停'||name==='阵亡';
     if(name==='时停' || name==='头奖') resume={track,index};
@@ -260,10 +261,11 @@ const Sound = (() => {
       ramp(mix.filter.frequency,dim?680:19000,t);
       ramp(mix.level.gain,gain,t);
     }
-    if(!name || name==='静默') return;
+    if(!name || name==='静默'){mix.score.play(name,{},t);return;}
     const ratio=battle && Game.spec?Game.seconds/Game.spec.seconds:1;
     const speed=1+(c.rush-1)*Math.max(0,1-ratio/c.lowTime);
     const state=classic?{speed:Config.classic.speed}:list?options:battle?{speed,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
+    if(mix.score.play(name,state,t,list)) return;
     if(next<t) next=t+.01;
     while(next<t+c.ahead && index<(Music.limits[name]??Infinity)){
       scheduled.push({t:next,i:index});
@@ -298,7 +300,10 @@ const Sound = (() => {
     const m=mixer(offline);
     for(const key of [name].flat()){
       const [id,options]=variations[key]||[key,{}];
-      if(Music.names.includes(id)){
+      if(ChapterAudio.chapter(id)){
+        const pack=await ChapterAudio.prepare(offline,ChapterAudio.chapter(id));
+        m.score.play(id,options,0,true,pack);
+      } else if(Music.names.includes(id)){
         let t=0,i=Music.first(id);
         while(t<seconds && i<(Music.limits[id]??Infinity)) t+=Music.bar(m.band,id,i++,t,options);
       } else { await Foley.prepare(offline); Sfx.play(m.fx,id,0); }
@@ -310,7 +315,8 @@ const Sound = (() => {
     return {peak,rms,loudness:rms,db:20*Math.log10(rms||1e-9)};
   }
   // 近雷是 CC BY 授权，必须让玩家看得到作者，不能删。
-  const thanks='音效素材：Kenney、OpenGameArt。雷声：<a target="_blank" rel="noopener" href="https://opengameart.org/content/thunder-very-close-rain-01">Thunder, Very Close, Rain, 01</a> — InspectorJ (www.jshaw.co.uk)，<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>，有剪辑和音量调整';
+  const thanks='音效素材：Kenney、OpenGameArt。雷声：<a target="_blank" rel="noopener" href="https://opengameart.org/content/thunder-very-close-rain-01">Thunder, Very Close, Rain, 01</a> — InspectorJ (www.jshaw.co.uk)，<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>，有剪辑和音量调整。手写字体：改自霞鹜文楷，SIL OFL 1.1'+
+    (/iPhone|iPad/.test(navigator.userAgent)?'<br><b>没有声音？看看手机是不是开了静音。</b>':'');
   function controls(){
     const panel=document.createElement('div');
     panel.id='soundPanel'; panel.hidden=true;
@@ -321,7 +327,7 @@ const Sound = (() => {
       volume();
       panel.lastChild.textContent=prefs.mute?'恢复声音':'静音';
       for(const b of buttons) b.classList.toggle('muted',prefs.mute);
-      if(persist && !Object.hasOwn(Config.classic.holes,new URLSearchParams(location.search).get("classic"))) try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}
+      if(persist && !Object.hasOwn(Config.classic.holes,new URLSearchParams(location.search).get("classic"))) try{Config.storage.setItem(key,JSON.stringify(prefs));}catch{}
     }
     panel.querySelectorAll('input').forEach((slider,i)=>{
       const k=i?'effects':'music';
@@ -394,5 +400,5 @@ const Sound = (() => {
       if(records.some(r=>r.target.matches('dialog[open]'))) fx('弹窗');
     }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
   })();
-  return {fx,cue,render,resetMusic,get track(){return track;},get active(){return active.size+(mix?.band.sources.size||0);}};
+  return {fx,cue,render,resetMusic,get track(){return track;},get active(){return active.size+(mix?.band.sources.size||0)+(mix?.score.count||0);}};
 })();
