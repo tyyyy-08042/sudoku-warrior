@@ -2,7 +2,7 @@ const Skills = {
   burns: new Map(),
   locks: new Map(),
 
-  // 只从可操作的空格中挑选，卷轴和键盘共用。
+  // 只从可操作的空格中挑选，武器和键盘共用。
   open(i) {
     return Game.board[i] === 0 && !this.burns.has(i);
   },
@@ -79,6 +79,7 @@ const Skills = {
         const index = targets[0];
         this.stolen = { index, item: Game.slots[index] };
         Game.slots[index] = null;
+        if (Weapons.aim?.slot === index) Weapons.cancel();
       }
     }
     if (targets.length) {
@@ -123,7 +124,7 @@ const Skills = {
     if (changed) UI.syncSkills();
     if (!this.names.length || now < this.intro) return;
     s.titleAge = now - this.intro;
-    if (Magic.wall() >= Game.deadline) return;
+    if (Weapons.stunned || Magic.wall() >= Game.deadline) return;
     if (!Magic.watch && !this.charge && this.queue.length && now >= this.ready) {
       const id = this.queue.shift();
       if (id !== 'steal' || Game.slots.some(Boolean)) this.charge = { id, start: now };

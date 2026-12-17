@@ -36,7 +36,7 @@ const Gear = {
     if (slot === 'head') this.updateHealth();
   },
 
-  // 每次命中都重新抽取，包含高级卷轴的第二格。
+  // 每次命中都重新抽取，包含武器连续填入的每一格。
   strike(factor) {
     const sword = Game.gear.weapon;
     Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < Game.baseCrit + (sword?.rate || 0));

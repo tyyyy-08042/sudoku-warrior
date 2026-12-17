@@ -94,14 +94,14 @@ const Magic = {
   },
   // 结束时立即恢复正常倒计时样式。
   tick() {
-    if (this.watch && (Date.now() >= this.watch || document.querySelector('dialog[open]'))) {
+    if (!Weapons.volley && this.watch && (Date.now() >= this.watch || document.querySelector('dialog[open]'))) {
       this.resume(Relics.mask ? Config.relics.maskMs : this.cfg.watchMs);
     }
   },
   // 在原计时器下标注剩余时停秒数，不改变布局高度。
   clock() {
     const time = document.getElementById('time');
-    const left = this.watch - (this.lesson?.wall ?? Date.now());
+    const left = this.watch - (this.lesson?.wall ?? Weapons.volley?.wall ?? Date.now());
     document.getElementById('play').classList.toggle('stopped', !!this.watch);
     time.classList.toggle('masked',!!Relics.mask);
     const sec = Math.ceil(Math.max(0,left)/1000);
@@ -119,6 +119,7 @@ const Magic = {
     const reason = this.reason();
     if (reason) return MagicArt.notice(reason);
     Relics.wake();
+    Weapons.cancel();
     this.begin(this.item);
   },
 

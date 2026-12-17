@@ -28,17 +28,17 @@ const Tips = (() => {
   }
 
   // 在四个方向中优先选不挡棋盘的位置。
-  function place() {
-    const r = target.getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect();
-    const w = paper.offsetWidth, h = paper.offsetHeight;
+  function place(anchor=target,box=paper) {
+    const r = anchor.getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect();
+    const w = box.offsetWidth, h = box.offsetHeight;
     const cx = Math.max(4,Math.min(innerWidth-w-4,r.left+(r.width-w)/2));
     const cy = Math.max(4,Math.min(innerHeight-h-4,r.top+(r.height-h)/2));
     const fits = [[cx,r.top-h-9],[cx,r.bottom+9],[r.left-w-9,cy],[r.right+9,cy]]
       .filter(([u,v])=>u>=0 && v>=0 && u+w<=innerWidth && v+h<=innerHeight);
     const [left,top] = fits.find(([u,v])=>u+w<=b.left||u>=b.right||v+h<=b.top||v>=b.bottom)
       || fits[0] || [cx,cy];
-    paper.style.left = left+'px';
-    paper.style.top = top+'px';
+    box.style.left = left+'px';
+    box.style.top = top+'px';
   }
 
   // 用同一个循环检测静止鼠标下方的售卖、替换和移动。
@@ -83,5 +83,18 @@ const Tips = (() => {
       width:size+'px',height:size+'px'});
     set(rim,'护盾','抵挡填错伤害','剩余 '+Game.shielded+' 层');
   }
-  return {set,shield};
+  // 自动说明独立于鼠标提示，继续使用纸片的样式和摆放算法。
+  function learn(button,item,key) {
+    const note=paper.cloneNode(false);
+    note.removeAttribute('id');
+    note.className='learnTip';
+    note.textContent=[item.name,item.description,'按 '+key+' 使用'].join('\n');
+    document.body.append(note);
+    requestAnimationFrame(()=>{
+      note.showPopover();
+      place(button,note);
+      setTimeout(()=>note.remove(),Config.weapons.noticeMs);
+    });
+  }
+  return {set,shield,learn};
 })();

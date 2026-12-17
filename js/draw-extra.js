@@ -193,7 +193,7 @@ const SkillArt = (() => {
     if (s.titleAge === undefined && !Skills.stolen && !s.mobOverlay) return clear();
     const age = s.cast?.id === 'fire' ? s.now - s.cast.start - c.launchMs : -1;
     const shake = s.now / c.shakeMs;
-    board.style.translate = age >= 0 && age <= c.sweepMs ?
+    board.style.translate = !Weapons.aim && age >= 0 && age <= c.sweepMs ?
       Math.sin(shake) * c.shakePx + 'px ' + Math.cos(shake) * c.shakePx + 'px' : '';
     const r = battle.getBoundingClientRect();
     const height = slots[0].getBoundingClientRect().bottom - r.top;
@@ -219,12 +219,13 @@ const SkillArt = (() => {
     ctx.lineCap = 'round';
     if (s.mobOverlay) {
       if (Skills.burns.size) drawFire(ctx, s, cells, center);
-      return MobArt.overlay(ctx, s, cells, center, r);
+      if (Game.status==='playing' && !Weapons.stunned) MobArt.overlay(ctx, s, cells, center, r);
+      return;
     }
     if (s.titleAge === undefined) return steal(s);
     warning(s, r);
     if (s.chest) drawChains(ctx, s, keys, center, hand, screen(s.chest));
-    if (Skills.trails.length || s.kindling) drawFire(ctx, s, cells, center, s.mouthPoint && screen(s.mouthPoint));
+    if (Skills.burns.size || Skills.trails.length || s.kindling) drawFire(ctx, s, cells, center, s.mouthPoint && screen(s.mouthPoint));
     if (Skills.stolen) steal(s);
   }
 

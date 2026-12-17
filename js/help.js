@@ -47,6 +47,7 @@ const Help = {
   // 嵌套时停时同时平移起点和终点，避免重复补偿。
   open(auto=false) {
     if (Game.status!=='playing' || Game.spec.robbery || document.querySelector('dialog[open]')) return;
+    Weapons.cancel();
     const all = Game.spec.rule ? ['challenge'] : Game.spec.boss ? Skills.names : [Mobs.id || 'basics'];
     const ids = all.filter(id => !auto || id!=='challenge' && !Mobs.seen.has(id));
     if (!ids.length) return;
@@ -63,7 +64,7 @@ const Help = {
       const block = document.createElement('section');
       block.innerHTML = '<div><b>'+(Config.skills.names[id] || '')+'</b><canvas width="380" height="176"></canvas></div><article>'+
         this.lines(id).map((line,i)=>'<p><svg viewBox="0 0 24 24"><path d="'+marks[i]+'"/></svg><b>'+
-          ['它会','你要','否则'][i]+'</b>'+line+'</p>').join('')+'</article>';
+          (id==='basics'?['规则','操作','小心']:['它会','你要','否则'])[i]+'</b>'+line+'</p>').join('')+'</article>';
       page.append(block);
     }
     const ready = document.createElement('button');

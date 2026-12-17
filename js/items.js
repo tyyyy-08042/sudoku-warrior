@@ -6,15 +6,14 @@ const Items = (() => {
   const cancel = document.getElementById('cancel');
   const next = document.getElementById('continue');
   const prompt = document.querySelector('dialog p');
-  let update, fillHint, pending, busy = false;
+  let update, pending, busy = false;
   const paths = {
     sword: 'M12 31 L33 6 L43 4 L41 15 L18 36 Z M7 26 L23 41 M14 34 L5 43 M20 28 L36 11',
     heart: 'M24 42 C-16 15 14 -5 24 13 C36 -5 62 16 24 42 Z M17 23 L31 23 M24 16 L24 30',
     clock: 'M20 4 L29 4 M24 4 L24 10 M37 13 L41 9 M24 16 L24 27 L33 30 M24 10 C48 10 47 44 24 44 C1 44 1 10 24 10 Z',
     time: 'M10 6 Q25 5 38 6 L38 10 L10 10 Z M10 38 L38 38 L38 42 Q24 43 10 42 Z M14 10 C13 21 22 20 22 24 C22 28 13 28 14 38 M34 10 C35 20 26 21 26 24 C26 28 35 29 34 38 M18 16 Q24 18 30 16 L24 21 Z M18 36 L24 32 L30 36 M24 26 L24 28',
     heal: 'M18 11 L17 5 L31 5 L30 11 M16 11 L32 11 L32 15 L16 15 Z M19 15 L19 19 C0 29 10 43 24 43 C40 43 46 28 29 19 L29 15 M11 28 Q17 25 24 28 T37 28 M24 30 L24 38 M20 34 L28 34 M15 32 L16 35',
-    hint: 'M14 6 Q25 7 38 6 Q44 6 42 14 L35 14 M38 6 Q33 6 35 17 L36 37 Q36 42 31 42 L10 42 Q4 42 6 34 L26 34 Q25 42 31 42 M14 6 Q9 6 11 17 L11 34 M17 15 L28 14 M17 21 Q23 20 29 21 M17 27 L24 27',
-    shield: 'M5 24 C5 -2 44 -1 43 24 C43 50 4 49 5 24 Z M10 24 C11 5 39 5 38 24 C38 43 10 42 10 24 Z M24 14 L31 24 L24 34 L17 24 Z M24 21 L24 27'
+    ...WeaponArt.paths
   };
 
   // 卡片和背包共用略带倾斜的手绘图。
@@ -30,9 +29,8 @@ const Items = (() => {
   // 灰色状态与键盘使用共用同一判断。
   function usable(id) {
     if (Game.spec.rule === 'seal' && Game.status === 'playing') return false;
-    if (id === 'hint' || all[id]?.base === 'hint') return Game.board.some((_, i) => Skills.open(i));
+    if (all[id]?.weapon) return Weapons.usable(id);
     if (all[id]?.hp) return Game.hp < Game.maxHp;
-    if (all[id]?.limit) return Game.shielded < all[id].limit;
     return !!id;
   }
 
@@ -58,7 +56,7 @@ const Items = (() => {
       button.classList.toggle('unusable', !!id && !pending && !usable(id));
       const reason = stolen ? '已被偷走，打倒它后归还' : pending ? '点击替换' : sealed ? '封印中' :
         Game.status !== 'playing' ? '战斗时可用' : usable(id) ? '按 '+cfg.keys[i]+' 使用' :
-        item?.hp ? '血量已满' : item?.limit ? '护盾层数已足够' : '没有可填空格';
+        item?.hp ? '血量已满' : id==='reflect' ? '已举盾' : '没有可填空格';
       const shown = item || (stolen && all[Skills.stolen.item]);
       Tips.set(button,...(shown ? [shown.name,shown.description,reason] : []));
       button.disabled = stolen || busy || (!pending && (Game.status !== 'playing' || !usable(id)));
@@ -67,22 +65,19 @@ const Items = (() => {
 
   // 先检查实际截止时间，避免在最后一次计时刷新前续命。
   function use(i) {
+    if (Weapons.aim) {
+      if (Weapons.aim.slot===i) return Weapons.cancel();
+      Weapons.cancel();
+    }
     const id = Game.slots[i];
     if (Skills.stolen?.index === i || Game.status !== 'playing' || !usable(id)) return;
     Game.tick();
     if (Game.status !== 'playing') return update();
     Relics.wake();
     const item = all[id];
+    if (item.weapon) return Weapons.use(i,id);
     Game.slots[i] = null;
     const type = item.base || id;
-    if (type === 'hint') {
-      for (let n = 0; n < (item.count || 1) && Game.status === 'playing'; n++) {
-        const empty = Skills.empty();
-        if (!empty.length) break;
-        fillHint(empty[Math.floor(Math.random() * empty.length)], n > 0);
-      }
-      return;
-    }
     if (type === 'time') {
       Anim.pushBack();
       Game.deadline += item.seconds * 1000;
@@ -93,7 +88,7 @@ const Items = (() => {
       const heart = document.getElementById('hearts').children[Game.hp];
       Game.hp = Math.min(Game.maxHp, Game.hp + item.hp);
       heart.animate({ transform: ['scale(.6)', 'scale(1.6)', 'scale(1)'] }, Config.flashMs);
-    } else Game.shielded = item.limit;
+    }
     update();
   }
 
@@ -114,13 +109,13 @@ const Items = (() => {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  // 每张独立按权重抽取，允许重复。
-  function draw() {
+  // 普通三选一排除已展示的卡片。
+  function draw(exclude = []) {
     if (Game.spec.rule) {
       const pool = Object.values(cfg.advanced).filter(item => Game.reward(item) === item);
       return pool[Math.floor(Math.random() * pool.length)];
     }
-    const types = Object.values(cfg.types);
+    const types = Object.values(cfg.types).filter(item=>!exclude.includes(item.id));
     let roll = Math.random() * types.reduce((sum, item) => sum + item.weight, 0);
     return types.find(item => (roll -= item.weight) < 0);
   }
@@ -145,7 +140,7 @@ const Items = (() => {
     document.getElementById('picks').textContent = Magic.rewardPending ? '普通道具 · 下一轮为魔法道具' : '';
     choices.replaceChildren();
     for (let i = 0; i < cfg.choices; i++) {
-      const item = draw();
+      const item = draw(Array.from(choices.children,b=>b.dataset.id));
       const card = document.createElement('button');
       card.dataset.id = item.id;
       Tips.set(card,item.name,item.description);
@@ -171,9 +166,11 @@ const Items = (() => {
     if (index >= 0) {
       Game.slots[index] = item.id;
       refresh();
+      Weapons.learned(item.id,index);
       return done(true);
     }
     const dialog = next.closest('dialog');
+    dialog.classList.add('reward');
     dialog.querySelector('h2').textContent = item.name;
     const card = document.createElement('button');
     card.dataset.id = item.id;
@@ -228,6 +225,7 @@ const Items = (() => {
     busy = cancel.disabled = false;
     card.remove();
     choose();
+    Weapons.learned(Game.slots[i],i);
     if (exchangeDone) return exchangeDone(true);
     next.click();
   }
@@ -247,9 +245,8 @@ const Items = (() => {
   }
 
   // 每格始终绑定固定下标，替换模式只接受点选。
-  function init(refreshUI, hint) {
+  function init(refreshUI) {
     update = refreshUI;
-    fillHint = hint;
     cancel.onclick = () => exchangeDone ? exchangeDone() : choose();
     slots.style.setProperty('--pulse', cfg.pulseMs + 'ms');
     for (let i = 0; i < cfg.slots; i++) {

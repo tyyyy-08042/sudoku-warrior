@@ -86,6 +86,7 @@ const Relics = {
   // 每填一格重新计算下一步的基础解法。
   use(id) {
     if (!this.can(id)) return;
+    Weapons.cancel();
     Game.tick();
     if (Game.status !== 'playing') return UI.refresh();
     if (!this.can(id)) return;
@@ -99,6 +100,7 @@ const Relics = {
       if (!move) break;
       UI.fill(move.i,move.digit,true,n>0);
     }
+    if (Combo.pending && Game.status==='playing') Weapons.ultimate();
   },
 
   // 调试固定点数只接受合法整数。

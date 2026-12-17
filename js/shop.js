@@ -27,6 +27,8 @@ const Shop = {
       (b ? 0 : (spec.counters || 0) * c.counterGold) +
       (Game.relics.has('piggy') ? Config.relics.piggy[b] : 0);
     spec.coins = ShopArt.coins(amount);
+    const index=Game.slots.indexOf(null);
+    if (!b && index>=0) spec.weaponFlight=Weapons.drop(()=>{});
   },
 
   // 商人和挑战关都不领常规金币。
@@ -37,7 +39,12 @@ const Shop = {
     this.drop();
     await spec.coins;
     if (spec.boss) next();
-    else document.getElementById('continue').click();
+    else {
+      const proceed=()=>document.getElementById('continue').click();
+      if (!spec.weaponFlight) return Weapons.drop(proceed);
+      await spec.weaponFlight;
+      proceed();
+    }
   },
 
   // 货架与背包使用同一份原价和说明。
@@ -55,7 +62,7 @@ const Shop = {
       item = Config.items.types[id] || Config.items.advanced[id];
       const tier = magic ? 2 : Number(!!item.base);
       [name,effect] = magic ? Config.magic.types[id] : [item.name,item.description];
-      base = c.prices[tier];
+      base = item?.weapon && !tier ? c.weaponPrice : c.prices[tier];
       sell = c.resale[tier];
     }
     return {kind,id,item,name,effect,base,sell:sell ?? Math.floor(base*c.half)};
@@ -68,7 +75,7 @@ const Shop = {
     const ids = Object.keys(Config.relics.types).filter(id =>
       !Relics.history.has(id) && (id !== 'piggy' || level === this.c.levels[0]));
     this.stock = [
-      ...Array.from({length:this.c.count[0]},()=>this.goods('item',Items.draw().id)),
+      ...Array.from({length:this.c.count[0]},(_,i)=>this.goods('item',i<this.c.minWeapons ? pick(Object.values(Config.weapons.drops)) : Items.draw().id)),
       ...Array.from({length:this.c.count[1]},()=>this.goods('item',Items.advanced().id)),
       this.goods('gear',slot,item),
       this.goods('magic',pick(Object.keys(Config.magic.types)))

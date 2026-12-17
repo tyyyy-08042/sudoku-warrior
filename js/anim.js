@@ -39,10 +39,10 @@ const Anim = (() => {
     push = { start, from: progressAt(start) };
   }
 
-  // 高级卷轴两格即时结算，第二刀在第一刀收招后播放。
+  // 滴血铅笔两格即时结算，第二刀在第一刀收招后播放。
   function strike(correct, blocked, follow) {
     if (follow) {
-      queued = { ...action, start: action.start + action.duration, hit: action.hit + action.duration,
+      queued = { ...action, start: action.start + action.duration + Config.weapons.stopMs, hit: action.hit + action.duration + Config.weapons.stopMs,
         critical: Game.critical, damage: Game.damage, target: Game.monsterHp };
       return;
     }
@@ -71,7 +71,8 @@ const Anim = (() => {
       queued = action = entryStart = null;
       resetHeart();
     }
-    ending = { won, eaten: !Game.seconds, done, start: action ? (queued || action).start + action.duration : now };
+    if (ending) return;
+    ending = { won, eaten: !Game.seconds, done, start: action ? (queued || action).start + action.duration + (action.correct ? Config.weapons.stopMs : 0) : Math.max(now,WeaponArt.slowUntil || 0) };
   }
 
   // 计算冲刺、挥动、命中反馈和两次心形闪烁。
@@ -141,7 +142,7 @@ const Anim = (() => {
   // 共用一个绘制循环，仅更新当前显示的画布。
   function frame(now) {
     if (Magic.lesson) return requestAnimationFrame(frame);
-    if (canvas === battle) Magic.advance(now);
+    if (canvas === battle) { Magic.advance(now); Weapons.advance(now); }
     const s = { now: canvas === battle ? Magic.now() : now, heroX: 0, enemyX: 0, hop: 0, dx: 0, dy: 0,
       swing: 0, lean: 0, arc: 0, defeat: 0, death: 0, brace: 0, swallow: 0 };
     if (canvas === battle) {
@@ -187,7 +188,12 @@ const Anim = (() => {
         barStart = action.hit;
       }
       if (action) {
-        attack(s, now);
+        if (action.correct && now>=action.hit && !action.impacted) {
+          action.impacted=true;
+          WeaponArt.impact(action.damage,false,true);
+        }
+        const hold=action.correct ? Math.min(Config.weapons.stopMs,Math.max(0,now-action.hit)) : 0;
+        attack(s, now-hold);
         s.amount = action.damage;
       }
       const hp = queued ? action.target : Game.monsterHp;
@@ -215,6 +221,7 @@ const Anim = (() => {
       if (Mobs.id) MobArt.pose(s);
       if (Magic.cast) MagicArt.pose(s, Magic.cast);
       if (Magic.skipped) s.flight = 1;
+      WeaponArt.pose(s,now);
     }
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);

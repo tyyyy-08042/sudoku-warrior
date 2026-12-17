@@ -7,7 +7,10 @@ const MobArt = (() => {
     const {id,active,effect,due} = Mobs;
     s.mob = id;
     if (id === 'bat' && s.eat === undefined) s.hover = -9 + 3*Math.sin(s.now/c.wingMs);
-    if (Game.status !== 'playing') return;
+    if (Game.status !== 'playing' || Weapons.stunned) {
+      s.mobOverlay=Skills.burns.size;
+      return;
+    }
     const thief = id === 'thief';
     if (id !== 'bat' && id !== 'shield' && (!thief || Game.seconds >= c.minTime)) {
       s.prepare = clamp(1-(due-s.now)/c.windupMs);
@@ -132,7 +135,7 @@ const MobArt = (() => {
 
   // 头顶计时与打断反馈不随怪物骨架转动。
   function effects(ctx,s,ink) {
-    if (Game.status !== 'playing') return;
+    if (Game.status !== 'playing' || Weapons.stunned) return;
     const x = 330+s.enemyX, a = Mobs.active;
     ctx.save();
     ctx.fillStyle = red;

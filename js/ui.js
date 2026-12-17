@@ -55,7 +55,7 @@ const UI = (() => {
     updateHearts();
     syncKeys();
     Items.refresh();
-    if (status === 'playing' || status === 'learning' || status === 'magic' || status === 'rolling') return;
+    if (status === 'weapon' || status === 'playing' || status === 'learning' || status === 'magic' || status === 'rolling') return;
     clearInterval(timer);
     if (Magic.skipped) return get('continue').click();
     Anim.finish(() => Shop.reward(showResult));
@@ -140,6 +140,9 @@ const UI = (() => {
         if (hint) cell.animate([{ color: '#1681ce' }, {}], Config.flashMs);
       }
     }
+    if (correct && Combo.pending && Game.status==='playing') {
+      if (!hint || follow) Weapons.ultimate();
+    }
     refresh();
   }
 
@@ -156,6 +159,7 @@ const UI = (() => {
       return start();
     }
     if (Game.status !== 'playing') return;
+    if (Weapons.aim) return Weapons.key(event);
     if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
       if (event.key.toUpperCase() === 'H') return Help.open();
       if (event.key.toUpperCase() === 'D') return Relics.use('dice');
@@ -211,14 +215,17 @@ const UI = (() => {
       if (r) cell.style.borderTop = r % rows ? '1px solid #89877e' : '3px solid';
       if (c) cell.style.borderLeft = c % cols ? '1px solid #89877e' : '3px solid';
       if (digit) cell.textContent = digit;
-      cell.onclick = () => select(i);
+      cell.onpointermove = e => Weapons.point(i,e);
+      cell.onclick = e => Weapons.aim ? Weapons.point(i,e,true) : select(i);
       get('board').append(cell);
     });
     for (let d = 1; d <= size; d++) {
       const key = document.createElement('button');
       key.textContent = d;
+      key.onpointerenter = () => Weapons.number(d);
       key.onclick = () => {
         key.blur();
+        if (Weapons.aim) return Weapons.number(d,true);
         fill(selected, d);
       };
       get('keys').append(key);
@@ -263,9 +270,7 @@ const UI = (() => {
     Anim.init(get('cover'), get('battle'), get('hearts').children);
     get('start').onclick = () => start();
     dialog.oncancel = event => event.preventDefault();
-    Items.init(refresh, (index, follow) => {
-      fill(index, Game.answer[index], true, follow);
-    });
+    Items.init(refresh);
     get('continue').onclick = () => {
       get('swapMagic')?.remove();
       Items.close();
@@ -292,7 +297,8 @@ const UI = (() => {
     Array.from(get('keys').children).forEach((key,i) => {
       const done = Game.completed(i+1);
       key.classList.toggle('done',done);
-      key.disabled = done || Skills.locks.has(i+1);
+      key.disabled = done || (Weapons.aim?.kind==='aim' ?
+        !Weapons.targets({...Weapons.aim,digit:i+1}).length : Skills.locks.has(i+1));
       Tips.set(key,done ? '这个数字已经填完了' : '');
     });
   }
@@ -305,6 +311,7 @@ const UI = (() => {
     }
     Array.from(cells).forEach((cell, i) => cell.classList.toggle('burnt', Skills.burns.has(i)));
     syncKeys();
+    Weapons.preview();
     Items.refresh();
   }
 

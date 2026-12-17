@@ -92,3 +92,16 @@ body:has(dialog[open]) .magic-note { visibility:hidden; }
 .stopped #time { color:var(--violet); animation:none; position:relative; translate:0 -.8vh; }
 .stopped #time::after { content:attr(data-freeze); position:absolute; left:50%; top:91%; translate:-50% 0; white-space:nowrap; font:bold 1.6vh sans-serif; z-index:3; }
 .stopped #time.warning { animation: warning ease-in-out infinite; }
+
+/* 预览只改变底色，不改变点击区域。 */
+body.aiming #play, body.aiming #play * { cursor:var(--scope) !important; }
+#play .scope { background:#ffdf8b; box-shadow:inset 0 0 0 2px #be5723; }
+#play .held { background:#fab291; box-shadow:inset 0 0 0 3px #972d1b; }
+#play .origin { outline:3px dashed #a83118; outline-offset:-5px; }
+.inkBurst { position:fixed; pointer-events:none; z-index:9; color:#ae361b; }
+.inkBurst > * { display:block; width:100%; height:100%; }
+.inkBurst svg { filter:drop-shadow(1px 1px 1px #fffdf4); }
+.inkDot { border-radius:50%; background:#231f19; }
+.scrap { border:1px solid #795738; background:#fff4d5; }
+.blast { border:7px double #381d12; background:radial-gradient(#fffdf4,#ffc45299,transparent); border-radius:49% 55% 45% 51%; }
+.pierce { background:#b6381e; clip-path:polygon(0 47%,42% 42%,50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%); }

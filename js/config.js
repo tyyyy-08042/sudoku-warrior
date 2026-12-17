@@ -5,7 +5,7 @@ const Config = {
   },
   shop: {
     levels: [5,11,17], gold: [10,40], timeGold: 10, counterGold: 2,
-    count: [3,2], prices: [20,45,130], resale: [10,22,60], gear: [40,60,85], half: .5,
+    count: [3,2], weaponPrice: 30, minWeapons: 2, prices: [20,60,130], resale: [10,22,60], gear: [40,60,85], half: .5,
     pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
     bargainMs: 15000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
     rates: [12,10.55,8.36], holes: [32,40,46], ratio: .9, duration: .9, interval: 15000, warning: 1000,
@@ -70,7 +70,7 @@ const Config = {
   maxHp: 5,
   sword: 1, swordCap: 3,
   challenge: {
-    holes: [26, 40], seconds: [240, 220], rush: 0.7, rage: 2, hpCap: 8,
+    holes: [26, 40], seconds: [210, 200], rush: 0.7, rage: 2, hpCap: 8,
     rules: {
       rage: ['狂暴', '填错扣 2 血'],
       seal: ['封印', '本关不能使用道具'],
@@ -122,8 +122,9 @@ const Config = {
       timePlus: { id: 'timePlus', base: 'time', name: '高级沙漏', seconds: 60,
         get description() { return '倒计时 +' + this.seconds + ' 秒'; } },
       healPlus: { id: 'healPlus', base: 'heal', name: '高级药水', hp: 2, get description() { return '恢复 '+this.hp+' 点血量'; } },
-      hintPlus: { id: 'hintPlus', base: 'hint', name: '高级卷轴', count: 2, get description() { return '随机填对 '+this.count+' 格'; } },
-      shieldPlus: { id: 'shieldPlus', base: 'shield', name: '高级护盾', limit: 2, get description() { return '护盾补至 '+this.limit+' 层'; } },
+      aim2: { id:'aim2', base:'aim', weapon:true, name:'双重准星', description:'依次选两个数字，全部填好' },
+      arrow2: { id:'arrow2', base:'arrow', weapon:true, name:'十字箭', description:'选一格，横竖各射穿最多 4 格' },
+      bomb2: { id:'bomb2', base:'bomb', weapon:true, name:'连环炸弹', description:'炸开一宫，再随机炸开另一宫' },
       sword: { id: 'sword', stat: 'sword', amount: 1, name: '剑伤害 +1', get description() { return '本局每刀多扣 '+this.amount+' 血'; } },
       heart: { id: 'heart', stat: 'maxHp', amount: 1, name: '血量上限 +1', get description() { return '上限最多 '+Config.challenge.hpCap+'，同时回 '+this.amount+' 血'; } },
       clock: { id: 'clock', stat: 'bonus', amount: 15, name: '每关时间 +15 秒', description: '本局后续关卡均生效' }
@@ -133,12 +134,23 @@ const Config = {
         get description() { return '倒计时 +' + this.seconds + ' 秒'; } },
       heal: { id: 'heal', name: '回血药水', hp: 1, weight: 1,
         get description() { return '恢复 ' + this.hp + ' 点血量'; } },
-      hint: { id: 'hint', name: '提示卷轴', description: '随机填对一格', weight: 1 },
-      shield: { id: 'shield', name: '护盾', get description() { return '抵挡 '+this.limit+' 次填错伤害'; }, limit: 1, weight: 1 }
+      aim: { id:'aim', weapon:true, weight:2, name:'准星', description:'选一个数字，全部填好' },
+      reflect: { id:'reflect', weapon:true, weight:2, name:'反弹盾', description:'挡一次填错，反弹最大血量的 15%（至少 2）' },
+      fang: { id:'fang', weapon:true, weight:2, name:'獠牙', description:'本关接下来 5 格伤害翻倍，前 2 格各回 1 血' },
+      arrow: { id:'arrow', weapon:true, weight:2, name:'穿云箭', description:'靠左右边选行，上下边选列，最多填 4 格' },
+      bomb: { id:'bomb', weapon:true, weight:2, name:'炸弹', description:'炸开一个宫格，全部填好' },
+      steal: { id:'steal', weapon:true, weight:2, name:'妙手', description:'取消出招并定住怪物 20 秒，倒计时 +20 秒' }
     }
   },
   recordMs: 650,
-  correctSeconds: 2,
+  correctSeconds: [2,1],
+  combo: { spark:3, flame:5, limit:10, multiplier:2, bolts:2 },
+  weapons: {
+    drops:{imp:'aim',shield:'reflect',bat:'fang',archer:'arrow',bomb:'bomb',thief:'steal'},
+    arrowLimit:4, reflectRate:.15, minimum:2, fangHits:5, healHits:2, fangFactor:2, stealSeconds:20,
+    stepMs:80, windupMs:190, maxMs:1500, stopMs:50, slowMs:400, noticeMs:3000,
+    burstMs:340, tallyMs:530, totalMs:660, liftMs:300
+  },
   boss: { interval: 3, scale: 1.3, zoom: 0.78, steps: 2, hopPx: 8, shakePx: 6, inset: 22, barY: -46, headStretch: 0.26 },
   pull: {
     startX: 80, endX: 262, warningSeconds: 10, flashMs: 600,
@@ -183,20 +195,20 @@ const Config = {
     { size: 6, rows: 2, cols: 3, holes: 13, seconds: 170 }, // 4
     { size: 6, rows: 2, cols: 3, holes: 14, seconds: 160 }, // 5
     { size: 6, rows: 2, cols: 3, holes: 16, seconds: 192 }, // 6
-    { size: 9, rows: 3, cols: 3, holes: 24, seconds: 250 }, // 7
-    { size: 9, rows: 3, cols: 3, holes: 26, seconds: 250 }, // 8
-    { size: 9, rows: 3, cols: 3, holes: 28, seconds: 250 }, // 9
-    { size: 9, rows: 3, cols: 3, holes: 30, seconds: 245 }, // 10
-    { size: 9, rows: 3, cols: 3, holes: 32, seconds: 245 }, // 11
-    { size: 9, rows: 3, cols: 3, holes: 34, seconds: 240 }, // 12
-    { size: 9, rows: 3, cols: 3, holes: 36, seconds: 240 }, // 13
-    { size: 9, rows: 3, cols: 3, holes: 38, seconds: 240 }, // 14
-    { size: 9, rows: 3, cols: 3, holes: 40, seconds: 235 }, // 15
-    { size: 9, rows: 3, cols: 3, holes: 42, seconds: 235 }, // 16
-    { size: 9, rows: 3, cols: 3, holes: 44, seconds: 235 }, // 17
-    { size: 9, rows: 3, cols: 3, holes: 46, seconds: 235 }, // 18
+    { size: 9, rows: 3, cols: 3, holes: 24, seconds: 220 }, // 7
+    { size: 9, rows: 3, cols: 3, holes: 26, seconds: 220 }, // 8
+    { size: 9, rows: 3, cols: 3, holes: 28, seconds: 215 }, // 9
+    { size: 9, rows: 3, cols: 3, holes: 30, seconds: 215 }, // 10
+    { size: 9, rows: 3, cols: 3, holes: 32, seconds: 210 }, // 11
+    { size: 9, rows: 3, cols: 3, holes: 34, seconds: 210 }, // 12
+    { size: 9, rows: 3, cols: 3, holes: 36, seconds: 210 }, // 13
+    { size: 9, rows: 3, cols: 3, holes: 38, seconds: 210 }, // 14
+    { size: 9, rows: 3, cols: 3, holes: 40, seconds: 210 }, // 15
+    { size: 9, rows: 3, cols: 3, holes: 42, seconds: 210 }, // 16
+    { size: 9, rows: 3, cols: 3, holes: 44, seconds: 210 }, // 17
+    { size: 9, rows: 3, cols: 3, holes: 46, seconds: 210 }, // 18
   ],
-  hpRatio: .7,
+  hpRatio: [.7,.9,1],
   mobs: {
     randomPools: [
       { levels: [11], exclude: ['thief'] },
@@ -230,7 +242,7 @@ const Config = {
     return {
       ...stage, seconds: duration, holes, rule, final,
       boss: !!rule || final || level % this.boss.interval === 0,
-      initial: Math.ceil(holes * this.hpRatio),
+      initial: Math.ceil(holes * this.hpRatio[Math.min(2,index + Number(!!rule))]),
       duration() { return duration; }
     };
   }

@@ -177,6 +177,7 @@ function drawBattle(canvas, s) {
   // 怪物前爪从上向下扫过，受击时向后仰。
   function enemy() {
     ctx.save();
+    if (s.white) ctx.filter='brightness(12) drop-shadow(0 0 3px #b84b23)';
     ctx.globalAlpha = 1 - s.defeat * s.defeat;
     if (s.red && s.correct) ctx.strokeStyle = ctx.fillStyle = red;
     ctx.translate(s.enemyX - a.enemyInsetPx * s.defeat, s.hop + (s.hover || 0));
@@ -324,10 +325,11 @@ function drawBattle(canvas, s) {
   if (s.story && s.boss && !s.merchant) StoryArt.speech(ctx,s);
   if (s.bar && s.flight === undefined && (!s.boss || s.eat === undefined)) health();
   if (s.mob) MobArt.effects(ctx,s,ink);
+  if (s.bar && s.walk!==undefined) WeaponArt.overlay(ctx,s);
   if (s.damage !== undefined) {
     ctx.fillStyle = red;
     ctx.globalAlpha = 1 - s.damage;
-    ctx.font = 'bold 23px Arial';
+    ctx.font = 'bold '+(22+Math.min(14,s.amount*2))+'px Arial';
     if (s.critical) GearArt.criticalText(ctx, s);
     else ctx.fillText(s.amount ? '-' + s.amount : '铛', 305, 51 - s.damage * a.risePx);
     ctx.globalAlpha = 1;

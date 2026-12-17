@@ -70,7 +70,7 @@ const Game = {
   start(level = Config.firstLevel, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement'].some(key => params.has(key));
       Achievements.reset();
       Magic.item = null;
       Magic.debug = this.debugRun && params.get('magic');
@@ -79,9 +79,9 @@ const Game = {
       this.startedAt = Date.now();
       this.newBest = false;
       this.slots.fill(null);
-      if (this.status === 'start' && params.get('items') === '1') {
-        this.slots = Object.keys(Config.items.types);
-      }
+      if (this.debugRun) Weapons.debug(params);
+      Weapons.seen.clear();
+      Weapons.reflect = this.comboSeeded = false;
       this.resetBoosts();
       this.lostGear = null;
       this.hp = hp;
@@ -114,6 +114,8 @@ const Game = {
     this.story.nextCrit = false;
     this.story.nextShield = 0;
     Magic.start();
+    Combo.start();
+    Weapons.start();
     Relics.start();
     Skills.start();
     Mobs.start();
@@ -145,6 +147,7 @@ const Game = {
 
   // 保存胜负确定时的吸引进度。
   finish(status) {
+    Weapons.cancel();
     if (status === 'lost' && Magic.item === 'phoenix') return Magic.revive();
     Magic.resume();
     if (status === 'lost') Magic.item = null;
@@ -181,6 +184,8 @@ const Game = {
     Relics.wake();
     if (this.answer[i] !== digit) {
       if (Relics.erase(i,digit)) return;
+      if (Weapons.reflect) return Weapons.bounce();
+      Combo.break();
       Mobs.miss();
       this.hitPrincess = Princess.counter();
       if (this.hitPrincess) return false;
@@ -192,19 +197,30 @@ const Game = {
       }
       return false;
     }
+    this.resolve(i, beforeBonus);
+    return true;
+  },
+
+  // 武器也逐格走同一套打断、装备和阶段判定，只有手填和铅笔加时。
+  resolve(i, beforeBonus, source = 'manual') {
+    const digit = this.answer[i];
     const hit = Mobs.hit(i, digit);
     Guide.clear();
     this.board[i] = digit;
     const cap = Magic.wall() + this.spec.seconds * 1000;
-    if (this.seconds < this.spec.seconds && this.deadline < cap) {
-      beforeBonus?.(Config.correctSeconds + hit.seconds);
-      this.deadline = Math.min(cap, this.deadline + (Config.correctSeconds + hit.seconds) * 1000);
+    const bonus = Config.correctSeconds[Number(this.level > Config.chapterSize)] + hit.seconds;
+    if (source === 'manual' && this.seconds < this.spec.seconds && this.deadline < cap) {
+      beforeBonus?.(bonus);
+      this.deadline = Math.min(cap, this.deadline + bonus * 1000);
       this.seconds = Math.ceil((this.deadline - Magic.wall()) / 1000);
     }
     this.remaining--;
-    Gear.strike(hit.factor);
+    if (source === 'bolt') {
+      this.damage = Math.min(this.monsterHp, Robbery.damage(this.sword + (this.spec.enchanted || 0)));
+      this.critical = false;
+      this.monsterHp -= this.damage;
+    } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite());
     this.checkVictory();
-    return true;
   },
 
   // 普通攻击和魔法共用胜利与阶段检查。

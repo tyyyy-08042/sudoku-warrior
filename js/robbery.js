@@ -46,7 +46,7 @@ const Robbery = {
   // 使用与锁链相同的预警绘制。
   pose(s) {
     const left = this.due-s.now;
-    if (left <= this.c.warning && Game.status === 'playing') {
+    if (!Weapons.stunned && left <= this.c.warning && Game.status === 'playing') {
       s.charging = true;
       s.tilt = Config.skills.lean*Math.min(1,1-left/this.c.warning);
     }
@@ -55,7 +55,7 @@ const Robbery = {
   // 上次使用的商品排除一轮。
   tick() {
     const now = Magic.now();
-    if (now < this.due) return;
+    if (Weapons.stunned || now < this.due) return;
     this.due = now+this.c.interval;
     const id = this.last = Skills.sample(this.pool.filter(v=>v!==this.last),1)[0];
     if (id === 'chain') Skills.release('chain',now);

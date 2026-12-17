@@ -61,6 +61,7 @@ const Mobs = {
 
   // 跨越半血只触发一次，正在追小偷时保留第二次机会。
   checkHp() {
+    if (Weapons.stunned) return;
     if (this.shield && !Game.answer.some((d,i) => d === this.shield && Skills.open(i) && !Skills.locks.has(d))) {
       this.shield = null;
       this.feedback('碎盾');
@@ -103,7 +104,7 @@ const Mobs = {
 
   // 输入和定时器共用结算，防止超时后仍能打断。
   tick() {
-    if (!this.id) return;
+    if (!this.id || Weapons.stunned) return;
     const now = Magic.now(), c = Config.mobs;
     if (this.id === 'shield') return this.checkHp();
     if (this.active) {
