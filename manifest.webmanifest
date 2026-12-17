@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "数独勇士",
+  "short_name": "数独勇士",
+  "description": "白纸手绘火柴人风格的数独闯关游戏",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffdf2",
+  "theme_color": "#fffdf2",
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
