@@ -35,6 +35,7 @@ const Hearts = {
 
   // 普通盾和反弹盾共用格挡提示。
   block() {
+    Sound.fx('护盾');
     const h=document.getElementById('hearts').children[Game.hp-1];
     if(!h) return;
     const {x,y,size}=this.point(h);
@@ -60,6 +61,7 @@ const Hearts = {
 
   // 主心与三颗拖尾使用同一条抛物线。
   fly(h,delay) {
+    Sound.fx('加心');
     const p=this.point(h), dialog=document.querySelector('dialog[open]');
     const r=(dialog||document.getElementById('battle')).getBoundingClientRect();
     const x=r.left+r.width*(dialog ? .5 : this.heroX/960), y=r.top+r.height*(dialog ? .5 : .44);
@@ -72,6 +74,7 @@ const Hearts = {
     h.trail=[1,.55,.36,.23].map((k,i)=>this.effect('♥',x,y,p.size*1.65*k,p.color,
       frames,this.fx.flight,delay+i*34,{filter:'drop-shadow(0 0 2px white)'}));
     h.landing=setTimeout(()=>{
+      Sound.fx('补心');
       h.textContent='♥';
       h.bounce=h.animate({transform:['scale(1.8)','scale(.85)','scale(1.28)','scale(1)'],
         color:['white',p.color,p.color,p.color]},this.fx.bounce);
@@ -86,6 +89,7 @@ const Hearts = {
 
   // 两片沿同一锯齿裂口分开落下。
   split(h) {
+    Sound.fx('扣心');
     const p=this.point(h);
     this.number(p,false);
     for(const d of [-1,1]){

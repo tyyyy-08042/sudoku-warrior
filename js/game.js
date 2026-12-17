@@ -174,6 +174,8 @@ const Game = {
     if (status==='lost') this.pace={...Config.pace.initial};
     else this.recordPace();
     this.status = status;
+    if(status!=='lost'){ Sound.fx('倒下'); Sound.fx('过关'); }
+    else if(!this.seconds && !this.spec.voluntary) Sound.fx('被吃掉 + 打嗝');
     Guide.clear();
     Mobs.clear();
     Skills.finish(status);
@@ -209,6 +211,7 @@ const Game = {
       if (Relics.erase(i,digit)) return;
       if (Weapons.reflect) return Weapons.bounce();
       Combo.break();
+      Sound.fx('填错');
       Mobs.miss();
       this.hitPrincess = Princess.counter();
       if (this.hitPrincess) return false;
@@ -246,6 +249,9 @@ const Game = {
       this.monsterHp -= this.damage;
       Combo.landed();
     } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite());
+    if(source!=='bolt') Sound.fx('填对',Combo.count || Config.combo.limit);
+    if(this.completed(digit)) Sound.fx('数字填完');
+    if(this.damage) Sound.fx(this.critical?'暴击':'怪物受击');
     this.checkVictory();
   },
 

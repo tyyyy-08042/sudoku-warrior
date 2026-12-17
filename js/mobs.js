@@ -133,12 +133,14 @@ const Mobs = {
     }
     const duration = thief ? c.chaseMs : c.limitMs[Game.spec.size] * (Config.mode==='hard' ? Config.hard.reaction : 1);
     this.active = { targets, start: now, end: now + duration, duration, count: 0 };
+    Sound.fx(({imp:'瞄准',archer:'拉弓',bomb:'引线',thief:'窃笑'})[this.id]);
     this.due = Infinity;
     Save.battle();
   },
 
   // 阿比优先挡下第一口，只有实际掉血才计入本关上限。
   bite() {
+    Sound.fx('扑翅');
     const c = Config.mobs;
     Game.hitPrincess = false;
     if (Game.story.abby === '救了' && !Game.spec.guarded) {
@@ -202,6 +204,7 @@ const Mobs = {
     if (this.shield) {
       if (this.shield !== digit) return ++this.blocks % 2 ? { ...normal, factor: 0 } : normal;
       this.shield = null;
+      Sound.fx('盾碎');
     } else {
       if (!this.active || (thief ? ++this.active.count < c.streak : !this.active.targets.includes(i))) return normal;
     }
@@ -213,6 +216,7 @@ const Mobs = {
 
   // 收招后绘制短暂的命中或回收动画。
   feedback(name) {
+    Sound.fx(({'汪！':'汪',碎盾:'盾碎',吸血:'吸血',藏起:'偷窃'})[name]);
     if (name === '打断！') Game.spec.counters = (Game.spec.counters || 0)+1;
     this.effect = { name, start: Magic.now(), targets: this.active?.targets };
   }

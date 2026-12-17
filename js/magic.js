@@ -143,6 +143,7 @@ const Magic = {
 
   // 时停保留操作，其余演出期间锁定所有战斗输入。
   begin(id) {
+    Sound.fx(({watch:'怀表',blade:'大刀',wings:'翅膀',phoenix:'凤凰'})[id]);
     if (Magic.pause) this.resume();
     this.item = null;
     this.pause = { start: performance.now(), wall: Date.now() };
@@ -163,6 +164,7 @@ const Magic = {
 
   // 直接写入答案，不走剑、暴击、格挡和加时。只化解命中的目标。
   write(i) {
+    Sound.fx('羽毛笔');
     Skills.burns.delete(i);
     Game.board[i] = Game.answer[i];
     Game.remaining--;

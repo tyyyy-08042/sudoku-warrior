@@ -90,6 +90,7 @@ const Achievements = {
   unlock(name) {
     if (Game.debugRun || this.saved.has(name)) return;
     this.saved.add(name);
+    Sound.fx('成就');
     try { localStorage.setItem(this.key,JSON.stringify([...this.saved])); } catch {}
     if (this.queue.push(name) === 1) this.toast();
   },

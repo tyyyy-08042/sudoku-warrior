@@ -16,6 +16,7 @@ const Relics = {
   // 新遗物立即加入装备栏。
   add(id) {
     Game.relics.add(id);
+    Sound.fx('开启遗物');
     this.history.add(id);
   },
 
@@ -114,6 +115,7 @@ const Relics = {
     this.used = true;
     const value = this.face();
     Game.status = 'rolling';
+    Sound.fx('骰子');
     this.value=value;
     if (!Magic.pause) Magic.pause = {start:performance.now(),wall:Date.now()};
     Anim.interrupt();

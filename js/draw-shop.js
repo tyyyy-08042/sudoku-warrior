@@ -53,6 +53,7 @@ const ShopArt = {
         el.remove();
         if (!paid) {
           Game.gold += amount;
+          Sound.fx('金币');
           Game.spec.coinsPaid=true;
           Save.step('won');
           this.wallet();

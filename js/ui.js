@@ -33,7 +33,7 @@ const UI = (() => {
     get('time').style.animationDuration = Config.pull.flashMs + 'ms';
     get('time').textContent = formatTime(seconds);
     get('boss').querySelector('b').textContent = Game.spec.witch ? '女巫' : Game.spec.robbery ? '商人' : Game.spec.rule ?
-      '挑战：' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '最终 Boss' : 'Boss';
+      '挑战 ' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '魔王' : 'Boss';
     get('boosts').textContent = [
       Game.sword > Config.sword && '剑×' + Game.sword,
       Game.healthBonus && '血量上限 +' + Game.healthBonus,
@@ -90,6 +90,7 @@ const UI = (() => {
   function select(index) {
     if (Game.status !== 'playing' || !cells[index] || Skills.burns.has(index)) return;
     selected = selected === index && Game.board[index] ? -1 : index;
+    Sound.fx('选格');
     highlight();
   }
 

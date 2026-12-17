@@ -68,11 +68,22 @@ const Slot = {
       d.say('','');
       let exit=false;
       d.button('走开',()=>{exit=true;d.skip?.();});
-      if (!pending) await d.animate(state.stop[2],(_,ms)=>state.spin=ms);
+      if (!pending) {
+        Sound.fx('拉杆');
+        let stopped=0;
+        await d.animate(state.stop[2],(_,ms)=>{
+          state.spin=ms;
+          Sound.fx('转轮');
+          while(ms>=state.stop[stopped]) Sound.fx(['停一','停二','停三'][stopped++]);
+        });
+        if(id==='pair') Sound.fx('泄气');
+        if(id==='coin') Sound.fx('金币');
+      }
       state.spin=null;
       const gold=c.prizes[id]||0;
       if(id==='777' && !exit && !pending) {
         state.jackpot=true;
+        Sound.fx('狂笑'); Sound.cue('头奖');
         await this.shower(d,gold);
         state.jackpot=false;
       }

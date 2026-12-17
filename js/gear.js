@@ -38,6 +38,7 @@ const Gear = {
 
   // 盾的补充留到进入下一关时执行。
   equip(slot, item) {
+    if(item) Sound.fx('穿装备');
     Game.gear[slot] = item;
     Achievements.equipped();
     if (slot === 'head') this.updateHealth();

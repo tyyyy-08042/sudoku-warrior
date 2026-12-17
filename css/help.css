@@ -37,9 +37,11 @@ html:has(.lesson[open]) { overflow:hidden; }
 #play header strong { font-size:min(2vh,17px) }
 #play #time { font-size:min(3.4vh,28px) }
 #hearts { white-space:nowrap; font-size:min(2.9vh,24px) }
-#hearts:has(span:nth-child(7)) { font-size:min(2.3vh,19px) }
+#hearts:has(span:nth-child(7)) { font-size:min(1.85vh,16px) }
 #pause { margin-left:3px }
 #pause svg { width:15px; height:15px }
 .combatHelp { font:2vh/1.55 sans-serif; color:#785222; border-top:1px dashed #ae9876; padding-top:.6vh; }
 .lesson:has(.combatHelp)>canvas { height:15vh; }
 #intro #modes small { white-space:normal; text-wrap:balance; }
+#play header .speaker { margin:0 1px } #play header .speaker svg { width:20px; height:20px }
+#play:has(#boss:not([hidden])) header strong { font-size:min(1.8vh,15px) }

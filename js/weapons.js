@@ -83,6 +83,7 @@ const Weapons = {
 
   // 取消未落地的攻击，已经偷走的物品仍按原规则归还。
   steal() {
+    Sound.fx('妙手');
     const seconds=this.c.stealSeconds;
     const now=Magic.now(), previous=Math.max(now,this.until);
     this.until=now+seconds*1000;
@@ -103,6 +104,7 @@ const Weapons = {
 
   // 先抵挡再判胜，不经过公主分伤或装备盾。
   bounce() {
+    Sound.fx('反弹盾');
     Hearts.block();
     this.reflect=false;
     const damage=Math.max(this.c.minimum,Math.ceil(Game.spec.initial*this.c.reflectRate));
@@ -120,6 +122,7 @@ const Weapons = {
     this.fangs--;
     if (this.heals) {
       this.heals--;
+      Sound.fx('獠牙');
       Hearts.full();
       Game.hp=Math.min(Game.maxHp,Game.hp+1);
     }
@@ -229,6 +232,7 @@ const Weapons = {
 
   // 在战斗时钟上暂停，已有怀表则在收招时平移怀表截止点。
   begin(a,cells) {
+    Sound.fx(({bolt:'闪电大招',bomb:'炸弹',arrow:'穿云箭',aim:'锁定'})[a.kind]);
     const start=performance.now(), wall=Date.now();
     const f=this.volley={a,start,wall,watch:!!Magic.watch,total:0,next:start+this.c.windupMs,
       queue:cells.map(i=>({i,bolt:a.kind==='bolt'})),jump:a.id==='bomb2'};

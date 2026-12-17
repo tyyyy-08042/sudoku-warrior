@@ -58,11 +58,21 @@ const Witch = {
       this.forced=null;
       const sector=WitchArt.sectors().find(v=>v.id===id);
       if (saved) state.angle=Math.PI*10-sector.mid;
-      else await d.animate(this.c.spin,u=>state.angle=(Math.PI*10-sector.mid)*(1-(1-u)**4));
+      else {
+        Sound.fx('嘎嘎');
+        let tick=-1;
+        await d.animate(this.c.spin,u=>{
+          state.angle=(Math.PI*10-sector.mid)*(1-(1-u)**4);
+          const n=Math.floor(state.angle*5);
+          if(n!==tick) Sound.fx('转盘');
+          tick=n;
+        });
+      }
       if(id==='death') return this.death(d,state,done,saved);
       const detail=this.apply(id,bottle);
       d.say(this.lines[id],detail);
       if(['hand','foot','eye','shadow'].includes(id)) {
+        if(id==='hand'||id==='foot') Sound.fx('啪');
         state.cut=id;
         if (saved) state.fall=1;
         else await d.animate(this.c.limbMs,u=>state.fall=u);
@@ -130,6 +140,7 @@ const Witch = {
   async death(d,state,done,saved) {
     d.el.classList.add('blackWheel');
     d.say('');
+    Sound.cue('静默'); Sound.fx('钟响');
     if (saved) state.zoom=1;
     else await d.animate(this.c.dark,()=>{});
     if (!saved) await d.animate(this.c.closeup,u=>state.zoom=u);
@@ -141,6 +152,7 @@ const Witch = {
         await d.animate(this.c.closeup,()=>{});
         d.close();
         this.done=done;
+        Sound.cue(null);
         this.pending=true;
         UI.begin(Game.level,Game.hp);
       });
@@ -219,6 +231,7 @@ const Witch = {
       if(drain) {
         Game.monsterHp=Math.min(Game.spec.initial,Game.monsterHp+1);
         this.chewing=Magic.now();
+        Sound.fx('咀嚼');
       }
       if(!Game.hp) Game.finish('lost');
     }

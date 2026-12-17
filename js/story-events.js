@@ -73,6 +73,8 @@ const StoryEvents = (() => {
             }
           }
           if (key === 'photo') {
+            if(!i) Sound.cue('照片');
+            else Sound.fx(i===1?'烧照片':'撕照片');
             if (!i) {
               await Photo.view();
               StoryArt.shiver = performance.now();

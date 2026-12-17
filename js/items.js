@@ -168,6 +168,7 @@ const Items = (() => {
     const index = Game.slots.indexOf(null);
     if (index >= 0) {
       Game.slots[index] = item.id;
+      Sound.fx('拿到道具');
       refresh();
       Weapons.learned(item.id,index);
       return done(true);
@@ -214,6 +215,7 @@ const Items = (() => {
     document.body.append(flying);
     const replacing = !!Game.slots[i];
     Game.slots[i] = card.dataset.id;
+    Sound.fx('拿到道具');
     if (!exchangeDone) {
       delete next.dataset.cash;
       Save.step('picked',Magic.rewardPending);

@@ -119,6 +119,7 @@ const RandomEvents = (() => {
         Game.story.penalty += c.wallSeconds;
         break;
       case 'musicbox':
+        Sound.cue(first?'八音盒':'拆掉它');
         if (first) {
           Game.story.penalty -= c.penalty;
           EventArt.animate(canvas,id,c.musicMs);
@@ -138,6 +139,7 @@ const RandomEvents = (() => {
           Items.refresh();
           const won = Math.random() < c.winChance;
           const animation=EventArt.animate(canvas,id,c.diceMs,won);
+          Sound.fx('骰子');
           if (won) {
             for (let i=0; i<c.prizes; i++) rewards.push(Items.draw());
           } else text = results[1];
@@ -164,6 +166,7 @@ const RandomEvents = (() => {
       return (id==='witch'?Witch:Slot).show(done);
     }
     const [title, template, ...choices] = entries[id];
+    if(id==='musicbox') Sound.cue('静默');
     if (id !== 'diary' && !Game.story.seen.includes(id)) Game.story.seen.push(id);
     const description = id === 'wall' ? wall || template.replace('（随机一句刻字）',one(inscriptions)) : template;
     Save.step('random',{id,wall:description});

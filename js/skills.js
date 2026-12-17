@@ -84,6 +84,7 @@ const Skills = {
       }
     }
     if (targets.length) {
+      Sound.fx(({fire:'喷火',chain:'锁链',steal:'偷窃'})[id]);
       const duration = id === 'fire' ? c.launchMs + c.sweepMs + c.retractMs :
         id === 'steal' ? c.stealMs : c.castMs;
       this.cast = { id, targets, start: now, duration, next: 0 };
