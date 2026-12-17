@@ -48,13 +48,16 @@ const ChapterAudio=(()=>{
       for(let k=0;k<meta.meter;k++){
         const offset=Math.round((bar+k/meta.meter)*size/count);
         const strong=k===0;
-        if(kind==='bell' && (!strong || bar%2)) continue;
-        const f=kind==='bell'?440*2**(([86,89,93,89][bar/2]+meta.shift-69)/12):0;
+        // 幽影的重拍只留低音。理智清明时的应答移到弱拍，降低两个八度。
+        const soft=meta.subdued;
+        const bellBeat=soft ? k===1 : strong;
+        if(kind==='bell' && (!bellBeat || bar%2)) continue;
+        const f=kind==='bell'?440*2**(([86,89,93,89][bar/2]+meta.shift-(soft?24:0)-69)/12):0;
         for(let j=0;j<rate*(kind==='bell'?1.2:.26);j++){
-          const t=j/rate, a=Math.min(1,t*240);
+          const t=j/rate, a=Math.min(1,t*(soft?22:240));
           const note=kind==='bell' ? .05*Math.sin(2*Math.PI*f*t)*Math.exp(-6*t) :
             (strong?.32:.13)*Math.sin(2*Math.PI*((strong?54:91)*t+2.6*(1-Math.exp(-40*t))))*Math.exp(-21*t);
-          y[(offset+j)%size]+=a*note;
+          y[(offset+j)%size]+=a*note*(soft ? (kind==='bell'?.24:.28) : 1);
         }
       }
     }
