@@ -31,7 +31,7 @@ const Mobs = {
     this.lastShield = null;
     this.bites = this.steals = 0;
     this.cooldown = 0;
-    this.due = Magic.now() + c.firstMs;
+    this.due = Magic.now() + (Config.mode==='hard' ? Config.hard.firstMs : c.firstMs);
     if (this.id === 'shield') this.raise();
     if (this.id === 'bat') this.resetBite();
   },
@@ -131,7 +131,7 @@ const Mobs = {
       this.steals++;
       this.deduct(c.loot);
     }
-    const duration = thief ? c.chaseMs : c.limitMs[Game.spec.size];
+    const duration = thief ? c.chaseMs : c.limitMs[Game.spec.size] * (Config.mode==='hard' ? Config.hard.reaction : 1);
     this.active = { targets, start: now, end: now + duration, duration, count: 0 };
     this.due = Infinity;
     Save.battle();
@@ -162,7 +162,7 @@ const Mobs = {
   // 第二次偷窃需要半血且第一次追逐已结束。
   end() {
     this.active = null;
-    this.cooldown = Magic.now() + Config.mobs.gapMs[this.tier];
+    this.cooldown = Magic.now() + Config.mobs.gapMs[this.tier] * (Config.mode==='hard' ? Config.hard.gap : 1);
     this.due = this.id !== 'thief' || (this.steals === 1 && this.half) ?
       this.cooldown : Infinity;
   },

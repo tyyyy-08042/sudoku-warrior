@@ -167,7 +167,7 @@ const Witch = {
     this.pending=false;
     const [holes,ratio,time]=this.c.fights[Number(Config.chapter(level)>=3)];
     return {...Config.stages.at(-1),holes,initial:Math.ceil(holes*ratio),boss:true,witch:true,
-      duration:()=>Config.scaleTime(time,level,true)};
+      duration:()=>Config.scaleTime(time)};
   },
   start() {
     Skills.intro=0;

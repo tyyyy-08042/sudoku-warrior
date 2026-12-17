@@ -22,17 +22,17 @@ const Shop = {
     const {spec,status} = Game;
     if (status === 'lost' || spec.rule || spec.robbery || spec.witch || spec.coins) return;
     const b = Number(spec.boss), c = this.c;
+    // 兼容旧版胜利存档，首次补抽后马上保存。
+    if (!b && !spec.weaponPaid && spec.weaponReward===undefined) {
+      Weapons.rollDrop();
+      Save.step('won');
+    }
     const ratio = Math.min(1, Game.seconds / spec.seconds);
-    const amount = c.gold[b] + Math.round(c.timeGold * ratio) +
+    const amount = c.gold[b] + (spec.weaponReward===null ? Config.rewards.missGold : 0) + Math.round(c.timeGold * ratio) +
       (b ? 0 : (spec.counters || 0) * c.counterGold) +
       (Game.relics.has('piggy') ? Config.relics.piggy[b] : 0);
     spec.coins = spec.coinsPaid || ShopArt.coins(amount);
-    if (spec.weaponPaid) {
-      spec.weaponFlight=true;
-      return;
-    }
-    const index=Game.slots.indexOf(null);
-    if (!b && index>=0) spec.weaponFlight=Weapons.drop(()=>{
+    if (spec.weaponReward && !spec.weaponPaid) spec.weaponFlight=Weapons.drop(()=>{
       spec.weaponPaid=true;
       Save.step('won');
     });
@@ -49,7 +49,6 @@ const Shop = {
     if (spec.boss) next();
     else {
       const proceed=()=>document.getElementById('continue').click();
-      if (!spec.weaponFlight) return Weapons.drop(proceed);
       await spec.weaponFlight;
       proceed();
     }
@@ -79,15 +78,27 @@ const Shop = {
   // 抽取时就保存商品对象，刷新和抢劫不重抽。
   prepare(level) {
     const pick = pool => Skills.sample(pool,1)[0];
-    const {slot,item} = Gear.roll();
+    let {slot,item} = Gear.roll();
+    // 商店始终留一个装备位。没有常规候选时优先出售仍能升级的部位。
+    if (!slot) {
+      const upgrades=Gear.slots.filter(k=>Game.gear[k]!==Config.gear[k].at(-1));
+      slot=pick(upgrades.length?upgrades:Gear.slots);
+      item=Config.gear[slot].at(-1);
+    }
     const ids = Object.keys(Config.relics.types).filter(id =>
       !Relics.history.has(id) && (id !== 'piggy' || level === this.c.levels[0]));
+    const ordinary=Skills.sample(Object.values(Config.weapons.drops),this.c.minWeapons);
+    while (ordinary.length<this.c.count[0]) ordinary.push(Items.draw(ordinary).id);
+    const advanced=Skills.sample(Object.values(Config.items.advanced).filter(i=>!i.stat),this.c.count[1]);
     this.stock = [
-      ...Array.from({length:this.c.count[0]},(_,i)=>this.goods('item',i<this.c.minWeapons ? pick(Object.values(Config.weapons.drops)) : Items.draw().id)),
-      ...Array.from({length:this.c.count[1]},()=>this.goods('item',Items.advanced().id)),
-      slot ? this.goods('gear',slot,item) : this.goods('item',Items.advanced().id),
+      ...ordinary.map(id=>this.goods('item',id)),
+      ...advanced.map(i=>this.goods('item',i.id)),
+      this.goods('gear',slot,item),
       this.goods('magic',pick(Object.keys(Config.magic.types)))
     ];
+    // 三件都满级时只作陈列，不卖玩家已经有的。
+    const rack=this.stock.find(g=>g.kind==='gear');
+    rack.sold=Game.gear[rack.id]===rack.item;
     if (ids.length) this.stock.push(this.goods('relic',pick(ids)));
     this.free = false;
     this.percent = 100;

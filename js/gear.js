@@ -46,7 +46,7 @@ const Gear = {
   // 每次命中都重新抽取，包含武器连续填入的每一格。
   strike(factor) {
     const sword = Game.gear.weapon;
-    Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < Game.baseCrit + (sword?.rate || 0));
+    Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < this.totalCrit());
     if (Game.critical) Achievements.critical();
     if (factor) Game.spec.firstCrit = false;
     const damage = (Game.sword + (Game.spec.enchanted || 0)) * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
@@ -54,12 +54,20 @@ const Gear = {
     Game.monsterHp -= Game.damage;
   },
 
+  totalCrit() {
+    return Game.baseCrit + (Game.gear.weapon?.rate || 0);
+  },
+
+  detail(item) {
+    return item?.rate ? '现在总暴击率 '+Math.round(this.totalCrit()*100)+'%\n两把剑不叠加，只算手上这把' : '';
+  },
+
   // 事件与悬停文字共用同一份数值。
   effect(item) {
     if (item.hp) return '血量上限 +' + item.hp;
     if (item.layers) return '每关开局护盾补至 ' + item.layers + ' 层';
-    return '暴击率 +' + Math.round(item.rate * 100) + '%' +
-      (item.multiple ? '，暴击伤害 ×' + item.multiple : '');
+    return '换上后 暴击率 +' + Math.round(item.rate * 100) + '%，暴击伤害 ×' +
+      (item.multiple || Config.crit.multiple);
   },
 
   // 先随机部位，再按所在章节的权重抽取装备等级。

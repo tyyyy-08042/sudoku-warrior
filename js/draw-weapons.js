@@ -14,6 +14,8 @@ const WeaponArt = {
   reset() {
     this.slowUntil=0;
     this.hit=this.sum=this.lift=this.castAt=null;
+    this.arc?.remove();
+    this.arc=this.heroAnchor=null;
     this.reds=[];
   },
 
@@ -103,7 +105,17 @@ const WeaponArt = {
   // 先逐个套圈，再在同一帧收紧准星。
   launch(a,cells) {
     const ms=this.c.windupMs;
-    if (a.kind==='bolt') this.lift=performance.now();
+    if (a.kind==='bolt') {
+      this.lift=performance.now();
+      this.arc?.remove();
+      this.arc=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      this.arc.classList.add('thunder');
+      this.arc.innerHTML='<path stroke="#85491b" stroke-width="6"/><path stroke="#fff591" stroke-width="3"/>';
+      this.targets=cells;
+      document.body.append(this.arc);
+      const arc=this.arc;
+      arc.animate({opacity:[1,.85,1,0]},this.c.liftMs).onfinish=()=>arc.remove();
+    }
     if (a.kind==='bomb') this.explode(a);
     if (a.kind==='arrow') {
       this.shoot(a,a.id==='arrow' && a.column);
@@ -116,6 +128,26 @@ const WeaponArt = {
     });
   },
 
+  // 用剑身自身的画布变换追踪剑尖，包含镜头缩放、击退和抖动。
+  connect(ctx,sharp) {
+    if (!this.arc?.isConnected) return;
+    const canvas=ctx.canvas, r=canvas.getBoundingClientRect();
+    const point=(x,y)=>{
+      const p=new DOMPoint(x,y).matrixTransform(ctx.getTransform());
+      return [r.x+p.x*r.width/canvas.width,r.y+p.y*r.height/canvas.height];
+    };
+    const [x,y]=sharp?point(216,23):point(206,30);
+    const [cx,cy]=point(85,82);
+    this.heroAnchor={getBoundingClientRect:()=>new DOMRect(cx-22,cy-40,44,80)};
+    const d=this.targets.map(i=>{
+      const [u,v]=this.center(i);
+      let line='M'+x+' '+y;
+      for (let j=1;j<8;j++) line+=' L'+(x+(u-x)*j/8+(j%2?9:-9))+' '+(y+(v-y)*j/8);
+      return line+' L'+u+' '+v;
+    }).join(' ');
+    for (const path of this.arc.children) path.setAttribute('d',d);
+  },
+
   // 覆盖尚在闪红的错误数字，闪电独立绘制。
   write(i,bolt) {
     const cell=document.getElementById('board').children[i];
@@ -124,9 +156,7 @@ const WeaponArt = {
     cell.textContent=Game.answer[i];
     cell.animate({color:['#c63b19','#181511'],background:['#ffce6a','transparent'],scale:[.55,1.15,1]},this.c.burstMs);
     if (bolt) {
-      const [x,y,w]=this.center(i);
-      this.sprite('<svg viewBox="0 0 100 100"><path stroke="#75451e" fill="#ffdb52" d="M54 1L36 49H48L39 99L65 39H52Z"/></svg>',
-        x,y-w*1.5,w*3,{opacity:[1,.5,1,0]},this.c.burstMs);
+      cell.animate({boxShadow:['inset 0 0 22px #ffbc18','none']},this.c.burstMs);
     }
     UI.highlight();
   },

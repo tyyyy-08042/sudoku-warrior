@@ -28,12 +28,29 @@ const Weapons = {
     Tips.learn(document.getElementById('slots').children[i],item,Config.items.keys[i]);
   },
 
-  // 背包满时先让玩家选择，空位则直接从怪物处飞入。
+  // 在胜利快照前抽一次。归还动画尚未结束时，被偷的格子也算占用。
+  rollDrop() {
+    const {spec,level,slots}=Game, c=Config.rewards;
+    if (spec.boss || spec.rule || spec.robbery || spec.witch || Magic.skipped ||
+        spec.weaponPaid || spec.weaponReward!==undefined) return;
+    const free=slots.filter((id,i)=>!id && Skills.stolen?.index!==i).length;
+    const hard=Config.mode==='hard', pity=hard?Config.hard.pity:c.pity;
+    const rate=(hard?Config.hard.drop:1)*c.rates[Config.chapter(level)-1]*(free===1?c.lastSlotFactor:1);
+    const first=level===Config.firstLevel;
+    const hit=free>0 && (first || Game.misses>=pity || Math.random()<rate);
+    spec.weaponReward=hit ? (first?'bomb':this.c.drops[Mobs.id] || 'bomb') : null;
+    Game.misses=hit ? 0 : Math.min(pity,Game.misses+1);
+  },
+
   async drop(done) {
-    const id = this.c.drops[Mobs.id] || 'bomb';
-    const index = Game.slots.indexOf(null);
-    if (index >= 0) await WeaponArt.fly(id,index);
-    Items.exchange(done,Config.items.types[id]);
+    const id=Game.spec.weaponReward;
+    const index=Game.slots.findIndex((item,i)=>!item && Skills.stolen?.index!==i);
+    if (!id || index<0) return;
+    await WeaponArt.fly(id,index);
+    Game.slots[index]=id;
+    Items.refresh();
+    this.learned(id,index);
+    done();
   },
 
   // 反弹盾不能重复架起。直接使用的道具无需棋盘目标。

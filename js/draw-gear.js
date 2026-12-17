@@ -106,7 +106,7 @@ const GearArt = (() => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 96;
       const item = Game.gear[slot];
-      Tips.set(canvas,item?.name,item && Gear.effect(item));
+      Tips.set(canvas,item?.name,item && Gear.effect(item),Gear.detail(item));
       if (item) icon(canvas, slot, item);
       else canvas.className = 'empty';
       row.append(canvas);
@@ -186,7 +186,7 @@ const GearArt = (() => {
     // 魔王反击时双角也会逼近，勇士提前竖剑格挡。
     const distance = s.heroX - (s.final ? Math.min(0, s.enemyX) : 0);
     const guard = s.brace * Math.min(1, Math.max(0, (distance - 72) / 100));
-    pivot(85, 82, (s.raise ? -.66 : 0) + fall * a.dropArmAngle + guard * 0.55);
+    pivot(85, 82, (s.raise ? -.31 : 0) + fall * a.dropArmAngle + guard * 0.55);
     ink('M85 82 L107 89 L135 76', 5);
     // 靠近怪物时将剑竖起，避免剑尖穿过怪物。
     pivot(135, 76, -guard * 1.38 + (s.correct ? s.swing * a.swordAngle * (s.bound ? Config.skills.swingScale : 1) : 0) + fall * a.dropSwordAngle);
@@ -198,6 +198,7 @@ const GearArt = (() => {
       }
       if (s.combo || s.raise) WeaponArt.flame(ctx,s);
       blade(ctx, s.gear?.weapon, s.now, ink);
+      if (s.raise) WeaponArt.connect(ctx,s.gear?.weapon===Config.gear.weapon[1]);
     }
     if (!s.magic && !s.death && !guard) ink('M197 16 L201 7 M214 22 L224 16 M216 35 L226 37', 2);
     ctx.restore();

@@ -12,13 +12,12 @@ const Robbery = {
       }]]);
   },
 
-  // 商店按章节独立配置空格与每次命中秒数。
+  // 商店按章节独立配置空格与标准秒数。
   spec(level) {
     this.pending = false;
     const c = this.c, holes = c.holes[Config.chapter(level)-1];
     const initial = Math.ceil(holes*c.ratio);
-    const rate = c.rates[Config.chapter(level)-1];
-    const seconds = Config.scaleTime(initial*rate*c.duration,level,true);
+    const seconds = Config.scaleTime(c.seconds[Config.chapter(level)-1]);
     return {...Config.stages.at(-1),holes,initial,seconds,boss:true,robbery:true,
       duration:()=>seconds};
   },

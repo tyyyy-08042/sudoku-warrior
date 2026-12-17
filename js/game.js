@@ -78,6 +78,9 @@ const Game = {
       Diary.begin(this.debugRun && params.get('diary') === 'reset');
       this.startedAt = Date.now();
       this.newBest = false;
+      this.misses = 0;
+      this.pace = {...Config.pace.initial};
+      this.boltShown = false;
       this.slots.fill(null);
       if (this.debugRun) Weapons.debug(params);
       Weapons.seen.clear();
@@ -111,6 +114,8 @@ const Game = {
       level, hp, spec, frozenPull: null, status: 'playing', seconds: spec.seconds,
       deadline: Date.now() + spec.seconds * 1000
     });
+    spec.startElapsed = Date.now()-this.startedAt;
+    spec.manual = 0;
     this.shielded = Math.max(this.shielded, this.gear.shield?.layers || 0) + this.story.nextShield;
     spec.firstCrit = this.story.nextCrit;
     this.story.nextCrit = false;
@@ -148,6 +153,15 @@ const Game = {
     }
   },
 
+  // 总用时已扣除介绍、暂停和离线时间，怀表不会暂停它。
+  recordPace() {
+    const {rule,robbery,witch,manual,startElapsed}=this.spec, c=Config.pace;
+    if (rule || robbery || witch || Magic.skipped || manual<c.minimum) return;
+    const seconds=(Date.now()-this.startedAt-startElapsed)/1000;
+    const sample=Math.min(seconds/(manual*c.perCell[this.level-1]),c.cap*c.ratio());
+    this.pace={used:this.pace.used*c.keep+sample,ref:this.pace.ref*c.keep+1};
+  },
+
   // 保存胜负确定时的吸引进度。
   finish(status) {
     Weapons.cancel();
@@ -157,6 +171,8 @@ const Game = {
     Magic.resume();
     if (status === 'lost') Magic.item = null;
     this.frozenPull = this.getPullProgress();
+    if (status==='lost') this.pace={...Config.pace.initial};
+    else this.recordPace();
     this.status = status;
     Guide.clear();
     Mobs.clear();
@@ -166,6 +182,7 @@ const Game = {
       Endings.capture();
     }
     if (status !== 'lost') Achievements.win();
+    if (status==='won') Weapons.rollDrop();
     Save.finish(status);
     if (status === 'lost') {
       // 阵亡后只有倒地和吐剑动画继续使用旧外观。
@@ -203,6 +220,7 @@ const Game = {
       }
       return false;
     }
+    if (!hint) this.spec.manual++;
     this.resolve(i, beforeBonus);
     return true;
   },
@@ -215,8 +233,8 @@ const Game = {
     Guide.clear();
     this.board[i] = digit;
     const cap = Magic.wall() + this.spec.seconds * 1000;
-    const bonus = Config.correctSeconds[Number(this.level > Config.chapterSize)] + hit.seconds;
-    if (source === 'manual' && this.seconds < this.spec.seconds && this.deadline < cap) {
+    const bonus = (Config.mode==='hard' ? 0 : Config.correctSeconds[Number(this.level > Config.chapterSize)]) + hit.seconds;
+    if (bonus && source === 'manual' && this.seconds < this.spec.seconds && this.deadline < cap) {
       beforeBonus?.(bonus);
       this.deadline = Math.min(cap, this.deadline + bonus * 1000);
       this.seconds = Math.ceil((this.deadline - Magic.wall()) / 1000);
@@ -226,6 +244,7 @@ const Game = {
       this.damage = Math.min(this.monsterHp, Robbery.damage(this.sword + (this.spec.enchanted || 0)) * (this.spec.witch ? hit.factor : 1));
       this.critical = false;
       this.monsterHp -= this.damage;
+      Combo.landed();
     } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite());
     this.checkVictory();
   },

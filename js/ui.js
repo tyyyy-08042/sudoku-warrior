@@ -235,6 +235,7 @@ const UI = (() => {
       };
       get('keys').append(key);
     }
+    if (!restoring) Pace.ready();
     const won=Game.status==='won';
     refresh(false,won);
     if (won) return;
@@ -286,6 +287,11 @@ const UI = (() => {
     dialog.oncancel = event => event.preventDefault();
     Items.init(refresh);
     get('continue').onclick = () => {
+      const button=get('continue');
+      if (button.dataset.cash) {
+        ShopArt.cashOut(Number(button.dataset.cash));
+        delete button.dataset.cash;
+      }
       get('swapMagic')?.remove();
       Items.close();
       if (Magic.rewardPending) return Magic.offer(dialog);

@@ -48,7 +48,8 @@ const Magic = {
     this.rewardPending = false;
     const choices = dialog.querySelector('#choices'), next = dialog.querySelector('#continue');
     dialog.querySelector('h2').textContent = '魔法道具';
-    next.textContent = '放弃';
+    next.textContent = Config.rewards.label(Config.rewards.magic);
+    next.dataset.cash = Config.rewards.magic;
     for (const id of cards) {
       const card = document.createElement('button');
       const [name, description] = this.cfg.types[id];
@@ -56,6 +57,7 @@ const Magic = {
       Tips.set(card,name,description);
       card.innerHTML = MagicArt.icon(id) + name + '<small>' + description + '</small>';
       const take = () => {
+        delete next.dataset.cash;
         this.item = id;
         next.click();
       };
@@ -70,7 +72,6 @@ const Magic = {
         swap.id = 'swapMagic';
         next.before(swap);
         swap.focus();
-        next.textContent = '留着原来的';
       };
       choices.append(card);
     }

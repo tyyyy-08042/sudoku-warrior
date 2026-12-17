@@ -88,9 +88,10 @@ const Tips = (() => {
     const note=paper.cloneNode(false);
     note.removeAttribute('id');
     note.className='learnTip';
-    note.textContent=[item.name,item.description,'按 '+key+' 使用'].join('\n');
+    note.textContent=typeof item==='string' ? item : [item.name,item.description,'按 '+key+' 使用'].join('\n');
     document.body.append(note);
     requestAnimationFrame(()=>{
+      if (!note.isConnected) return;
       note.showPopover();
       place(button,note);
       setTimeout(()=>note.remove(),Config.weapons.noticeMs);

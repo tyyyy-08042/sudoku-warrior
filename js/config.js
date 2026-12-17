@@ -1,4 +1,9 @@
 const Config = {
+  rewards: {
+    rates:[.35,.60,.80], lastSlotFactor:.5, pity:2, missGold:10,
+    ordinary:15, magic:30, gift:10,
+    label(amount) { return '不要，换 '+amount+' 金币'; }
+  },
   hearts: { flight:700, gap:150, breakMs:600, pulse:1150, bounce:440, flash:320 },
   slot: {
     odds:{777:8,coin:12,heart:12,bomb:10,skull:10,pair:33,none:15},
@@ -11,7 +16,7 @@ const Config = {
     first:7, spin:3100, dark:1000, closeup:680, farewell:2300, limbMs:900,
     goldMin:40, goldMax:150, fallback:150, cost:2, footGold:100, penalty:10,
     eyeCost:1, crit:.2, levels:3, sanity:3, gift:50, loot:100, heal:1,
-    fights:[[34,.9,230],[42,1,215]], drain:15000, easy:20000, reach:7000, shake:5000,
+    fights:[[30,.8,78],[36,.8,84]], drain:15000, easy:20000, reach:7000, shake:5000,
     interval:20000, warn:1000, pot:20000, effect:10000, double:2, chew:1250
   },
   endings: {
@@ -23,7 +28,7 @@ const Config = {
     count: [3,2], weaponPrice: 30, minWeapons: 2, prices: [20,60,130], resale: [10,22,60], gear: [40,60,85], half: .5,
     pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
     bargainMs: 15000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
-    rates: [12,10.55,8.36], holes: [32,40,46], ratio: .9, duration: .9, interval: 15000, warning: 1000,
+    seconds: [70,78,82], holes: [28,34,38], ratio: .75, interval: 15000, warning: 1000,
     heal: 3, smash: 8, floor: 5, self: 5, steal: 10, weakenMs: 10000,
     loot: 50, sanity: 5, revealMs: 3000
   },
@@ -87,7 +92,7 @@ const Config = {
   maxHp: 5,
   sword: 1, swordCap: 3,
   challenge: {
-    holes: [26, 40], seconds: [210, 200], rush: 0.7, rage: 2, hpCap: 8,
+    holes: [26, 40], seconds: [72, 84], rush: 0.8, rage: 2, hpCap: 8,
     rules: {
       rage: ['狂暴', '填错扣 2 血'],
       seal: ['封印', '本关不能使用道具'],
@@ -166,7 +171,7 @@ const Config = {
     drops:{imp:'aim',shield:'reflect',bat:'fang',archer:'arrow',bomb:'bomb',thief:'steal'},
     arrowLimit:4, reflectRate:.15, minimum:2, fangHits:5, healHits:2, fangFactor:2, stealSeconds:20,
     stepMs:80, windupMs:190, maxMs:1500, stopMs:50, slowMs:400, noticeMs:3000,
-    burstMs:340, tallyMs:530, totalMs:660, liftMs:300
+    burstMs:340, tallyMs:530, totalMs:660, liftMs:620
   },
   boss: { interval: 3, scale: 1.3, zoom: 0.78, steps: 2, hopPx: 8, shakePx: 6, inset: 22, barY: -46, headStretch: 0.26 },
   pull: {
@@ -197,35 +202,43 @@ const Config = {
     fallMs: 1000, kneelPart: 0.38, kneelPx: 16, fallSlidePx: 3,
     enemyInsetPx: 20, dropArmAngle: 1.8, dropSwordAngle: 0.5
   },
-  modes: { easy: ['轻松',1.25], normal: ['普通',1], hard: ['困难',.75] },
+  modes: { easy: ['轻松',1.6,1.43,.68], normal: ['普通',1.62,1.28,1.3], hard: ['困难',1.6,1.22,1.22] },
   mode: 'normal',
   helpDelay: 500, demoMs: 3600, tipDelay: 100, wrongDamage: 1,
-  // 仅主线第一章免除困难缩时，额外战斗沿用选择的倍率。
-  scaleTime(seconds, level, extra = false) {
-    const factor = !extra && level <= this.chapterSize && this.mode === 'hard' ? 1 : this.modes[this.mode][1];
-    return Math.round(seconds * factor);
+  hard: { firstMs:5000, gap:.7, reaction:.75, drop:.6, pity:3 },
+  pace: {
+    initial:{used:1.6,ref:1}, min:.3, max:4, floor:20, keep:.8, cap:2.5, minimum:4,
+    perCell:[4.5,5.8,5.5,4.9,5.1,5.8,7.8,7.9,7.5,7.8,7.6,7.9,7.9,8,8,8.3,8.6,9],
+    ratio() {
+      const {used,ref}=Game.pace || this.initial;
+      return Math.min(this.max,Math.max(this.min,used/ref));
+    }
+  },
+  scaleTime(seconds) {
+    const [,slack,slow,fast]=this.modes[this.mode], q=this.pace.ratio();
+    return Math.max(this.pace.floor,Math.round(seconds*q**(q>1?slow:fast)*slack));
   },
   stages: [
-    { size: 4, rows: 2, cols: 2, holes: 6, seconds: 100 }, // 1
-    { size: 6, rows: 2, cols: 3, holes: 10, seconds: 126 }, // 2
-    { size: 6, rows: 2, cols: 3, holes: 12, seconds: 162 }, // 3
-    { size: 6, rows: 2, cols: 3, holes: 13, seconds: 170 }, // 4
-    { size: 6, rows: 2, cols: 3, holes: 14, seconds: 160 }, // 5
-    { size: 6, rows: 2, cols: 3, holes: 16, seconds: 192 }, // 6
-    { size: 9, rows: 3, cols: 3, holes: 24, seconds: 220 }, // 7
-    { size: 9, rows: 3, cols: 3, holes: 26, seconds: 220 }, // 8
-    { size: 9, rows: 3, cols: 3, holes: 28, seconds: 215 }, // 9
-    { size: 9, rows: 3, cols: 3, holes: 30, seconds: 215 }, // 10
-    { size: 9, rows: 3, cols: 3, holes: 32, seconds: 210 }, // 11
-    { size: 9, rows: 3, cols: 3, holes: 34, seconds: 210 }, // 12
-    { size: 9, rows: 3, cols: 3, holes: 36, seconds: 210 }, // 13
-    { size: 9, rows: 3, cols: 3, holes: 38, seconds: 210 }, // 14
-    { size: 9, rows: 3, cols: 3, holes: 40, seconds: 210 }, // 15
-    { size: 9, rows: 3, cols: 3, holes: 42, seconds: 210 }, // 16
-    { size: 9, rows: 3, cols: 3, holes: 44, seconds: 210 }, // 17
-    { size: 9, rows: 3, cols: 3, holes: 46, seconds: 210 }, // 18
+    { size: 4, rows: 2, cols: 2, holes: 6, seconds: 21 }, // 1
+    { size: 6, rows: 2, cols: 3, holes: 10, seconds: 29 }, // 2
+    { size: 6, rows: 2, cols: 3, holes: 12, seconds: 35 }, // 3
+    { size: 6, rows: 2, cols: 3, holes: 13, seconds: 32 }, // 4
+    { size: 6, rows: 2, cols: 3, holes: 14, seconds: 32 }, // 5
+    { size: 6, rows: 2, cols: 3, holes: 16, seconds: 40 }, // 6
+    { size: 9, rows: 3, cols: 3, holes: 24, seconds: 63 }, // 7
+    { size: 9, rows: 3, cols: 3, holes: 26, seconds: 69 }, // 8
+    { size: 9, rows: 3, cols: 3, holes: 28, seconds: 72 }, // 9
+    { size: 9, rows: 3, cols: 3, holes: 29, seconds: 68 }, // 10
+    { size: 9, rows: 3, cols: 3, holes: 30, seconds: 73 }, // 11
+    { size: 9, rows: 3, cols: 3, holes: 32, seconds: 76 }, // 12
+    { size: 9, rows: 3, cols: 3, holes: 34, seconds: 77 }, // 13
+    { size: 9, rows: 3, cols: 3, holes: 36, seconds: 77 }, // 14
+    { size: 9, rows: 3, cols: 3, holes: 37, seconds: 77 }, // 15
+    { size: 9, rows: 3, cols: 3, holes: 38, seconds: 81 }, // 16
+    { size: 9, rows: 3, cols: 3, holes: 40, seconds: 81 }, // 17
+    { size: 9, rows: 3, cols: 3, holes: 42, seconds: 92 }, // 18
   ],
-  hpRatio: [.7,.9,1],
+  hpRatio: [.7,.75,.75],
   mobs: {
     randomPools: [
       { levels: [11], exclude: ['thief'] },
@@ -254,7 +267,7 @@ const Config = {
     const stage = rule ? this.stages.at(-1) : this.stages[level-1];
     const holes = rule ? c.holes[index] ?? c.holes[0] : stage.holes;
     const seconds = rule ? (c.seconds[index] ?? c.seconds[0]) * (rule === 'rush' ? c.rush : 1) : stage.seconds;
-    const duration = this.scaleTime(seconds, level, !!rule);
+    const duration = this.scaleTime(seconds);
     const final = !rule && level === this.lastLevel;
     return {
       ...stage, seconds: duration, holes, rule, final,

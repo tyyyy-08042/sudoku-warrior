@@ -28,6 +28,8 @@ const Save = {
           !Number.isInteger(g.level) || g.level<1 || g.level>Config.lastLevel || !(g.hp>0) ||
           g.board.length!==g.spec.size**2 || g.answer.length!==g.board.length ||
           !g.route.levels || !g.story || g.slots.length!==Config.items.slots) return;
+      g.misses ??= 0;
+      Pace.restore(data);
       return data;
     } catch {}
   },
@@ -53,7 +55,7 @@ const Save = {
     if (this.debug || Game.debugRun || this.loading || !Game.startedAt ||
         ['lost','cleared','start'].includes(Game.status)) return;
     const f=this.fields, wall=Magic.lesson?.wall??Date.now(), now=Magic.lesson?.start??performance.now();
-    const game=f(Game,'level hp maxHp healthBonus gold sword bonus baseCrit shielded story gear slots route newBest comboSeeded board answer remaining monsterHp seconds status frozenPull');
+    const game=f(Game,'level misses pace boltShown hp maxHp healthBonus gold sword bonus baseCrit shielded story gear slots route newBest comboSeeded board answer remaining monsterHp seconds status frozenPull');
     const {coins,weaponFlight,...spec}=Game.spec;
     game.spec=spec;
     const skills=f(Skills,'names queue waves stolen intro ready');
@@ -95,11 +97,11 @@ const Save = {
   },
 
   // 道具逐件出队。背包满时，保留正在等待玩家处理的那一件。
-  collect(items,done,princess=false) {
+  collect(items,done,princess=false,gift=true) {
     if (!items.length) return done();
-    this.step('result',{items,princess});
+    this.step('result',{items,princess,gift});
     const item=Config.items.types[items[0]]||Config.items.advanced[items[0]];
-    Items.exchange(()=>this.collect(items.slice(1),done,princess),item);
+    Items.exchange(()=>this.collect(items.slice(1),done,princess,gift),item,gift);
   },
 
   // 重新建立配置对象引用、集合和战斗界面，避免重置本关已用次数。
@@ -190,7 +192,7 @@ const Save = {
         break;
       case 'story': StoryEvents.show(arg.key,next); break;
       case 'random': Events.random(arg.id,next,arg.wall); break;
-      case 'result': return this.collect(arg.items,arg.princess?proceed:next,arg.princess);
+      case 'result': return this.collect(arg.items,arg.princess?proceed:next,arg.princess,arg.gift);
       case 'shop': return ShopArt.render();
       case 'gate': return UI.gate(arg);
       case 'chapter': return UI.start(arg,Game.hp);

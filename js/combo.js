@@ -27,6 +27,16 @@ const Combo = {
     this.count = 0;
   },
 
+  // 实际命中后再统计，提前击杀时不会把未落下的雷算进去。
+  landed() {
+    const f=Weapons.volley;
+    if (Game.boltShown || !f) return;
+    f.landed=(f.landed || 0)+1;
+    if (Game.monsterHp>0 && Game.remaining && f.queue[0]?.bolt) return;
+    Game.boltShown=true;
+    Tips.learn(WeaponArt.heroAnchor || document.getElementById('battle'),'十连击！雷电替你填了 '+f.landed+' 格');
+  },
+
   // 抽取时只看仍然可写的格子。
   bolts() {
     this.pending = false;

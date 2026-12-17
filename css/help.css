@@ -40,3 +40,6 @@ html:has(.lesson[open]) { overflow:hidden; }
 #hearts:has(span:nth-child(7)) { font-size:min(2.3vh,19px) }
 #pause { margin-left:3px }
 #pause svg { width:15px; height:15px }
+.combatHelp { font:2vh/1.55 sans-serif; color:#785222; border-top:1px dashed #ae9876; padding-top:.6vh; }
+.lesson:has(.combatHelp)>canvas { height:15vh; }
+#intro #modes small { white-space:normal; text-wrap:balance; }

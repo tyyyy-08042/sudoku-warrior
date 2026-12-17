@@ -7,7 +7,7 @@ const Help = {
     try { mode ??= localStorage.getItem(key); } catch {}
     if (Object.hasOwn(Config.modes,mode)) Config.mode = mode;
     const row = document.getElementById('modes');
-    const subtitle = {easy:'时间多一些，慢慢想',normal:'刚刚好',hard:'时间很紧，给高手'};
+    const subtitle = {easy:'时间宽裕，慢慢想',normal:'刚刚好',hard:'越快催得越紧，填对也不加时'};
     for (const [id,[name]] of Object.entries(Config.modes)) {
       const b = document.createElement('button');
       b.innerHTML = name+'<small>'+subtitle[id]+'</small>';
@@ -26,7 +26,7 @@ const Help = {
   // 招式说明与实际战斗共用同一套参数。
   lines(id) {
     const {mobs:m,skills:s} = Config, n = Game.spec.size;
-    const limit = m.limitMs[n]/1000+' 秒内', loss = '你会少 '+m.penalty[Mobs.tier]+' 秒';
+    const limit = m.limitMs[n]*(Config.mode==='hard'?Config.hard.reaction:1)/1000+' 秒内', loss = '你会少 '+m.penalty[Mobs.tier]+' 秒';
     const mult = k => ['','','翻倍','变三倍'][k] || '变为 '+k+' 倍';
     return {
       basics:['每一行、每一列、每个粗线框里，数字都不能重复。','点一个空格，再点数字。填对一格，就砍它一刀。',
@@ -67,6 +67,7 @@ const Help = {
           (id==='basics'?['规则','操作','小心']:['它会','你要','否则'])[i]+'</b>'+line+'</p>').join('')+'</article>';
       page.append(block);
     }
+    if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>连击第 5 格起剑燃烧、伤害翻倍，第 10 格引雷填最多 2 格，填错就断。</div>');
     const ready = document.createElement('button');
     ready.textContent = '准备好了，开始';
     page.append(ready);

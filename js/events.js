@@ -68,7 +68,7 @@ const Events = (() => {
         const before = { maxHp, sword, bonus, baseCrit, hp, penalty: story.penalty };
         Save.choice(options.indexOf(option));
         const result = await option.effect(dialog.querySelector('canvas'));
-        Save.step('result',{items:result?.rewards?.map(x=>x.id)||[], princess:Save.data?.stage==='drop' && Game.spec.boss});
+        Save.step('result',{gift:result?.gift,items:result?.rewards?.map(x=>x.id)||[], princess:Save.data?.stage==='drop' && Game.spec.boss});
         UI.rebuildHearts();
         if (!result) return advance();
         caption.textContent = result.text || result;

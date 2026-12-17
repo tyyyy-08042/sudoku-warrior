@@ -22,13 +22,13 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
 .stall aside p { background:#fffef8; line-height:1.5; padding:2vh; border:2px solid; border-radius:42% 33% 36% 23% / 24% 45% 30% 42%; transform:rotate(-3deg); margin:0; position:relative; }
 .stall aside p::after { content:''; position:absolute; bottom:-1.8vh; left:44%; width:2vh; height:2vh; border-right:2px solid; background:#fffef8; transform:skew(-32deg) rotate(20deg); }
 .stall aside canvas { max-width:36vh; margin:1vh auto 0; }
-.shelf { display:grid; grid-template-columns:repeat(4,1fr); gap:2.4vh 1.4vh; height:54vh; grid-template-rows:repeat(2,1fr);
-  background:linear-gradient(transparent 94%,#332519 94% 95%,#b8956b 95% 99%,#332519 99%) 0 0/100% 50%; padding:0 1vh 2vh; }
+.shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.6vh 1.4vh; height:54vh; grid-template-rows:repeat(2,1fr);
+  background:linear-gradient(transparent 94%,#332519 94% 95%,#b8956b 95% 99%,#332519 99%) 0 0/100% 50%; padding:0 1vh 1.5vh; }
 #shop button { font-size:2.3vh; font-family:KaiTi,sans-serif; padding:1vh 2vh; }
-#shop .shelf button { display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:1vh; border-radius:6% 3% 5% 4%; }
+#shop .shelf button { display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:.55vh; min-width:0; flex:1; border-radius:6% 3% 5% 4%; }
 .shelf button:nth-child(odd) { rotate:-1deg; }
 .shelf button:nth-child(even) { rotate:.8deg; }
-.shelf button>svg,.shelf canvas { width:6vh; height:6vh; margin:0 auto; }
+.shelf button>svg,.shelf canvas { width:5vh; height:5vh; margin:0 auto; }
 .shelf small { min-height:4.4vh; display:grid; align-items:center; }
 .shelf small { font:1.68vh/1.3 'Microsoft YaHei',sans-serif; }
 .shelf b { display:flex; gap:.45em; align-items:center; }
@@ -39,7 +39,7 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
 .bag, #shop footer, .deal div, .dealBoard nav { display:flex; justify-content:center; gap:1vh; }
 #shop .bag button,.bag i { width:min(6.7vw,10vh); height:9vh; padding:.3vh; font-size:1.6vh; }
 .bag i { border:2px dashed #a39479; border-radius:6px; }
-.bag i:nth-child(5) { border-color:var(--violet); }
+.bag div:nth-child(2) i { border-color:var(--violet); }
 .bag canvas,.bag button>svg { width:4.3vh; margin:auto; }
 #shop footer { gap:3vh; margin-top:1.5vh; }
 #shop footer button { padding:1.4vh 4vh; font-size:2.9vh; }
@@ -53,3 +53,36 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
 .target { background:#ffd670; }
 .unveil { position:relative; width:45vh; overflow:hidden; }
 .unveil canvas+canvas { position:absolute; inset:0; background:#efe4cb; }
+
+/* 木牌与商品共享一组，讲价换成棋盘时一并收起。 */
+.rack { display:flex; gap:1.3vh; position:relative; padding-top:4.5vh; min-height:0; }
+.rack.item { grid-column:1/-1; }
+.rack strong { position:absolute; top:.3vh; left:50%; translate:-50%; rotate:-1deg;
+  font-size:2vh; line-height:3vh; padding:0 2.7vh; border:2px solid #51351d; border-radius:5% 3% 8% 4%;
+  background:repeating-linear-gradient(176deg,#e4bc82 0 4px,#d7a970 5px 6px); box-shadow:1px 2px #674528; }
+.rack strong::before,.rack strong::after { content:""; position:absolute; top:40%; left:7%; width:.65vh; height:.65vh;
+  border-radius:50%; background:#423931; box-shadow:0 1px #fff4; }
+.rack strong::after { left:auto; right:7%; }
+#shop .shelf button.gear { position:relative; padding-top:2vh; }
+.rack .gear::before { content:""; position:absolute; top:0; width:10vh; height:2.5vh;
+  background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 20'%3E%3Cpath d='M3 19 Q21 14 40 4 L77 19' fill='none' stroke='%23644c37' stroke-width='2'/%3E%3Ccircle cx='40' cy='5' r='4' fill='%23312e2b'/%3E%3C/svg%3E"); }
+#shop button.magic { border-color:#b89bd8; box-shadow:inset 0 0 1.6vh #cb9fee66,0 0 1vh #b390db; }
+#shop button.relic,#relics button,#relics button:disabled { background:#272026; color:#ebca84;
+  border:4px double #b18a46; border-radius:7% 4% 8% 5%; box-shadow:1px 2px #48331d; }
+#shop button.relic>svg,#relics button svg { color:#c89d50; animation:amber 5s ease-in-out infinite alternate; }
+@keyframes amber { from { filter:drop-shadow(0 0 1px #d59e36); } to { filter:drop-shadow(0 0 8px #ffbd3c); } }
+#shop .relic em { font:1.5vh sans-serif; letter-spacing:.22em; }
+#shop .shelf button.poor b { color:#962b1a; }
+#shop .shelf button.relic.poor b { color:#ffab8d; }
+#shop .shelf button.poor b::before { content:"不足"; font-size:1.5vh; }
+#shop .shelf button:disabled { opacity:.67; }
+#relics:not(:empty) { margin-top:1.4vh; padding-top:1vh; border-top:1px dashed #a38550; }
+#relics button:disabled { opacity:.75; }
+#shop .bag { gap:2vh; }
+.bag div { display:flex; align-items:center; gap:.6vh; }
+.bag strong { writing-mode:vertical-rl; font-size:2vh; letter-spacing:.2em; color:#705535; }
+.bag i { display:grid; place-items:center; }
+.bag i canvas { opacity:.22; }
+.bag button canvas { display:block; }
+.thunder { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:50;
+  stroke-linejoin:round; fill:none; filter:drop-shadow(0 0 4px #ffbd25); }

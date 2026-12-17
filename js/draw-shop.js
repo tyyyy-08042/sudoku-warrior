@@ -23,7 +23,14 @@ const ShopArt = {
   },
 
   // 从倒下的位置分散弹起，再向同一个钱包收拢。
-  async coins(amount) {
+  // 放弃时同步入账，后续步骤立即保存，动画结束时不再改动存档。
+  cashOut(amount) {
+    Game.gold+=amount;
+    this.wallet();
+    this.coins(amount,true);
+  },
+
+  async coins(amount,paid=false) {
     const from = document.getElementById('battle').getBoundingClientRect();
     const to = document.getElementById('gold').getBoundingClientRect();
     const dx = from.left+from.width*.76-to.x, dy = from.top+from.height*.64-to.y;
@@ -44,10 +51,12 @@ const ShopArt = {
       } else {
         await flight.finished;
         el.remove();
-        Game.gold += amount;
-        Game.spec.coinsPaid=true;
-        Save.step('won');
-        this.wallet();
+        if (!paid) {
+          Game.gold += amount;
+          Game.spec.coinsPaid=true;
+          Save.step('won');
+          this.wallet();
+        }
         const note = document.createElement('b');
         note.textContent = '+'+amount;
         note.className = 'coinFlight';
@@ -73,7 +82,9 @@ const ShopArt = {
   card(parent,g,own=false) {
     if (!g) return parent.append(document.createElement('i'));
     const b = this.button(parent,'',()=>own ? Shop.sell(g) : Shop.buy(g),g.sold || (own && Shop.free));
-    Tips.set(b,g.name,g.effect,g.sold ? '已售' : own ? (Shop.free ? '无法出售' : '出售可得 '+g.sell+' 金币') :
+    b.classList.add(g.kind);
+    if (g.kind==='gear') g.effect=Gear.effect(g.item);
+    Tips.set(b,g.name,g.effect,Gear.detail(g.item),g.sold ? '已售' : own ? (Shop.free ? '无法出售' : '出售可得 '+g.sell+' 金币') :
       Shop.free ? '免费领取' : (Shop.price(g)>Game.gold ? '金币不足 · ' : '')+Shop.price(g)+' 金币');
     if (g.kind === 'gear') {
       const canvas = document.createElement('canvas');
@@ -86,8 +97,9 @@ const ShopArt = {
     label.textContent = g.name;
     b.append(label);
     if (own) return;
+    if (g.kind==='relic') b.insertAdjacentHTML('beforeend','<em>整局有效</em>');
     const price = Shop.price(g);
-    b.classList.toggle('poor',price > Game.gold);
+    b.classList.toggle('poor',!g.sold && price > Game.gold);
     b.insertAdjacentHTML('beforeend','<small>'+g.effect+'</small><b>'+
       (g.sold ? '已售' : Shop.free ? '免费' : this.icon('coin')+price)+'</b>');
   },
@@ -132,6 +144,7 @@ const ShopArt = {
 
   // 全屏纸面下方按背包、魔法、装备和遗物顺序排列。
   render(line=Shop.line) {
+    document.querySelectorAll('.learnTip').forEach(note=>note.remove());
     Save.step('shop');
     this.hide();
     this.wallet();
@@ -148,12 +161,33 @@ const ShopArt = {
       portrait.width = portrait.height = 320;
       Photo.portrait(portrait,true);
     } else this.merchant(portrait);
-    for (const g of Shop.stock) this.card(el.querySelector('.shelf'),g);
-    const bag = el.querySelector('.bag');
-    for (const g of Shop.inventory()) this.card(bag,g,true);
+    const shelf=el.querySelector('.shelf');
+    for (const [kind,title] of Object.entries({item:'武器和道具',gear:'装备',magic:'魔法',relic:'遗物'})) {
+      const group=document.createElement('div');
+      group.className='rack '+kind;
+      group.innerHTML='<strong>'+title+'</strong>';
+      shelf.append(group);
+      for (const g of Shop.stock.filter(g=>g.kind===kind)) this.card(group,g);
+    }
+    const bag=el.querySelector('.bag'), goods=Shop.inventory();
+    for (const [title,count] of [['道具',Game.slots.length],['魔法',1],['装备',Gear.slots.length],['遗物',Game.relics.size]]) {
+      const group=document.createElement('div');
+      group.innerHTML='<strong>'+title+'</strong>';
+      bag.append(group);
+      if (!count) group.append('—');
+      goods.splice(0,count).forEach((g,i)=>{
+        this.card(group,g,true);
+        if (!g && title==='装备') {
+          const canvas=document.createElement('canvas'), slot=Gear.slots[i];
+          canvas.width=canvas.height=96;
+          GearArt.icon(canvas,slot,Config.gear[slot][0]);
+          group.lastChild.append(canvas);
+        }
+      });
+    }
     el.querySelector('.account').innerHTML = this.icon('coin')+Game.gold+
       '　♥ '+Game.hp+'/'+Game.maxHp+'　理智 '+Game.story.sanity+
-      (Shop.free ? '　战利品 · +'+Shop.c.loot+' 金币' : '　物品栏 · 魔法格 · 装备 · 遗物　点击出售')+
+      (Shop.free ? '　战利品 · +'+Shop.c.loot+' 金币' : '　点击背包物品出售')+
       (!Shop.free && Shop.percent!==100 ? '　现价 '+Shop.percent+'%' : '');
     Tips.set(el.querySelector('.account svg'),'金币','可在商店购买物品',Game.gold+' 枚');
     const bar = el.querySelector('footer');

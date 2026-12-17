@@ -96,7 +96,7 @@ const Slot = {
           if(exit) return leave();
           d.el.showModal();
           buttons();
-        },Config.items.types[item]);
+        },Config.items.types[item],pulls===1);
       } else if(exit) leave();
       else buttons();
     };

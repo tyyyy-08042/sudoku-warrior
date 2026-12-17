@@ -134,7 +134,11 @@ const Items = (() => {
   // 弹窗仅在倒地结束后由界面调用。
   function offer(cards) {
     Magic.rewardPending = Game.spec.boss && !Game.spec.rule && !Game.spec.final;
-    if (Magic.rewardPending) next.textContent = '放弃';
+    if (Magic.rewardPending) {
+      if (Game.level===Config.boss.interval && !cards) return Magic.offer(next.closest('dialog'));
+      next.textContent = Config.rewards.label(Config.rewards.ordinary);
+      next.dataset.cash = Config.rewards.ordinary;
+    }
     document.getElementById('picks').textContent = Magic.rewardPending ? '普通道具 · 下一轮为魔法道具' : '';
     choices.replaceChildren();
     for (let i = 0; i < cfg.choices; i++) {
@@ -160,7 +164,7 @@ const Items = (() => {
   }
 
   // 事件奖励也走原来的背包替换和飞入动画，取消即放弃道具。
-  function exchange(done, item = draw()) {
+  function exchange(done, item = draw(), gift = false) {
     const index = Game.slots.indexOf(null);
     if (index >= 0) {
       Game.slots[index] = item.id;
@@ -176,12 +180,15 @@ const Items = (() => {
     Tips.set(card,item.name,item.description);
     card.innerHTML = icon(item.id) + item.description;
     choices.append(card);
+    cancel.textContent = gift ? Config.rewards.label(Config.rewards.gift) : '取消';
     next.hidden = true;
     choose(card);
     dialog.show();
     // 完成或取消后恢复三选一的按钮行为。
     exchangeDone = accepted => {
       exchangeDone = null;
+      if (!accepted && gift) ShopArt.cashOut(Config.rewards.gift);
+      cancel.textContent = '取消';
       next.hidden = false;
       dialog.close();
       close();
@@ -207,7 +214,10 @@ const Items = (() => {
     document.body.append(flying);
     const replacing = !!Game.slots[i];
     Game.slots[i] = card.dataset.id;
-    if (!exchangeDone) Save.step('picked',Magic.rewardPending);
+    if (!exchangeDone) {
+      delete next.dataset.cash;
+      Save.step('picked',Magic.rewardPending);
+    }
     const current = flight = { flying, target };
     source.style.visibility = 'hidden';
     if (replacing) {

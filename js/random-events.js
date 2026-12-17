@@ -86,7 +86,7 @@ const RandomEvents = (() => {
   // 一次性结算选择。演出期间通用弹窗锁住其他按钮。
   async function resolve(id, index, results, canvas, rewards) {
     let delta = c.sanity[id]?.[index] || 0;
-    const result = { rewards };
+    const result = { rewards, gift:id!=='gambler' };
     let text = results[0];
     const first = index === 0;
     switch (id) {
@@ -141,7 +141,7 @@ const RandomEvents = (() => {
           if (won) {
             for (let i=0; i<c.prizes; i++) rewards.push(Items.draw());
           } else text = results[1];
-          Save.step('result',{items:rewards.map(x=>x.id)});
+          Save.step('result',{gift:false,items:rewards.map(x=>x.id)});
           await animation;
         } else Game.story.penalty += Config.events.nextSeconds;
         break;
@@ -179,7 +179,7 @@ const RandomEvents = (() => {
     });
     // 每次回调只处理队首一件。
     function collect() {
-      Save.collect(rewards.map(x=>x.id),done);
+      Save.collect(rewards.map(x=>x.id),done,false,id!=='gambler');
     }
     Events.show({ title, description, options, draw: canvas => EventArt.draw(canvas,id),
       resultMs: id === 'diary' ? c.pageMs : Config.story.resultMs }, collect);
