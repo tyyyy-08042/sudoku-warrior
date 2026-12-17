@@ -70,7 +70,8 @@ const Game = {
   start(level = Config.firstLevel, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice'].some(key => params.has(key));
+      this.debugRun = this.status === 'start' && ['level', 'time', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement'].some(key => params.has(key));
+      Achievements.reset();
       Magic.item = null;
       Magic.debug = this.debugRun && params.get('magic');
       Mobs.begin(this.debugRun ? params : null);
@@ -152,7 +153,11 @@ const Game = {
     Guide.clear();
     Mobs.clear();
     Skills.finish(status);
-    if (status === 'cleared') this.complete();
+    if (status === 'cleared') {
+      this.complete();
+      Endings.capture();
+    }
+    if (status !== 'lost') Achievements.win();
     if (status === 'lost') {
       // 阵亡后只有倒地和吐剑动画继续使用旧外观。
       Shop.reset();
@@ -175,6 +180,7 @@ const Game = {
       if (this.hitPrincess) return false;
       if (this.shielded) this.shielded--;
       else {
+        this.spec.hurt = true;
         this.hp = Math.max(0, this.hp - (this.spec.rule === 'rage' ? Config.challenge.rage : 1));
         if (!this.hp) this.finish('lost');
       }

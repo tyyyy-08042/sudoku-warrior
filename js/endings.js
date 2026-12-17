@@ -1,0 +1,255 @@
+// 只读剧情快照，判定顺序与剧情表相同。
+function endingName(story) {
+  const c = Config.endings;
+  const alive = story.princess==='救了';
+  if (alive && story.compass==='带走' && story.abby==='救了' && story.photo==='看了' &&
+      story.sanity>=c.home && !story.robbed) return '回家';
+  if (alive && story.sanity<=c.rampage) return '失控';
+  if (alive) return '引路人';
+  if (story.sanity>=c.keeper) return '守门人';
+  return '地狱之门';
+}
+
+const Endings = {
+  key: 'sudoku-warrior-endings',
+  ids: ['home','rampage','guide','keeper','hell'],
+  titles: [
+  [
+    "回家",
+    "找回丢掉的每一样东西。也别拿走别人的。"
+  ],
+  [
+    "失控",
+    "带着她，忘掉自己。"
+  ],
+  [
+    "引路人",
+    "她真的是公主吗？"
+  ],
+  [
+    "守门人",
+    "记得一切，却一个人走到最后。"
+  ],
+  [
+    "地狱之门",
+    "光，不一定是出口。"
+  ]
+],
+  lines: [
+  [
+    "面具下面，是一个绑着头巾的火柴人。",
+    "他说：'……轮到你了。'",
+    "门开了。"
+  ],
+  [
+    "罗盘的指针第一次停了下来。它指的，不是那扇门。",
+    "阿比叫了两声，朝黑暗里跑去。",
+    "你牵起公主的手。那里有一扇很小的门。",
+    "有风。有草的味道。",
+    "你低头看见了自己的手。是一双真正的手。",
+    "欢迎回家。",
+    ""
+  ],
+  [
+    "公主拉了拉你：'怎么不走了？'",
+    "你听不见她在说什么。你只觉得很饿。",
+    "",
+    "嗝。"
+  ],
+  [
+    "公主松开了你的手，先走了进去。",
+    "她回过头，笑了。",
+    "'谢谢你带我回家。'",
+    "门关上了。这一边，只剩下你。"
+  ],
+  [
+    "你想起了自己的名字。",
+    "可是，已经没有人会叫它了。",
+    "你捡起地上的面具。大小刚刚好。",
+    "下一个勇士，什么时候来呢？"
+  ],
+  [
+    "光很暖和。你走了进去。",
+    "光散了。门后是地狱。",
+    "身后传来锁门的声音。",
+    "又一个勇士醒来了。"
+  ]
+],
+  saved: {},
+
+  // 只读已知分支，重看时还原装备等级。
+  init() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.key));
+      for (const id of this.ids) if (saved?.[id]?.story && saved[id].gear) this.saved[id]=saved[id];
+    } catch {}
+    document.getElementById('collection').onclick = ()=>this.collection();
+    document.addEventListener('keydown',event=>{
+      if (!this.active || ![' ','Enter'].includes(event.key)) return;
+      event.preventDefault();
+      if (!event.repeat) this.advance();
+    });
+  },
+
+  // 数量只包含正式收集的结局。
+  count() { return Object.keys(this.saved).length; },
+
+  // 最后一击锁定同行者与穿戴情况，首看标志在写档前取得。
+  capture(forced) {
+    const {princess,compass,abby,photo,sanity,robbed} = Game.story;
+    const story = {princess,compass,abby,photo,sanity,robbed};
+    const id = forced || this.ids[this.titles.findIndex(([name])=>name===endingName(story))];
+    const gear = Object.fromEntries(Gear.slots.map(k=>[k,Config.gear[k].indexOf(Game.gear[k])]));
+    this.current = {id,story,gear};
+    this.seen = !!this.saved[id];
+    if (Game.debugRun || forced) return;
+    this.saved[id] = this.current;
+    try { localStorage.setItem(this.key,JSON.stringify(this.saved)); } catch {}
+  },
+
+  // 直达预览不生成战斗，不计纪录。默认带上分镜要求的角色。
+  preview() {
+    const params = new URLSearchParams(location.search), id = params.get('ending');
+    if (!this.ids.includes(id)) return false;
+    Game.debugRun = true;
+    Game.status = 'cleared';
+    Game.level = Config.lastLevel;
+    Game.elapsed = 0;
+    Game.hp = Config.maxHp;
+    Game.resetBoosts();
+    Shop.reset(params);
+    Gear.reset(params);
+    if (!params.has('story')) params.set('story',id==='home'?'princess,abby,photo,compass':
+      ['guide','rampage'].includes(id)?'princess':'');
+    Story.debug(params);
+    this.capture(id);
+    return true;
+  },
+
+  // 播放和重看共用一个舞台。关闭重看后返回收集册。
+  play(replay) {
+    const snap = replay || this.current;
+    this.replay = !!replay;
+    this.active = true;
+    document.activeElement?.blur();
+    document.querySelector('main').inert = true;
+    const el = this.panel = document.createElement('section');
+    el.id = 'cinema';
+    el.innerHTML = '<canvas width="1600" height="900"></canvas><p></p>';
+    this.canvas = el.firstChild;
+    this.caption = el.lastChild;
+    document.body.append(el);
+    el.animate({opacity:[0,1]},Config.endings.fadeMs);
+    if (this.replay || this.seen) {
+      const skip = document.createElement('button');
+      skip.textContent = '跳过';
+      skip.onclick = e=>{ e.stopPropagation(); this.finish(); };
+      el.append(skip);
+    }
+    el.onclick = ()=>this.advance();
+    this.shots = [0,this.ids.indexOf(snap.id)+1].flatMap(branch=>
+      this.lines[branch].map((line,index)=>({branch,index,line,snap})));
+    this.next();
+  },
+
+  // 每一幕独立计时，静默镜头按自己的时长推进。
+  next() {
+    cancelAnimationFrame(this.frame);
+    this.shot = this.shots.shift();
+    if (!this.shot) return this.finish();
+    this.start = performance.now();
+    this.typed = this.start + this.shot.line.length*Config.endings.typeMs;
+    this.paint(this.start);
+  },
+
+  // 文字与画面的动作独立，补全文字不会跳过动作。
+  paint(now) {
+    const age = Math.max(0,now-this.start), c = Config.endings;
+    const {line,branch} = this.shot;
+    if (line ? now>=this.typed+c.waitMs : age>=(branch===1?c.silentMs:Config.pull.eatMs)) return this.next();
+    this.caption.textContent = now>=this.typed ? line : line.slice(0,Math.floor(age/c.typeMs));
+    EndingArt.draw(this.canvas,this.shot,age);
+    this.frame = requestAnimationFrame(t=>this.paint(t));
+  },
+
+  // 同一次按键只完成一件事。
+  advance() {
+    if (performance.now() < this.typed) {
+      this.typed = performance.now();
+      this.caption.textContent = this.shot.line;
+    } else this.next();
+  },
+
+  // 结算与回放的返回路径分开，回放不触碰本局数据。
+  finish() {
+    cancelAnimationFrame(this.frame);
+    this.active = false;
+    this.panel.remove();
+    if (this.replay) {
+      document.querySelector('main').inert = false;
+      return this.collection();
+    }
+    const el = document.createElement('section');
+    el.id = 'settlement';
+    const time = UI.formatTime;
+    const name = this.titles[this.ids.indexOf(this.current.id)][0];
+    const gear = Object.values(Game.gear).filter(Boolean).map(g=>g.name);
+    const relics = [...Game.relics].map(id=>Config.relics.types[id][0]);
+    el.innerHTML = '<article><h2>结局 · '+name+'</h2><p>第 '+this.count()+' 个结局 / 共 '+this.ids.length+' 个</p>'+
+      '<hr><p>本局总用时：'+time(Game.elapsed)+'　最快纪录：'+(Game.fastest===null?'--:--':time(Game.fastest))+
+      (Game.newBest?'　<b>新纪录！</b>':'')+'</p><p>剩余血量：'+Game.hp+'　理智：'+Game.story.sanity+'　金币：'+Game.gold+
+      '</p><p>装备：'+(gear.join('、')||'无')+'</p><p>遗物：'+(relics.join('、')||'无')+
+      '</p><hr><button>再玩一次</button><button>回到封面</button></article>';
+    document.body.append(el);
+    const [again,cover] = el.querySelectorAll('button');
+    // 结算离开前保持背后的棋盘或封面不可聚焦。
+    function close() {
+      el.remove();
+      document.querySelector('main').inert = false;
+    }
+    again.onclick = ()=>{ close(); UI.start(); };
+    cover.onclick = ()=>{
+      close();
+      Game.status = 'start';
+      Game.story = Story.fresh();
+      Shop.reset();
+      document.getElementById('play').hidden = true;
+      document.getElementById('intro').hidden = false;
+      document.getElementById('best').textContent = UI.bestText();
+      delete document.body.dataset.chapter;
+      delete document.body.dataset.light;
+      Diary.init();
+      Anim.cover();
+    };
+  },
+
+  // 封面的两个册子共用关闭和焦点管理。
+  archive(title,kind) {
+    const el = document.createElement('dialog');
+    el.className = 'archive';
+    el.innerHTML = '<h2>'+title+'</h2><div class="'+kind+'"></div><button>关闭</button>';
+    el.lastChild.onclick = ()=>el.close();
+    el.onclose = ()=>el.remove();
+    document.body.append(el);
+    el.showModal();
+    return el.querySelector('div');
+  },
+
+  // 缩略图从对应分镜绘制，不另存图片。
+  collection() {
+    const list = this.archive('结局收集','album');
+    this.ids.forEach((id,i)=>{
+      const [name,hint] = this.titles[i], snap = this.saved[id];
+      const b = document.createElement('button');
+      list.append(b);
+      if (!snap) {
+        b.disabled = true;
+        b.innerHTML = '<strong>?</strong><small>'+hint+'</small>';
+        return;
+      }
+      b.innerHTML = '<canvas width="400" height="225"></canvas>'+name;
+      EndingArt.draw(b.firstChild,{snap,branch:i+1,index:[5,1,1,3,1][i]},Config.endings.motionMs);
+      b.onclick = ()=>{ list.closest('dialog').close(); this.play(snap); };
+    });
+  }
+};

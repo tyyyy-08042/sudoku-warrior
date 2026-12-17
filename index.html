@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>数独勇士</title>
-  <link rel="stylesheet" href="css/style.css?v=v0.8.7">
-  <link rel="stylesheet" href="css/items.css?v=v0.8.7">
-  <link rel="stylesheet" href="css/story.css?v=v0.8.7">
-  <link rel="stylesheet" href="css/diary.css?v=v0.8.7">
-  <link rel="stylesheet" href="css/shop.css?v=v0.8.7">
+  <link rel="stylesheet" href="css/style.css?v=v0.9">
+  <link rel="stylesheet" href="css/items.css?v=v0.9">
+  <link rel="stylesheet" href="css/story.css?v=v0.9">
+  <link rel="stylesheet" href="css/diary.css?v=v0.9">
+  <link rel="stylesheet" href="css/shop.css?v=v0.9">
+  <link rel="stylesheet" href="css/endings.css?v=v0.9">
 </head>
 <body>
   <main>
@@ -16,7 +17,11 @@
       <h1>数独勇士</h1>
       <canvas id="cover" width="960" height="320"></canvas>
       <button id="start">开始闯关</button>
-      <button id="readDiary" hidden>日记</button>
+      <nav id="library">
+        <button id="readDiary" hidden>日记</button>
+        <button id="collection">结局收集</button>
+        <button id="badges">成就</button>
+      </nav>
       <p id="best"></p>
       <small>点格子 + 数字键 / 数字按钮填数 · 方向键移动 · Q W E R 使用道具 · T 使用魔法</small>
     </section>
@@ -41,44 +46,47 @@
     <div id="picks"></div>
     <div id="choices"></div>
     <p></p>
-    <p id="resultHp" hidden></p>
     <p id="resultBest"></p>
     <p id="record" hidden>新纪录！</p>
     <button id="accept" hidden>接受挑战<small>成功获得高级奖励 · 失败阵亡</small></button>
     <button id="cancel" hidden>取消</button>
     <button id="continue"></button>
   </dialog>
-  <script src="js/config.js?v=v0.8.7"></script>
-  <script src="js/sudoku.js?v=v0.8.7"></script>
-  <script src="js/skills.js?v=v0.8.7"></script>
-  <script src="js/gear.js?v=v0.8.7"></script>
-  <script src="js/draw-gear.js?v=v0.8.7"></script>
-  <script src="js/events.js?v=v0.8.7"></script>
-  <script src="js/story.js?v=v0.8.7"></script>
-  <script src="js/princess.js?v=v0.8.7"></script>
-  <script src="js/story-events.js?v=v0.8.7"></script>
-  <script src="js/draw-story.js?v=v0.8.7"></script>
-  <script src="js/draw-photo.js?v=v0.8.7"></script>
-  <script src="js/mobs.js?v=v0.8.7"></script>
-  <script src="js/draw-mobs.js?v=v0.8.7"></script>
-  <script src="js/game.js?v=v0.8.7"></script>
-  <script src="js/draw-magic.js?v=v0.8.7"></script>
-  <script src="js/magic.js?v=v0.8.7"></script>
-  <script src="js/items.js?v=v0.8.7"></script>
-  <script src="js/ui.js?v=v0.8.7"></script>
-  <script src="js/draw-fire.js?v=v0.8.7"></script>
-  <script src="js/draw-chain.js?v=v0.8.7"></script>
-  <script src="js/draw-extra.js?v=v0.8.7"></script>
-  <script src="js/draw.js?v=v0.8.7"></script>
-  <script src="js/anim.js?v=v0.8.7"></script>
+  <script src="js/config.js?v=v0.9"></script>
+  <script src="js/sudoku.js?v=v0.9"></script>
+  <script src="js/skills.js?v=v0.9"></script>
+  <script src="js/gear.js?v=v0.9"></script>
+  <script src="js/draw-gear.js?v=v0.9"></script>
+  <script src="js/events.js?v=v0.9"></script>
+  <script src="js/story.js?v=v0.9"></script>
+  <script src="js/princess.js?v=v0.9"></script>
+  <script src="js/story-events.js?v=v0.9"></script>
+  <script src="js/draw-story.js?v=v0.9"></script>
+  <script src="js/draw-photo.js?v=v0.9"></script>
+  <script src="js/mobs.js?v=v0.9"></script>
+  <script src="js/draw-mobs.js?v=v0.9"></script>
+  <script src="js/game.js?v=v0.9"></script>
+  <script src="js/draw-magic.js?v=v0.9"></script>
+  <script src="js/magic.js?v=v0.9"></script>
+  <script src="js/items.js?v=v0.9"></script>
+  <script src="js/ui.js?v=v0.9"></script>
+  <script src="js/draw-fire.js?v=v0.9"></script>
+  <script src="js/draw-chain.js?v=v0.9"></script>
+  <script src="js/draw-extra.js?v=v0.9"></script>
+  <script src="js/draw.js?v=v0.9"></script>
+  <script src="js/anim.js?v=v0.9"></script>
   <dialog id="journal" class="page"><h2>日记</h2><ol></ol><form method="dialog"><button>关闭</button></form></dialog>
-  <script src="js/diary.js?v=v0.8.7"></script>
-  <script src="js/draw-events.js?v=v0.8.7"></script>
-  <script src="js/random-events.js?v=v0.8.7"></script>
-  <script src="js/shop.js?v=v0.8.7"></script>
-  <script src="js/relics.js?v=v0.8.7"></script>
-  <script src="js/robbery.js?v=v0.8.7"></script>
-  <script src="js/draw-shop.js?v=v0.8.7"></script>
-  <script src="js/main.js?v=v0.8.7"></script>
+  <script src="js/diary.js?v=v0.9"></script>
+  <script src="js/draw-events.js?v=v0.9"></script>
+  <script src="js/random-events.js?v=v0.9"></script>
+  <script src="js/shop.js?v=v0.9"></script>
+  <script src="js/relics.js?v=v0.9"></script>
+  <script src="js/robbery.js?v=v0.9"></script>
+  <script src="js/draw-shop.js?v=v0.9"></script>
+  <script src="js/achievements.js?v=v0.9"></script>
+  <script src="js/endings.js?v=v0.9"></script>
+  <script src="js/draw-endings.js?v=v0.9"></script>
+  <script src="js/draw-home.js?v=v0.9"></script>
+  <script src="js/main.js?v=v0.9"></script>
 </body>
 </html>

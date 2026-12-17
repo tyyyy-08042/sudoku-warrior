@@ -83,6 +83,7 @@ const Relics = {
     this.wake();
     if (id === 'dice') return this.roll();
     this.count++;
+    Game.spec.hurt = true;
     Game.hp -= this.c.cost;
     for (let n=0;n<this.c.cells && Game.status==='playing';n++) {
       const move = Skills.sample(Mobs.candidates(),1)[0];
@@ -128,6 +129,7 @@ const Relics = {
     }
     if (value === 5) spec.enchanted = c.sword;
     if (value === 6) {
+      Achievements.unlock('命运之六');
       Game.monsterHp = spec.boss ? Math.max(0,Game.monsterHp-Math.ceil(spec.initial*c.fraction)) : 0;
       Game.checkVictory();
     }

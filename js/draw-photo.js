@@ -2,18 +2,19 @@ const Photo = (() => {
   // 用渐变填出圆润的脸、衣服和手臂。
   function portrait(canvas,solo=false) {
     const ctx = canvas.getContext('2d');
+    const dark = solo===true;
     // 同一光源下的椭圆体。
     function oval(x,y,w,h,light,shade=light) {
-      const g = ctx.createRadialGradient(x-w*.3,y-h*.35,0,x,y,Math.max(w,h));
+      const g = ctx.createRadialGradient(x-w*.3,y+h*(dark?.72:-.35),0,x,y,Math.max(w,h));
       g.addColorStop(0,light);
-      g.addColorStop(1,shade);
+      g.addColorStop(1,dark?'#0e0e13':shade);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.ellipse(x,y,w,h,0,0,2*Math.PI);
       ctx.fill();
     }
     // 父母微微向中间倾斜，小男孩站在前面。
-    function person(x,y,scale,tilt,shirt,shadow,mother=false) {
+    function person(x,y,scale,tilt,shirt,shadow,mother=false,arms=0,rightArm=arms) {
       ctx.save();
       ctx.translate(x,y);
       ctx.rotate(tilt);
@@ -21,8 +22,13 @@ const Photo = (() => {
       if (mother) oval(0,38,94,122,'#80523e','#41291e');
       for (const side of [-1,1]) {
         oval(side*45,308,40,131,'#797873','#383737');
+        ctx.save();
+        ctx.translate(side*82,114);
+        ctx.rotate(-side*(side>0?rightArm:arms));
+        ctx.translate(-side*82,-114);
         oval(side*95,171,31,91,shirt,shadow);
         oval(side*95,252,23,26,'#ffe1b7','#c98559');
+        ctx.restore();
       }
       oval(0,164,99,119,shirt,shadow);
       oval(0,67,35,31,'#ffdbac','#b87252');
@@ -34,6 +40,16 @@ const Photo = (() => {
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#513327';
       ctx.lineCap = 'round';
+      if (dark) {
+        for (const side of [-1,1]) {
+          oval(side*32,7,15,11,'#978778','#272027');
+          oval(side*32,5,9,11,'#0b090b');
+        }
+        ctx.strokeStyle = '#251d21';
+        ctx.stroke(new Path2D('M-17 40 Q0 36 17 40'));
+        ctx.restore();
+        return;
+      }
       ctx.stroke(new Path2D('M-43 6 Q-32 -9 -21 6 M21 6 Q32 -9 43 6'));
       oval(-45,23,13,7,'#e99078','#efa57d');
       oval(45,23,13,7,'#e99078','#efa57d');
@@ -42,6 +58,11 @@ const Photo = (() => {
       ctx.fillStyle = '#fff5d5';
       ctx.fill(new Path2D('M-23 31 Q0 38 23 31 Q0 48 -23 31'));
       ctx.restore();
+    }
+    if (typeof solo === 'function') return solo(person,oval);
+    if (dark) {
+      ctx.fillStyle = '#08080b';
+      ctx.fillRect(0,0,320,320);
     }
     if (solo) return person(160,130,1.2,-.04,'#ffda7b','#b8763b');
     ctx.fillStyle = '#fff7de';

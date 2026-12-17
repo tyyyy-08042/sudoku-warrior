@@ -190,7 +190,9 @@ const ShopArt = {
     board.style.setProperty('--size',n);
     answer.forEach((d,i)=>{
       const cell = document.createElement('span');
-      if (i%n===target%n || Math.floor(i/n)===Math.floor(target/n) || Sudoku.box(i,spec)===Sudoku.box(target,spec)) {
+      if (i%n%spec.cols===0) cell.style.borderLeft='2px solid';
+      if (Math.floor(i/n)%spec.rows===0) cell.style.borderTop='2px solid';
+      if (i===target || d) {
         cell.textContent = i===target ? '?' : d;
         cell.className = i===target ? 'target' : 'clue';
       }
@@ -258,6 +260,7 @@ const ShopArt = {
     this.hide();
     const el = this.panel = document.createElement('section');
     el.id = 'shop';
+    el.className = 'blackout';
     el.innerHTML = '<div class="unveil"><canvas width="320" height="320"></canvas>'+
       '<canvas width="160" height="160"></canvas></div><h2>斗篷滑落下来。里面是你自己的脸。</h2>';
     document.body.append(el);

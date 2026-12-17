@@ -65,14 +65,13 @@ const Anim = (() => {
 
   // 超时立即吞食，最后一击则先收招。
   function finish(done) {
-    const cleared = Game.status === 'cleared';
-    const won = cleared || Game.status === 'won';
+    const won = Game.status === 'cleared' || Game.status === 'won';
     const now = performance.now();
     if (!Game.seconds) {
       queued = action = entryStart = null;
       resetHeart();
     }
-    ending = { won, cleared, eaten: !Game.seconds, done, start: action ? (queued || action).start + action.duration : now };
+    ending = { won, eaten: !Game.seconds, done, start: action ? (queued || action).start + action.duration : now };
   }
 
   // 计算冲刺、挥动、命中反馈和两次心形闪烁。
@@ -199,11 +198,6 @@ const Anim = (() => {
         else if (ending.won) s.defeat = t;
         else s.death = t;
         if (ending.won && t > 0 && ending.done) Shop.drop();
-        if (ending.cleared) {
-          s.celebrate = clamp((now - ending.start - a.fallMs) / Config.finale.celebrateMs);
-          s.heroX += (120 - s.heroX) * ease(t);
-          s.shield = false;
-        }
         s.brace *= 1 - Math.max(s.death, s.defeat, s.swallow);
       }
     }
@@ -223,8 +217,9 @@ const Anim = (() => {
     }
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);
+    if (canvas !== battle && Endings.saved.home) EndingArt.leaf(canvas,now);
     if (canvas === battle) SkillArt.draw(s, battle);
-    if (ending?.done && !Skills.stolen && (s.eat === 1 || s.death === 1 || (s.celebrate ?? s.defeat) === 1)) {
+    if (ending?.done && !Skills.stolen && (s.eat === 1 || s.death === 1 || s.defeat === 1)) {
       ending.done();
       ending.done = null;
     }
@@ -246,5 +241,5 @@ const Anim = (() => {
     Magic.mouth = .18 + .72 * Game.getPullProgress();
   }
 
-  return { interrupt, init, enter, strike, finish, pushBack, resetHeart };
+  return { eat, cover() { canvas = document.getElementById("cover"); ending = null; }, interrupt, init, enter, strike, finish, pushBack, resetHeart };
 })();

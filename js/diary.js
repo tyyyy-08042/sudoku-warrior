@@ -42,6 +42,7 @@ const Diary = (() => {
     Game.story.diaryPages++;
     if (!Game.debugRun) {
       saved = current;
+      if (saved === pages.length) Achievements.unlock('读完日记');
       try { localStorage.setItem(key, String(saved)); } catch {}
     }
     const dialog = canvas.closest('dialog');
@@ -51,5 +52,5 @@ const Diary = (() => {
     return text;
   }
 
-  return { init, begin, read, get available() { return current < pages.length; } };
+  return { init, begin, read, get complete() { return saved === pages.length; }, get available() { return current < pages.length; } };
 })();

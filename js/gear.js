@@ -32,6 +32,7 @@ const Gear = {
   // 盾的补充留到进入下一关时执行。
   equip(slot, item) {
     Game.gear[slot] = item;
+    Achievements.equipped();
     if (slot === 'head') this.updateHealth();
   },
 
@@ -39,6 +40,7 @@ const Gear = {
   strike(factor) {
     const sword = Game.gear.weapon;
     Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < Game.baseCrit + (sword?.rate || 0));
+    if (Game.critical) Achievements.critical();
     if (factor) Game.spec.firstCrit = false;
     const damage = (Game.sword + (Game.spec.enchanted || 0)) * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
     Game.damage = Math.min(Game.monsterHp, Robbery.damage(damage));

@@ -1,10 +1,14 @@
 UI.init();
+Endings.init();
+Achievements.init();
 
 // 验收入口只接受正整数关卡，其他情况停留在封面。
 const initialLevel = Number(new URLSearchParams(location.search).get('level'));
 const validLevel = Number.isSafeInteger(initialLevel) && initialLevel >= Config.firstLevel && initialLevel <= Config.lastLevel;
 const rule = new URLSearchParams(location.search).get('challenge');
-if (new URLSearchParams(location.search).get('rob') === '1') {
+if (Endings.preview()) {
+  Endings.play();
+} else if (new URLSearchParams(location.search).get('rob') === '1') {
   Robbery.pending = true;
   UI.start(validLevel ? initialLevel : Config.shop.levels[0]);
 } else if (Object.hasOwn(Config.challenge.rules, rule)) {

@@ -1,9 +1,13 @@
 const Config = {
+  endings: {
+    home: 8, rampage: 3, keeper: 7, typeMs: 95, waitMs: 5000, silentMs: 3000,
+    fadeMs: 650, motionMs: 3400, toastMs: 3000, crits: 5, challenges: 2, fastSeconds: 1800
+  },
   shop: {
     levels: [5,11,17], gold: [10,40], timeGold: 10, counterGold: 2,
     count: [3,2], prices: [20,45,130], resale: [10,22,60], gear: [40,60,85], half: .5,
     pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
-    bargainMs: 10000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
+    bargainMs: 15000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
     holes: [32,40,46], ratio: .9, duration: .9, interval: 15000, warning: 1000,
     heal: 3, smash: 8, floor: 5, self: 5, steal: 10, weakenMs: 10000,
     loot: 50, sanity: 5, revealMs: 3000
@@ -56,7 +60,7 @@ const Config = {
       { name: '烈焰剑', rate: .2, multiple: 3 }],
     shield: [{ name: '木盾', layers: 1 }, { name: '铁盾', layers: 2 }]
   },
-  finale: { scale: 1.55, zoom: 0.69, groundOffset: 9, clawAngle: 0.92, barY: -76, inset: 52, jumpPx: 27, celebrateMs: 1500 },
+  finale: { scale: 1.55, zoom: 0.69, groundOffset: 9, clawAngle: 0.92, barY: -76, inset: 52 },
   maxHp: 5,
   sword: 1, swordCap: 3,
   challenge: {

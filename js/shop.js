@@ -109,6 +109,7 @@ const Shop = {
     if (cost > Game.gold) return ShopArt.render('回去多杀几个。');
     const commit = () => {
       if (g.sold) return;
+      if (!this.free) Achievements.bought = true;
       Game.gold -= cost;
       g.sold = true;
       if (g.kind === 'gear') Gear.equip(g.id,g.item);
@@ -156,13 +157,59 @@ const Shop = {
     },this.pawned[i] || (i ? story.sanity < c.sanityCost : Game.maxHp <= c.minHp)]));
   },
 
-  // 完整答案中同行已含其余所有数字，因此目标必为唯一候选数。
+  // 每组保留一个仅该组能排除的数字。其余数字分给线索最少的组。
+  clues(answer,spec,target) {
+    const n = spec.size, groups = [[],[],[]];
+    answer.forEach((d,i)=>{
+      if (i === target) return;
+      const row = Math.floor(i/n) === Math.floor(target/n), col = i%n === target%n;
+      const box = Sudoku.box(i,spec) === Sudoku.box(target,spec);
+      if (box && !row && !col) groups[2].push(i);
+      if (!box && row) groups[0].push(i);
+      if (!box && col) groups[1].push(i);
+    });
+    // 先用不在交叉处的格子保证每组都有独立线索。
+    const pool = groups.flat();
+    const order = Skills.sample(pool.slice(),pool.length);
+    const digits = [...new Set(order.map(i=>answer[i]))];
+    if (digits.length !== n-1) return null;
+    const visible = answer.map(()=>0), counts = [0,0,0];
+    // 回溯分配，优先保证每组都有独立贡献。
+    function assign(k) {
+      if (k===digits.length) return counts.every(count=>count>=Math.floor((n-1)/3));
+      const choices = order.filter(i=>answer[i]===digits[k]);
+      const group = i=>groups.findIndex(list=>list.includes(i));
+      choices.sort((a,b)=>counts[group(a)]-counts[group(b)]);
+      for (const i of choices) {
+        counts[group(i)]++;
+        visible[i] = answer[i];
+        if (assign(k+1)) return true;
+        visible[i] = 0;
+        counts[group(i)]--;
+      }
+      return false;
+    }
+    if (!assign(0)) return null;
+    // 同一个数可以在不同组重复出现，但每组要留一个只有它能排除的数。
+    const reserved = groups.map(group=>answer[group.find(i=>visible[i])]);
+    for (const group of groups) {
+      const extra = group.filter(i=>!visible[i] && !reserved.includes(answer[i]));
+      for (const i of Skills.sample(extra,1)) visible[i]=answer[i];
+    }
+    return visible;
+  },
+
+  // 只把选中的线索交给画面，目标格只有原答案一个候选数。
   bargain() {
     if (this.percent !== 100 || this.puzzle) return;
     const {answer,spec} = Game;
-    const target = Math.floor(Math.random()*answer.length);
-    this.puzzle = {target, digit:answer[target], end:Date.now()+this.c.bargainMs};
-    ShopArt.bargain(answer,spec,target);
+    const targets = Skills.sample(answer.map((_,i)=>i),answer.length);
+    for (const target of targets) {
+      const visible = this.clues(answer,spec,target);
+      if (!visible) continue;
+      this.puzzle = {target,digit:answer[target],end:Date.now()+this.c.bargainMs};
+      return ShopArt.bargain(visible,spec,target);
+    }
   },
 
   // 超过截止时间即算失败，后台标签页也不能补答。

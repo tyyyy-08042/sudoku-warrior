@@ -61,6 +61,7 @@ const UI = (() => {
 
   // 在最后一帧之后显示结算按钮。
   function showResult() {
+    if (Game.status === 'cleared') return Endings.play();
     const { level, status } = Game;
     if (status === 'lost') Story.resetAfterLoss();
     const won = status === 'won';
@@ -70,15 +71,6 @@ const UI = (() => {
     dialog.classList.toggle('reward', won);
     get('resultBest').textContent = won ? '' : bestText();
     get('record').hidden = won || !Game.newBest;
-    const cleared = status === 'cleared';
-    get('resultHp').hidden = !cleared;
-    if (cleared) {
-      dialog.querySelector('h2').textContent = '恭喜通关！';
-      dialog.querySelector('p').textContent = '本局总用时：' + formatTime(Game.elapsed);
-      get('resultHp').textContent = '♥'.repeat(Game.hp);
-      get('resultBest').textContent = '最快通关：' + (Game.fastest === null ? '--:--' : formatTime(Game.fastest));
-      get('continue').textContent = '再玩一次';
-    }
     if (Game.spec.rule) {
       if (won) dialog.querySelector('h2').textContent = '挑战成功！';
       else dialog.querySelector('p').textContent = '挑战失败…… 你闯到了第 ' + level + ' 关';
@@ -154,7 +146,7 @@ const UI = (() => {
       if (!event.repeat && /^[1-9]$/.test(event.key)) Shop.answer(+event.key);
       return;
     }
-    if (document.querySelector('#journal[open]') || event.target.id === 'readDiary') return;
+    if (Endings.active || document.querySelector('#journal[open],.archive[open]') || event.target.closest?.('#library')) return;
     if (Game.status === 'start' && event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
       return start();
@@ -299,5 +291,5 @@ const UI = (() => {
     Items.refresh();
   }
 
-  return { begin, fill, refresh, highlight, init, start, syncSkills, rebuildHearts };
+  return { bestText, formatTime, begin, fill, refresh, highlight, init, start, syncSkills, rebuildHearts };
 })();

@@ -59,7 +59,7 @@ const GearArt = (() => {
   }
 
   // 吐剑、手持、插图共用轮廓，火焰线在剑身坐标内轻微摆动。
-  function blade(ctx, item, now, ink) {
+  function blade(ctx, item, now, ink, mono=false) {
     const [, sharp, fire] = Config.gear.weapon;
     if (item === sharp) {
       ink('M123 84 L146 69 M135 58 L155 83 M143 66 L202 25 L216 23 L207 34 L148 74', 3);
@@ -70,10 +70,10 @@ const GearArt = (() => {
     if (item !== fire) return ink('M153 64 L194 37', 2);
     ctx.save();
     ctx.translate(0, Math.sin(now / Config.gear.flameMs));
-    ctx.strokeStyle = '#d62e1a';
+    ctx.strokeStyle = mono ? '#333' : '#d62e1a';
     ctx.lineWidth = 4;
     ctx.stroke(new Path2D('M151 66 Q162 56 158 45 L167 52 Q178 44 175 33 L183 40 Q197 33 199 22'));
-    ctx.strokeStyle = '#ff8715';
+    ctx.strokeStyle = mono ? '#888' : '#ff8715';
     ctx.lineWidth = 3;
     ctx.stroke(new Path2D('M154 68 Q170 64 173 51 L176 54 Q189 46 194 36'));
     ctx.restore();
@@ -131,13 +131,10 @@ const GearArt = (() => {
   function hero(ctx, s, ink, pivot, phase, mouthX, mouthY, red) {
     const a = Config.anim, p = Config.pull;
     if (s.swallow === 1) return;
-    const cheer = s.celebrate || 0;
-    const lift = Math.min(1, cheer * 4);
-    const jump = Math.min(1, Math.max(0, (cheer - 0.12) * 2));
     const knee = Math.min(1, s.death / a.kneelPart);
     const fall = Math.max(0, (s.death - a.kneelPart) / (1 - a.kneelPart));
     ctx.save();
-    ctx.translate(0, -(s.jump || 0) - 4 * jump * (1 - jump) * Config.finale.jumpPx);
+    ctx.translate(0, -(s.jump || 0));
     if (s.red && !s.correct) ctx.strokeStyle = ctx.fillStyle = red;
     // 围绕嘴巴缩放，勇士的中心同时向嘴巴靠拢。
     ctx.translate(mouthX, mouthY);
@@ -178,10 +175,10 @@ const GearArt = (() => {
     // 魔王反击时双角也会逼近，勇士提前竖剑格挡。
     const distance = s.heroX - (s.final ? Math.min(0, s.enemyX) : 0);
     const guard = s.brace * Math.min(1, Math.max(0, (distance - 72) / 100));
-    pivot(85, 82, fall * a.dropArmAngle + guard * 0.55 - lift * 0.42);
+    pivot(85, 82, fall * a.dropArmAngle + guard * 0.55);
     ink('M85 82 L107 89 L135 76', 5);
     // 靠近怪物时将剑竖起，避免剑尖穿过怪物。
-    pivot(135, 76, -lift * 0.55 - guard * 1.38 + (s.correct ? s.swing * a.swordAngle * (s.bound ? Config.skills.swingScale : 1) : 0) + fall * a.dropSwordAngle);
+    pivot(135, 76, -guard * 1.38 + (s.correct ? s.swing * a.swordAngle * (s.bound ? Config.skills.swingScale : 1) : 0) + fall * a.dropSwordAngle);
     if (s.magic?.id === 'blade') MagicArt.blade(ctx, s.magic.t);
     else {
       if (s.story && Game.spec.enchanted) {
@@ -190,9 +187,9 @@ const GearArt = (() => {
       }
       blade(ctx, s.gear?.weapon, s.now, ink);
     }
-    if (!s.magic && !lift && !s.death && !guard) ink('M197 16 L201 7 M214 22 L224 16 M216 35 L226 37', 2);
+    if (!s.magic && !s.death && !guard) ink('M197 16 L201 7 M214 22 L224 16 M216 35 L226 37', 2);
     ctx.restore();
   }
 
-  return { hero, blade, refresh, icon, criticalText };
+  return { helmet, shield, hero, blade, refresh, icon, criticalText };
 })();

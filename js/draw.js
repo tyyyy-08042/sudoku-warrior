@@ -136,28 +136,7 @@ function drawBattle(canvas, s) {
     ctx.save();
     ctx.translate(p.mouthX, p.mouthY);
     ctx.scale(1 + (p.gape - 1) * gape, s.mouth);
-    const lip = 'M-20 0 C-20 -18 20 -18 20 0 C20 18 -20 18 -20 0 Z';
-    ctx.fillStyle = s.final ? black : p.mouthColor;
-    ink(lip, 1, true);
-    ink(lip, 1.6);
-    ctx.clip(sketch(lip, s.now));
-    ctx.fillStyle = s.final ? black : red;
-    ink('M-15 13 Q-10 1 0 5 Q11 0 15 14 Z', 1, true);
-    ink('M0 5 L-1 8', 1);
-    ctx.fillStyle = paper;
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.scale(1, side);
-      for (let i = 0; i < p.teeth; i++) {
-        const x = (i + 0.5) * 36 / p.teeth - 18;
-        ctx.save();
-        ctx.translate(x, -x * x / 48);
-        ctx.scale(5 / p.teeth, 1);
-        ink('M-4 16 L0 6 L4 16 Z', 1, true);
-        ctx.restore();
-      }
-      ctx.restore();
-    }
+    drawFangs(ctx,s,ink,black,red,paper);
     ctx.restore();
   }
 
@@ -298,22 +277,6 @@ function drawBattle(canvas, s) {
   }
   if (s.magic) MagicArt.effects(ctx, s);
   if (s.claw) Princess.claw(ctx,s);
-  // 星星和彩带从勇士两侧抛出，落下时渐隐。
-  if (s.celebrate > 0 && s.celebrate < 1) {
-    for (let i = 0; i < 16; i++) {
-      const t = (s.celebrate - (i % 4) * 0.06) / 0.82;
-      if (t <= 0 || t >= 1) continue;
-      ctx.save();
-      const side = i % 2 ? 1 : -1;
-      ctx.translate(205 + side * (42 + (75 + i * 4) * t),
-        66 + 45 * t - 4 * t * (1 - t) * (50 + i % 5 * 19));
-      ctx.rotate(side * (i + 3 * t));
-      ctx.globalAlpha = Math.sin(Math.PI * t);
-      ink(i % 3 ? 'M-5 -10 Q8 -5 0 0 Q-8 6 5 10' :
-        'M0 -11 L3 -3 L11 -3 L5 2 L7 10 L0 5 L-7 10 L-5 2 L-11 -3 L-3 -3 Z', 2);
-      ctx.restore();
-    }
-  }
   if (s.eat !== undefined) debris();
   if (s.bubble > 0) burp();
   if (s.arc > 0) {
@@ -366,5 +329,32 @@ function drawBattle(canvas, s) {
     if (s.critical) GearArt.criticalText(ctx, s);
     else ctx.fillText(s.amount ? '-' + s.amount : '铛', 305, 51 - s.damage * a.risePx);
     ctx.globalAlpha = 1;
+  }
+}
+
+// 战斗与失控结局共用嘴部裁剪、舌头和两排尖牙。
+function drawFangs(ctx,s,ink,black,red,paper) {
+  const p = Config.pull;
+  const lip = 'M-20 0 C-20 -18 20 -18 20 0 C20 18 -20 18 -20 0 Z';
+  ctx.fillStyle = s.final ? black : p.mouthColor;
+  ink(lip, 1, true);
+  ink(lip, 1.6);
+  ctx.clip(sketch(lip, s.now));
+  ctx.fillStyle = s.final ? black : red;
+  ink('M-15 13 Q-10 1 0 5 Q11 0 15 14 Z', 1, true);
+  ink('M0 5 L-1 8', 1);
+  ctx.fillStyle = paper;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(1, side);
+    for (let i = 0; i < p.teeth; i++) {
+      const x = (i + 0.5) * 36 / p.teeth - 18;
+      ctx.save();
+      ctx.translate(x, -x * x / 48);
+      ctx.scale(5 / p.teeth, 1);
+      ink('M-4 16 L0 6 L4 16 Z', 1, true);
+      ctx.restore();
+    }
+    ctx.restore();
   }
 }
