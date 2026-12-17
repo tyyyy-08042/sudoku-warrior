@@ -11,19 +11,32 @@ const DM=[38,45,[62,65,69]], A7=[45,40,[61,64,67]], GM=[43,38,[62,67,70]], EB=[3
 const CHORDS = [DM,DM,A7,A7,A7,A7,DM,DM,GM,GM,DM,DM,EB,A7,DM,DM];
 // 小调变大调，让同一段旋律变温暖。
 const bright = m => m && ({5:m+1,10:m+1,3:m+1}[m%12] ?? m);
-const names=['封面','第一章','第二章','第三章','Boss','挑战关','最终魔王','商店','抢劫商人','女巫战','头奖','八音盒','拆掉它','照片','回家','失控','引路人','守门人','地狱之门','风声','时停','阵亡'];
-const bossTracks=['Boss','挑战关','最终魔王','抢劫商人','女巫战'];
+const names=['封面','第一章','第二章','第三章','第一章 Boss','第二章 Boss','第三章 Boss','Boss','挑战关','最终魔王','商店','抢劫商人','女巫战','头奖','八音盒','拆掉它','照片','回家','失控','引路人','守门人','地狱之门','风声','时停','阵亡'];
+const bossTracks=['第一章 Boss','第二章 Boss','第三章 Boss','Boss','挑战关','最终魔王','抢劫商人','女巫战'];
 const limits={八音盒:8,拆掉它:4,照片:4,守门人:5,阵亡:1};
+// 章节普通版和重鼓版各自记录进度。华尔兹每八小节为一段。
+function songId(name) {
+  if(name.startsWith('第一章')) return 'moon';
+  if(name.startsWith('第三章') || name==='最终魔王') return 'storm';
+}
+const chapters=names.slice(1,7);
+const first=name=>bossTracks.includes(name) && !['抢劫商人','女巫战'].includes(name)?8:0;
 function bar(b,name,i,t,state={}) {
   const c=Config.sound, k=i%16, mel=THEME[k], [lo,alt,ch]=CHORDS[k];
   const boss=bossTracks.includes(name), home=['回家','照片','地狱之门'].includes(name);
   const box=['八音盒','拆掉它','引路人','守门人'].includes(name);
   const clean=state.sanity>=9, low=state.sanity<=2;
-  b.shift=name==='第三章'?-2:0;
+  b.shift=0;
   b.back.gain.setTargetAtTime(b.shift?.52:.33,t,.08);
   b.clean=clean;
   b.mad=low || name==='失控' || name==='引路人';
   b.drift=!low && state.sanity<=4 ? 34 : 0;
+  const id=songId(name);
+  if(id){
+    b.boss=boss;
+    if(name==='最终魔王') state={...state,speed:(state.speed||1)*c.finalSpeed};
+    return Songs.bar(b,id,i,t,state);
+  }
   let bpm=c.tempo[name] || (home?88:c.waltz);
   if(name==='失控') bpm*=1+Math.min(1,i*.14);
   if(name==='守门人') bpm/=1+i*.24;
@@ -81,7 +94,7 @@ function scene(){
     if(!branch) return '';
     if(branch===1) return index<3?'风声':index<6?'回家':'';
     if(branch===2) return index<2?'失控':performance.now()-Endings.start<Config.pull.eatMs*Config.pull.close && index===2?'失控':'';
-    if(branch===5) return index?'Boss':'地狱之门';
+    if(branch===5) return index?'第三章 Boss':'地狱之门';
     return Endings.titles[branch-1];
   }
   if(document.querySelector('#settlement')) return '';
@@ -92,10 +105,9 @@ function scene(){
   if(Magic.watch) return '时停';
   if(spec.witch) return '女巫战';
   if(spec.robbery) return '抢劫商人';
-  if(spec.rule) return '挑战关';
+  const chapter=names[Config.chapter(Game.level)];
   if(spec.final) return '最终魔王';
-  if(spec.boss) return 'Boss';
-  return names[Math.ceil(Game.level/Config.chapterSize)];
+  return spec.rule || spec.boss ? chapter+' Boss' : chapter;
 }
 function cadence(b,t){
   for(const [m,len] of THEME.slice(-2).flat()){
@@ -103,5 +115,5 @@ function cadence(b,t){
     t+=len*.29;
   }
 }
-return {names,bar,scene,limits,cadence};
+return {names,bar,scene,limits,cadence,chapters,songId,first};
 })();

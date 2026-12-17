@@ -1,5 +1,6 @@
 class Band {
-  constructor(ctx,bus,active) {
+  constructor(ctx,bus,active,limit=Config.sound.voices) {
+    this.limit=limit;
     this.ctx = ctx;
     this.active = active;
     this.sources = new Map();
@@ -31,7 +32,7 @@ class Band {
     this.tail.gain.setTargetAtTime(1,t+.19,.015);
   }
   track(source,g,t,end) {
-    if (this.active && this.active.size >= Config.sound.voices) return false;
+    if (this.active && this.active.size >= this.limit) return false;
     this.active?.add(source);
     this.sources.set(source,{g,t,end});
     source.onended=()=>{
@@ -131,6 +132,10 @@ const Sound = (() => {
     '理智清明':['第一章',{sanity:10}], '时间紧迫':['第二章',{speed:c.rush}],
     '最终魔王·低血量':['最终魔王',{octave:true}]
   };
+  for(const chapter of ['第一章','第三章']){
+    for(const label of ['理智很低','轻微走音','理智清明','时间紧迫'])
+      variations[chapter+'·'+label]=[chapter,variations[label][1]];
+  }
   const prefs={music:c.music,effects:c.effects,mute:false};
   try {
     const saved=JSON.parse(localStorage.getItem(key));
@@ -150,7 +155,7 @@ const Sound = (() => {
     master.connect(limit).connect(context.destination);
     filter.frequency.value=19000;
     music.gain.value=.52; effects.gain.value=.88;
-    return {master,filter,level,music,effects,band:new Band(context,music,live),fx:new Band(context,effects,live)};
+    return {master,filter,level,music,effects,band:new Orchestra(context,music,live && new Set()),fx:new Band(context,effects,live)};
   }
   function volume(){
     if(!mix) return;
@@ -199,8 +204,26 @@ const Sound = (() => {
       if(left<1 && t>=hand){ fx('黏液'); hand=t+.1+.4*Math.max(0,left); }
     }
   }
+  // 只记录已经听到的小节，排在未来的小节不算。
+  const positions=new Map();
+  let scheduled=[];
+  function resetMusic(){
+    positions.clear();
+    scheduled=[];
+    resume=null;
+    override=null;
+    track=undefined;
+  }
   function change(name,t){
     if(name===track) return;
+    if(!list && Music.chapters.includes(track)){
+      const heard=scheduled.filter(entry=>entry.t<=t).at(-1);
+      if(heard) positions.set(track,(Math.floor(heard.i/8)+1)*8);
+    }
+    scheduled=[];
+    const id=Music.songId(name);
+    if(id) Songs.prepare(mix.band,id);
+    t=ctx.currentTime;
     const slow=name==='时停'||name==='阵亡';
     if(name==='时停' || name==='头奖') resume={track,index};
     mix.band.stop(slow);
@@ -212,7 +235,7 @@ const Sound = (() => {
       mix.level.gain.setValueAtTime(0,t);
       mix.band.starting=true;
     }
-    index=resume?.track===name?resume.index:0;
+    index=resume?.track===name?resume.index:positions.get(name)??Music.first(name);
     if(name!=='时停' && name!=='头奖') resume=null;
     track=name;
     next=t+(slow?.34:.04);
@@ -228,7 +251,7 @@ const Sound = (() => {
     const [song,options]=variations[preview]||[preview,{}];
     const name=classic?'经典':list?song:override?.name??Music.scene();
     change(name,t);
-    const battle=!list && ['第一章','第二章','第三章','Boss','挑战关','抢劫商人','女巫战','最终魔王'].includes(name) && !document.querySelector('#cinema');
+    const battle=!list && [...Music.chapters,'Boss','挑战关','抢劫商人','女巫战','最终魔王'].includes(name) && !document.querySelector('#cinema');
     const dim=!list && !override && !Endings.active && (Magic.lesson || Game.status==='learning' || Game.status==='story' ||
       battle && (Game.status==='won'||document.querySelector('dialog[open],.story-screen')));
     const gain=classic?Config.classic.gain:dim?.34:name==='照片'?.55:1;
@@ -243,6 +266,8 @@ const Sound = (() => {
     const state=classic?{speed:Config.classic.speed}:list?options:battle?{speed,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
     if(next<t) next=t+.01;
     while(next<t+c.ahead && index<(Music.limits[name]??Infinity)){
+      scheduled.push({t:next,i:index});
+      if(scheduled.length>3) scheduled.shift();
       next+=Music.bar(mix.band,classic?'回家':name,index++,next,state);
       mix.band.starting=false;
     }
@@ -274,7 +299,7 @@ const Sound = (() => {
     for(const key of [name].flat()){
       const [id,options]=variations[key]||[key,{}];
       if(Music.names.includes(id)){
-        let t=0,i=0;
+        let t=0,i=Music.first(id);
         while(t<seconds && i<(Music.limits[id]??Infinity)) t+=Music.bar(m.band,id,i++,t,options);
       } else { await Foley.prepare(offline); Sfx.play(m.fx,id,0); }
     }
@@ -369,5 +394,5 @@ const Sound = (() => {
       if(records.some(r=>r.target.matches('dialog[open]'))) fx('弹窗');
     }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
   })();
-  return {fx,cue,render,get track(){return track;},get active(){return active.size;}};
+  return {fx,cue,render,resetMusic,get track(){return track;},get active(){return active.size+(mix?.band.sources.size||0);}};
 })();

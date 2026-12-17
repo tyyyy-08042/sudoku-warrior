@@ -186,6 +186,7 @@ const UI = (() => {
   function start(level, hp, rule) {
     if (Game.status === 'story') return;
     if (Game.status==='won' && !rule && level>Game.level) Save.step('chapter',level);
+    if(Game.status!=='won') Sound.resetMusic();
     Story.before(level, rule, () => begin(level, hp, rule));
   }
 
