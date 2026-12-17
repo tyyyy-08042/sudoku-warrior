@@ -30,41 +30,48 @@ const Slot = {
     return a;
   },
   // 记录本台次数，奖励入包后才恢复操作。
-  show(done) {
+  show(done,saved) {
     const c=this.c, d=WitchArt.panel('老虎机','荒野里立着一台老虎机，没有插电，却亮着灯。它的拉杆，是一条手臂。');
-    let pulls=0, closed=false;
-    const state={faces:['coin','777','heart']};
+    let pulls=saved?.pulls||0, closed=false;
+    const state=saved?.state||{faces:['coin','777','heart']};
+    let message=saved?.message;
+    const store=()=>Save.step('slot',{state,pulls,message});
     d.paint=t=>this.draw(d.ctx,state,t);
     const leave=()=>{ if(!closed){ closed=true; d.close(); done(); } };
     const buttons=()=>{
+      store();
       d.clear();
       if(!state.kick && pulls<c.pulls) d.button('拉一下',pull,pulls?c.price+' 金币':'第一次免费',pulls>0 && Game.gold<c.price);
       if(!pulls && !state.kick) d.button('踹它一脚',()=>{
         state.kick=true;
         Game.gold+=c.kick;
         Story.change(-c.sanity);
-        d.say('它吐出几枚硬币。然后，它哭了。','金币 +'+c.kick+' · 理智 −'+c.sanity);
+        message=['它吐出几枚硬币。然后，它哭了。','金币 +'+c.kick+' · 理智 −'+c.sanity];
+        d.say(...message);
         buttons();
       });
       d.button('走开',leave);
     };
     // 离开时立即完成已付费的抽奖，不能撤销。
-    const pull=async()=>{
+    const pull=async(pending)=>{
+      if (!pending?.id) pending=null;
       d.clear();
-      if(pulls++) Game.gold-=c.price;
+      if(!pending && pulls++) Game.gold-=c.price;
       ShopArt.wallet();
-      const id=this.roll(c.odds,this.forced);
+      const id=pending?.id||this.roll(c.odds,this.forced);
+      const weapon=pending?.weapon||(id==='bomb'?this.weapon():null);
       this.forced=null;
-      state.faces=this.reels(id);
+      if (!pending) state.faces=this.reels(id);
+      Save.step('spin',{pulls,state,id,weapon});
       state.stop=c.stop.slice();
       if(state.faces[0]==='777' && state.faces[1]==='777') state.stop[2]+=c.suspense;
       d.say('','');
       let exit=false;
       d.button('走开',()=>{exit=true;d.skip?.();});
-      await d.animate(state.stop[2],(_,ms)=>state.spin=ms);
+      if (!pending) await d.animate(state.stop[2],(_,ms)=>state.spin=ms);
       state.spin=null;
       const gold=c.prizes[id]||0;
-      if(id==='777' && !exit) {
+      if(id==='777' && !exit && !pending) {
         state.jackpot=true;
         await this.shower(d,gold);
         state.jackpot=false;
@@ -79,9 +86,10 @@ const Slot = {
         }
       }
       if(id==='skull') { Story.change(-c.sanity); detail+=' · 理智 −'+c.sanity; }
-      if(id==='bomb') item=this.weapon();
+      if(id==='bomb') item=weapon;
       d.clear();
-      d.say(this.lines[id],item?Config.items.types[item].name:detail);
+      message=[this.lines[id],item?Config.items.types[item].name:detail];
+      d.say(...message);
       if(item) {
         d.el.close();
         Items.exchange(()=>{
@@ -92,6 +100,8 @@ const Slot = {
       } else if(exit) leave();
       else buttons();
     };
+    if (saved?.id) return pull(saved);
+    if (message) d.say(...message);
     buttons();
   },
 

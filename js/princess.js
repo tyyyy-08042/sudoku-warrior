@@ -33,9 +33,9 @@ const Princess = (() => {
     const left = Math.max(4, Math.min(head-26,bar-width-8));
     if (left+width >= bar-3) return;
     ctx.save();
-    ctx.setTransform(2,0,0,2,left*2,10);
+    ctx.setTransform(2,0,0,2,left*2,2);
     const tail = Math.round(Math.min(width-13, Math.max(12,head-left)));
-    const path = sketch(`M0 6 Q0 0 6 0 L${width-6} 0 Q${width} 0 ${width} 6 L${width} 19 Q${width} 25 ${width-6} 25 L${tail+8} 25 L${tail} 34 L${tail-4} 25 L6 25 Q0 25 0 19 Z`,s.now);
+    const path = sketch(`M0 6 Q0 0 6 0 L${width-6} 0 Q${width} 0 ${width} 6 L${width} 19 Q${width} 25 ${width-6} 25 L${tail+8} 25 L${tail} 30 L${tail-4} 25 L6 25 Q0 25 0 19 Z`,s.now);
     ctx.fillStyle = '#fffaf0';
     ctx.fill(path);
     ctx.lineWidth = 1.6;
@@ -139,6 +139,15 @@ const Princess = (() => {
     ctx.restore();
   }
 
+  // 头顶的粉心跟着画布坐标走，Boss 战缩小画面时也对得上。
+  function follow(ctx,x,y) {
+    if (ctx.canvas.id !== 'battle') return;
+    const m = ctx.getTransform(), el = document.getElementById('princessHp');
+    const box = ctx.canvas;
+    el.style.left = box.offsetLeft+(m.a*x+m.e)/box.width*box.offsetWidth+'px';
+    el.style.top = box.offsetTop+(m.d*y+m.f)/box.height*box.offsetHeight+'px';
+  }
+
   // 跟随吸力坐标，不跟随挥剑冲刺。抓走时先向上拎，再拖出右侧。
   function companions(ctx, s) {
     const story = s.story;
@@ -157,6 +166,7 @@ const Princess = (() => {
       const px = x + (650-x)*t*t - (hurt ? 6*Math.sin(age/Config.anim.hurtMs*Math.PI) : 0);
       const py = 121 - Math.min(1,t*4)*34;
       if (s.grab || t) s.claw = { x: px, y: py - (t ? 68 : 50), reach: t ? 1 : s.grab };
+      follow(ctx,px,py-80);
       ctx.translate(px,py);
       if (hurt) ctx.strokeStyle = '#cd3333';
       ctx.scale(.9,.9);

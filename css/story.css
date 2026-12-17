@@ -31,7 +31,10 @@ body[data-chapter="3"]::after {
 #sanity i:nth-child(odd) { transform:rotate(-5deg); }
 #sanity .filled { background:currentColor; }
 .pink { color:#e88aa6; }
-#hearts span:not(.pink)+.pink { margin-left:4px; }
+/* 公主的血跟在她头顶，位置由 princess.js 每帧更新。 */
+#princessHp { position:absolute; left:10%; top:24%; translate:-50% -100%; white-space:nowrap;
+  font:min(2.1vh,17px)/1 "Segoe UI Symbol",sans-serif; text-shadow:0 0 3px #fff,0 0 3px #fff; }
+#princessHp span { display:inline-block; }
 #play header { grid-template-columns:auto 1fr auto; }
 #time { text-align:center; }
 #loadout { right:106%; }

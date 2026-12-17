@@ -132,13 +132,13 @@ const Items = (() => {
   }
 
   // 弹窗仅在倒地结束后由界面调用。
-  function offer() {
+  function offer(cards) {
     Magic.rewardPending = Game.spec.boss && !Game.spec.rule && !Game.spec.final;
     if (Magic.rewardPending) next.textContent = '放弃';
     document.getElementById('picks').textContent = Magic.rewardPending ? '普通道具 · 下一轮为魔法道具' : '';
     choices.replaceChildren();
     for (let i = 0; i < cfg.choices; i++) {
-      const item = draw(Array.from(choices.children,b=>b.dataset.id));
+      const item = cards ? all[cards[i]] : draw(Array.from(choices.children,b=>b.dataset.id));
       const card = document.createElement('button');
       card.dataset.id = item.id;
       Tips.set(card,item.name,item.description);
@@ -156,6 +156,7 @@ const Items = (() => {
       card.animate({ transform: ['scale(.4)', 'scale(1.07)', 'scale(1)'], opacity: [0, 1, 1] },
         { duration: cfg.popMs, delay: i * cfg.staggerMs, fill: 'backwards' });
     }
+    Save.step('cards',Array.from(choices.children,b=>b.dataset.id));
   }
 
   // 事件奖励也走原来的背包替换和飞入动画，取消即放弃道具。
@@ -206,6 +207,7 @@ const Items = (() => {
     document.body.append(flying);
     const replacing = !!Game.slots[i];
     Game.slots[i] = card.dataset.id;
+    if (!exchangeDone) Save.step('picked',Magic.rewardPending);
     const current = flight = { flying, target };
     source.style.visibility = 'hidden';
     if (replacing) {

@@ -1,4 +1,5 @@
 UI.init();
+Save.init();
 Endings.init();
 Achievements.init();
 

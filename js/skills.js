@@ -143,6 +143,7 @@ const Skills = {
         this.release(this.charge.id, now);
         this.charge = null;
         this.ready = now + (this.cast?.duration || c.castMs) + c.gapMs;
+        Save.battle();
       }
     }
     if (!this.cast) return;

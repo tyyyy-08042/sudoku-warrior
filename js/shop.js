@@ -26,9 +26,16 @@ const Shop = {
     const amount = c.gold[b] + Math.round(c.timeGold * ratio) +
       (b ? 0 : (spec.counters || 0) * c.counterGold) +
       (Game.relics.has('piggy') ? Config.relics.piggy[b] : 0);
-    spec.coins = ShopArt.coins(amount);
+    spec.coins = spec.coinsPaid || ShopArt.coins(amount);
+    if (spec.weaponPaid) {
+      spec.weaponFlight=true;
+      return;
+    }
     const index=Game.slots.indexOf(null);
-    if (!b && index>=0) spec.weaponFlight=Weapons.drop(()=>{});
+    if (!b && index>=0) spec.weaponFlight=Weapons.drop(()=>{
+      spec.weaponPaid=true;
+      Save.step('won');
+    });
   },
 
   // 商人和挑战关都不领常规金币。
@@ -78,7 +85,7 @@ const Shop = {
     this.stock = [
       ...Array.from({length:this.c.count[0]},(_,i)=>this.goods('item',i<this.c.minWeapons ? pick(Object.values(Config.weapons.drops)) : Items.draw().id)),
       ...Array.from({length:this.c.count[1]},()=>this.goods('item',Items.advanced().id)),
-      this.goods('gear',slot,item),
+      slot ? this.goods('gear',slot,item) : this.goods('item',Items.advanced().id),
       this.goods('magic',pick(Object.keys(Config.magic.types)))
     ];
     if (ids.length) this.stock.push(this.goods('relic',pick(ids)));
@@ -216,6 +223,7 @@ const Shop = {
       const visible = this.clues(answer,spec,target);
       if (!visible) continue;
       this.puzzle = {target,digit:answer[target],end:Date.now()+this.c.bargainMs};
+      Save.step('shop');
       return ShopArt.bargain(visible,spec,target);
     }
   },

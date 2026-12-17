@@ -48,7 +48,7 @@ const Config = {
   story: {
     min: 0, max: 10, initial: 2, dark: 2, gray: 5, bright: 9,
     changes: { compass: [2,-1,-2], princess: [2,-1], abby: [2,-1,-3], photo: [3,-3,-1] },
-    levels: { 2: 'compass', 6: 'princess', 8: 'abby', 14: 'photo' },
+    levels: { 6: 'princess' },
     partySpace: 42, rescueCost: 1, rescueMin: 2, refuseHp: 2, eatHp: 1, photoHp: 1, photoCrit: .1, lightSeconds: 10,
     guard: { jumpPx: 42, biteAt: .9, tilt: .15, shake: 50 },
     guideMs: 20000, guideUses: 2, spinMs: 105, glow: 12, princessHeal: 1,
@@ -62,8 +62,10 @@ const Config = {
   // 章节号从一开始，供剧情、纸面、掉落和信息栏共用。
   chapter(level) { return Math.floor((level - this.firstLevel) / this.chapterSize) + 1; },
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
+  saveMs: 5000,
   randomEvents: {
-    weights: { slot:1, witch:1, gear: 3, food: 2, diary: 3, fallen: 1, mirror: 1, well: 1,
+    repeat: .35, reroll: .65, storyPools: {compass:[1,2,4],abby:[7,8,10],photo:[13,14,16]},
+    weights: { slot:1, witch:1, gear: 1.5, food: 1.5, diary: 2, fallen: 1, mirror: 1, well: 1,
       wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
     sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],
       musicbox: [2,-1], imp: [1,-2], campfire: [0,1], diary: [1] },
@@ -74,7 +76,7 @@ const Config = {
   },
   events: { nextSeconds: 15, smallHeal: 1, heal: 2, resultMs: 1000 },
   gear: {
-    weights: [[.7, .3, 0], [.3, .5, .2], [.1, .4, .5]],
+    weights: [[.45,.45,.1],[.15,.55,.3],[0,.4,.6]],
     flameMs: 85,
     head: [{ name: '皮帽', hp: 1 }, { name: '铁盔', hp: 2 }, { name: '金盔', hp: 3 }],
     weapon: [{ name: '铁剑', rate: .1 }, { name: '利剑', rate: .2 },

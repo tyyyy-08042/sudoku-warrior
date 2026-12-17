@@ -24,3 +24,19 @@ html:has(.lesson[open]) { overflow:hidden; }
 @keyframes cross { from { width:0; top:69%; } }
 :is(#paperTip,.learnTip) { position:fixed; inset:auto; margin:0; padding:9px 15px; background:#fff6d9; color:#312819; border:2px solid; border-radius:3% 6% 4% 8%; box-shadow:3px 4px #382c2160; font:17px/1.5 "Microsoft YaHei",sans-serif; text-align:left; pointer-events:none; max-width:96vw; white-space:pre-line; }
 :is(#paperTip,.learnTip)::first-line { font-weight:bold; color:#8f421e; }
+
+#pause { padding:1px 3px; margin-left:5px; vertical-align:middle; border-radius:46% 52% 43% 57%; transform:rotate(-5deg); box-shadow:1px 2px; }
+#pause svg { display:block }
+#rest::backdrop { background:#f6f2e7; opacity:1 }
+#rest { color:#241f1a; background:#fffdf6; text-align:center; padding:2rem; border-radius:6% 3% 7% 4% }
+#rest button, #restart { margin:6px; font-size:18px }
+#summary { margin:8px auto; font-size:16px }
+
+/* 加了暂停按钮以后信息栏变窄，红心始终排成一行。 */
+#play header { column-gap:8px }
+#play header strong { font-size:min(2vh,17px) }
+#play #time { font-size:min(3.4vh,28px) }
+#hearts { white-space:nowrap; font-size:min(2.9vh,24px) }
+#hearts:has(span:nth-child(7)) { font-size:min(2.3vh,19px) }
+#pause { margin-left:3px }
+#pause svg { width:15px; height:15px }

@@ -5,6 +5,13 @@ const Gear = {
   reset(params) {
     Game.gear = { head: null, weapon: null, shield: null };
     Game.healthBonus = 0;
+    const levels = {...Config.story.levels};
+    for (const [id,pool] of Object.entries(Config.randomEvents.storyPools)) levels[Skills.sample([...pool],1)[0]]=id;
+    Game.route = {levels, events:[], early:[], last:null, previous:{}};
+    if (!Game.debugRun) try {
+      const prev=JSON.parse(localStorage.getItem('warrior-previous'));
+      if (Array.isArray(prev?.events) && Array.isArray(prev.early)) Game.route.previous=prev;
+    } catch {}
     Game.baseCrit = Config.crit.rate;
     Game.forcedEvent = params?.get('event');
     const rate = params?.get('crit');
@@ -57,11 +64,23 @@ const Gear = {
 
   // 先随机部位，再按所在章节的权重抽取装备等级。
   roll() {
-    const slot = this.slots[Math.floor(Math.random() * this.slots.length)];
-    const cfg = Config.gear;
-    const weights = cfg.weights[Config.chapter(Game.level) - 1];
-    let roll = Math.random();
-    const level = weights.findIndex(weight => (roll -= weight) < 0) + 1;
-    return { slot, item: this.lookup(slot, level || weights.length) };
+    const route=Game.route, cfg=Config.gear;
+    const weights=cfg.weights[Config.chapter(Game.level)-1];
+    const pool=this.slots.filter(k=>cfg[k].at(-1)!==Game.gear[k]);
+    const slots=pool.filter(k=>k!==route.last);
+    // 没有同时满足升级和部位限制的候选时，走高级道具补偿。
+    if (!slots.length) return {};
+    const draw=()=>{
+      const slot=Skills.sample([...slots],1)[0];
+      const start=cfg[slot].indexOf(Game.gear[slot])+1;
+      let n=Math.random()*weights.slice(start).reduce((a,b)=>a+b,0);
+      const i=weights.findIndex((w,j)=>j>=start && (n-=w)<0);
+      return {slot,item:this.lookup(slot,i<0?weights.length:i+1)};
+    };
+    let drop=draw();
+    if (route.previous.early?.includes(drop.item.name) && Math.random()<Config.randomEvents.reroll) drop=draw();
+    route.last=drop.slot;
+    if (Game.level<=Config.chapterSize) route.early.push(drop.item.name);
+    return drop;
   }
 };

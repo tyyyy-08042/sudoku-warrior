@@ -78,7 +78,7 @@ const Help = {
       if (e.key==='Enter' && !e.repeat) ready.click();
     };
     ready.onclick = () => {
-      const dt = performance.now()-clock.start, wall = Date.now()-clock.wall;
+      const dt = performance.now()-clock.start;
       if (dt < Config.helpDelay) return;
       page.close();
       page.remove();
@@ -86,20 +86,12 @@ const Help = {
       if (!Game.debugRun) {
         try { localStorage.setItem(Mobs.key,JSON.stringify([...Mobs.seen])); } catch {}
       }
-      Anim.delay(dt);
-      Magic.offset += dt;
-      Game.deadline += wall;
-      Game.startedAt += wall;
-      Guide.since += dt;
-      if (Magic.pause) {
-        Magic.pause.start += dt;
-        Magic.pause.wall += wall;
-        Magic.watch += wall;
-      }
-      Magic.lesson = null;
+      this.unfreeze(clock);
       Game.status = 'playing';
       if (auto) Relics.freeze();
       Items.refresh();
+      document.getElementById('pause').hidden=false;
+      Save.battle();
     };
     const scene = document.createElement('canvas');
     scene.width=960;
@@ -117,6 +109,22 @@ const Help = {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+  },
+
+  // 暂停页与介绍页共用时钟补偿，冻结期间不消耗怀表。
+  unfreeze(clock) {
+      const dt=performance.now()-clock.start, wall=Date.now()-clock.wall;
+      Anim.delay(dt);
+      Magic.offset += dt;
+      Game.deadline += wall;
+      Game.startedAt += wall;
+      Guide.since += dt;
+      if (Magic.pause) {
+        Magic.pause.start += dt;
+        Magic.pause.wall += wall;
+        if (Magic.watch) Magic.watch += wall;
+      }
+      Magic.lesson = null;
   },
 
   // 左边显示招式，右边逐格落笔，完成后画勾。

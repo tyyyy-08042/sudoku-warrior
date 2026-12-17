@@ -43,12 +43,13 @@ const Magic = {
   },
 
   // 独立的第二轮，换装确认不进入普通背包替换模式。
-  offer(dialog) {
+  offer(dialog, cards=Skills.sample(Object.keys(this.cfg.types), this.cfg.choices)) {
+    Save.step('magic',cards);
     this.rewardPending = false;
     const choices = dialog.querySelector('#choices'), next = dialog.querySelector('#continue');
     dialog.querySelector('h2').textContent = '魔法道具';
     next.textContent = '放弃';
-    for (const id of Skills.sample(Object.keys(this.cfg.types), this.cfg.choices)) {
+    for (const id of cards) {
       const card = document.createElement('button');
       const [name, description] = this.cfg.types[id];
       card.dataset.id = id;
@@ -171,6 +172,7 @@ const Magic = {
       Mobs.feedback('打断！');
       Mobs.end();
     }
+    Save.battle();
     MagicArt.write(i);
     UI.syncSkills();
     UI.highlight();
@@ -188,6 +190,7 @@ const Magic = {
     if (f.id === 'blade' && !f.damage && f.t >= this.cfg.impact) {
       f.damage = Math.ceil(Game.spec.initial * this.cfg.fraction);
       Game.monsterHp = Math.max(0, Game.monsterHp - f.damage);
+      Save.battle();
       MagicArt.shake();
     }
     if (f.t < 1) return;

@@ -101,7 +101,7 @@ const StoryArt = (() => {
       ink('M-16 1 L7 -1',1);
     }
     ctx.restore();
-    if (Config.story.levels[Game.level] === 'princess' && !s.challenge && s.defeat && !s.story.princess) {
+    if (Game.route?.levels[Game.level] === 'princess' && !s.challenge && s.defeat && !s.story.princess) {
       ctx.save();
       ctx.globalAlpha = s.defeat;
       ctx.translate(387,122);

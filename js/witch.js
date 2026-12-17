@@ -46,36 +46,43 @@ const Witch = {
     }
   },
   // 终点使用对应扇形的中心，避开边界。
-  show(done) {
+  show(done,saved) {
     const d=WitchArt.panel('女巫的转盘','"来，转一下。"她的手指比你的剑还长。"放心，你身上多余的东西，还有很多。"');
     const state={angle:0};
     d.paint=t=>WitchArt.scene(d.ctx,state,t);
-    d.button('转一次',async()=>{
+    const spin=async()=>{
       d.clear();
-      const id=Slot.roll(this.c.odds,this.forced);
+      const id=saved?.id||Slot.roll(this.c.odds,this.forced);
+      const bottle=saved?.bottle||(id==='bottle'?Skills.sample(Object.keys(Config.relics.types).filter(k=>!Game.relics.has(k)),1)[0]:null);
+      Save.step('wheel',{id,bottle});
       this.forced=null;
       const sector=WitchArt.sectors().find(v=>v.id===id);
-      await d.animate(this.c.spin,u=>state.angle=(Math.PI*10-sector.mid)*(1-(1-u)**4));
-      if(id==='death') return this.death(d,state,done);
-      const detail=this.apply(id);
+      if (saved) state.angle=Math.PI*10-sector.mid;
+      else await d.animate(this.c.spin,u=>state.angle=(Math.PI*10-sector.mid)*(1-(1-u)**4));
+      if(id==='death') return this.death(d,state,done,saved);
+      const detail=this.apply(id,bottle);
       d.say(this.lines[id],detail);
       if(['hand','foot','eye','shadow'].includes(id)) {
         state.cut=id;
-        await d.animate(this.c.limbMs,u=>state.fall=u);
+        if (saved) state.fall=1;
+        else await d.animate(this.c.limbMs,u=>state.fall=u);
       }
       if(id==='shadow') return this.magic(d,done);
       d.button('继续',()=>{d.close();done();});
-    },'什么都可能发生');
+    };
+    if (saved) return spin();
+    d.button('转一次',spin,'什么都可能发生');
     d.button('不转',()=>{
       Hearts.full();
       Game.hp=Math.min(Game.maxHp,Game.hp+this.c.heal);
       d.clear();
+      Save.step('result',{items:[]});
       d.say('"真没意思。"她往你嘴里塞了一颗糖。糖是热的。','回 1 血');
       d.button('继续',()=>{d.close();done();});
     });
   },
   // 只动勇士的红心，永久强化走已有的封顶转换。
-  apply(id) {
+  apply(id,key) {
     const c=this.c,s=Game.story;
     if(id==='candy') {
       Game.upgrade(Config.items.advanced.heart);
@@ -84,7 +91,6 @@ const Witch = {
     }
     if(id==='gold'||id==='bottle') {
       if(id==='bottle') {
-        const [key]=Skills.sample(Object.keys(Config.relics.types).filter(k=>!Game.relics.has(k)),1);
         if(key) { Relics.add(key);return Config.relics.types[key][0]; }
       }
       const n=id==='gold'?Math.max(c.goldMin,Math.min(c.goldMax,Game.gold)):c.fallback;
@@ -111,8 +117,9 @@ const Witch = {
     return loss+'暴击率 +20% · 接下来 3 关不高亮相同数字';
   },
   // 已有魔法时明确展示新旧物品，选择完毕再调用原事件回调。
-  magic(d,done) {
-    const types=Config.magic.types, [id]=Skills.sample(Object.keys(types),1);
+  magic(d,done,id=Skills.sample(Object.keys(Config.magic.types),1)[0]) {
+    const types=Config.magic.types;
+    Save.step('witchMagic',id);
     const old=Magic.item;
     d.button(old?'换成'+types[id][0]:'收下'+types[id][0],()=>{
       Magic.item=id; d.close();done();
@@ -120,11 +127,12 @@ const Witch = {
     if(old) d.button('放弃',()=>{d.close();done();},'保留'+types[old][0]);
   },
   // 黑格不可退出，取消死亡确认只回到二选一。
-  async death(d,state,done) {
+  async death(d,state,done,saved) {
     d.el.classList.add('blackWheel');
     d.say('');
-    await d.animate(this.c.dark,()=>{});
-    await d.animate(this.c.closeup,u=>state.zoom=u);
+    if (saved) state.zoom=1;
+    else await d.animate(this.c.dark,()=>{});
+    if (!saved) await d.animate(this.c.closeup,u=>state.zoom=u);
     const decide=()=>{
       d.clear();
       d.say(this.lines.death);

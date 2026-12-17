@@ -21,6 +21,7 @@ const StoryEvents = (() => {
   // 只在事件完成后进入换物或下一步，避免与模态弹窗争用鼠标。
   function show(key, done, forced = false) {
     if (!forced && Game.story[key]) return done();
+    Save.step('story',{key});
     const [title, description, ...choices] = entries[key];
     const rewards = [];
     if (key === 'photo' && Game.story.princess !== '救了') choices.pop();
@@ -52,6 +53,7 @@ const StoryEvents = (() => {
           if (key === 'princess') {
             if (!i) {
               Princess.rescue();
+              detail = '分给公主 ' + Game.story.princessHp + ' 颗心（上限 ' + Game.story.princessMax + '）';
               rewards.push(Config.items.advanced.healPlus);
             } else {
               const hp = Game.hp;
@@ -90,12 +92,12 @@ const StoryEvents = (() => {
             }
           }
           Game.story[key] = state;
-          return { text, detail, rewards, delta: Story.change(c.changes[key][i]) };
+          return { text, detail, rewards, shared: key === 'princess' && !i, delta: Story.change(c.changes[key][i]) };
         }
       };
     });
     Events.show({ title, description, options, resultMs: c.resultMs,
-      draw: canvas => StoryArt.icon(canvas, key) }, () => rewards.length ? Items.exchange(done, rewards[0]) : done());
+      draw: canvas => StoryArt.icon(canvas, key) }, () => Save.collect(rewards.map(x=>x.id),done));
   }
   return { show };
 })();

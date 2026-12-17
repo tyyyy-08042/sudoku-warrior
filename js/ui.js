@@ -21,7 +21,9 @@ const UI = (() => {
     Hearts.sync(get('hearts'), reset);
   }
 
-  function refresh() {
+  function refresh(clockOnly=false,displayOnly=false) {
+    if (!clockOnly) Save.battle();
+    get('pause').hidden=!Save.inBattle();
     const { level, seconds, status } = Game;
     ShopArt.wallet();
     get('level').textContent = `第 ${Config.chapter(level)} 章 · ${level}/${Config.lastLevel}` +
@@ -41,14 +43,14 @@ const UI = (() => {
     updateHearts();
     syncKeys();
     Items.refresh();
-    if (status === 'weapon' || status === 'playing' || status === 'learning' || status === 'magic' || status === 'rolling') return;
+    if (displayOnly || status === 'weapon' || status === 'playing' || status === 'learning' || status === 'magic' || status === 'rolling') return;
     clearInterval(timer);
     if (Magic.skipped) return get('continue').click();
     Anim.finish(() => Shop.reward(showResult));
   }
 
   // 在最后一帧之后显示结算按钮。
-  function showResult() {
+  function showResult(cards) {
     if (Game.status === 'cleared') return Endings.play();
     const { level, status } = Game;
     if (status === 'lost') Story.resetAfterLoss();
@@ -68,7 +70,7 @@ const UI = (() => {
     if (!won && Game.spec.robbery) dialog.querySelector('p').textContent = '你倒在了商人的脚边。';
     dialog.querySelector("h2").textContent += " · " + Config.modes[Config.mode][0];
     if (won) {
-      Items.offer();
+      Items.offer(cards);
       dialog.show();
     } else {
       dialog.showModal();
@@ -136,15 +138,21 @@ const UI = (() => {
 
   // 方向键跳过已锁定的格子，行列边缘停止。
   function onKey(event) {
+    if (get('rest').open) return;
+    if (event.key==='Escape' && !event.repeat && Save.inBattle()) {
+      event.preventDefault();
+      return Save.pause();
+    }
     if (Shop.puzzle) {
       if (!event.repeat && /^[1-9]$/.test(event.key)) Shop.answer(+event.key);
       return;
     }
     if (Endings.active || document.querySelector('#journal[open],.archive[open]') || event.target.closest?.('#library')) return;
     if (event.target.closest?.('#modes')) return;
+    if (event.target===get('restart') || (event.target===get('pause') && event.key==='Enter')) return;
     if (Game.status === 'start' && event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
-      return start();
+      return get("start").click();
     }
     if (Game.status !== 'playing') return;
     if (Weapons.aim) return Weapons.key(event);
@@ -176,14 +184,23 @@ const UI = (() => {
   // 按当前尺寸重建棋盘、宫线和数字按钮。
   function start(level, hp, rule) {
     if (Game.status === 'story') return;
+    if (Game.status==='won' && !rule && level>Game.level) Save.step('chapter',level);
     Story.before(level, rule, () => begin(level, hp, rule));
   }
 
   // 章节卡结束后才启动倒计时。
-  function begin(level, hp, rule) {
+  function stop() {
+    clearInterval(timer);
+    Anim.cover();
+  }
+
+  function begin(level, hp, rule, restoring=false) {
+    stop();
     document.querySelector('.shopNote')?.remove();
-    Game.start(level, hp, rule);
-    Story.enter();
+    if (!restoring) {
+      Game.start(level, hp, rule);
+      Story.enter();
+    } else Story.paint();
     if (Game.spec.penalty) Items.floatTime(Game.spec.penalty);
     rebuildHearts(true);
     GearArt.refresh();
@@ -192,7 +209,7 @@ const UI = (() => {
     get('play').hidden = false;
     const { size, rows, cols } = Game.spec;
     get('board').classList.toggle('large', size === 9);
-    Anim.enter(Game.monsterHp);
+    Anim.enter(Game.spec.initial);
     get('play').style.setProperty('--n', size);
     get('board').replaceChildren();
     get('keys').replaceChildren();
@@ -218,24 +235,33 @@ const UI = (() => {
       };
       get('keys').append(key);
     }
-    refresh();
+    const won=Game.status==='won';
+    refresh(false,won);
+    if (won) return;
     get('help').hidden = !!(Game.spec.robbery || Game.spec.witch);
     if (Witch.direct) return Witch.openDirect();
-    Help.open(true);
-    if (Game.status === 'playing') Relics.freeze();
+    if (!restoring || restoring==='learning') {
+      Help.open(true);
+      if (Game.status === 'playing') Relics.freeze();
+    }
+    Save.battle();
+    if (document.hidden) Save.pause();
     timer = setInterval(() => {
+      if (Magic.lesson) return;
+      if (Date.now()-Save.last>=Config.saveMs) Save.battle();
       const before = Game.seconds;
       Game.tick();
-      if (before !== Game.seconds || Game.status === 'won' || Game.status === 'lost') refresh();
+      if (before !== Game.seconds || Game.status === 'won' || Game.status === 'lost') refresh(true);
       else Magic.clock();
     }, Config.tickMs);
   }
 
   // 规则只抽一次，接受时沿用门前预告的结果。
-  function gate() {
+  function gate(saved) {
     const rules = Config.challenge.rules;
     const keys = Object.keys(rules);
-    const rule = keys[Math.floor(Math.random() * keys.length)];
+    const rule = saved || keys[Math.floor(Math.random() * keys.length)];
+    Save.step('gate',rule);
     dialog.classList.remove('reward');
     dialog.querySelector('h2').textContent = '接受挑战吗？';
     dialog.querySelector('p').textContent = '规则：' + rules[rule].join(' —— ');
@@ -257,7 +283,6 @@ const UI = (() => {
     Game.readBest();
     get('best').textContent = bestText();
     Anim.init(get('cover'), get('battle'));
-    get('start').onclick = () => start();
     dialog.oncancel = event => event.preventDefault();
     Items.init(refresh);
     get('continue').onclick = () => {
@@ -304,5 +329,5 @@ const UI = (() => {
     Items.refresh();
   }
 
-  return { showResult, bestText, formatTime, begin, fill, refresh, highlight, init, start, syncSkills, rebuildHearts };
+  return { stop, gate, showResult, bestText, formatTime, begin, fill, refresh, highlight, init, start, syncSkills, rebuildHearts };
 })();

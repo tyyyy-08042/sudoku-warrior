@@ -98,10 +98,11 @@ const Hearts = {
     }
   },
 
-  // 多颗同时损失时只震一次。
-  hit(bar,n) {
+  // 多颗同时损失时只震一次。公主受伤只震她头顶的心，不闪红屏。
+  hit(bar,n,pink) {
     const dx=n>1?7:3;
-    bar.parentElement.animate({translate:[0,-dx,dx,-dx/2,0].map(x=>x+'px 0')},this.fx.flash);
+    (pink?bar:bar.parentElement).animate({transform:[0,-dx,dx,-dx/2,0].map(x=>'translateX('+x+'px)')},this.fx.flash);
+    if(pink) return;
     this.effect('',innerWidth/2,innerHeight/2,1,'transparent',{opacity:[0,1,0]},this.fx.flash,0,
       {width:'100vw',height:'100vh',boxShadow:'inset 0 0 65px #870015aa'});
   },
@@ -121,18 +122,21 @@ const Hearts = {
     el.animate({opacity:[.15,.8,.15]},{duration:this.fx.pulse*2,iterations:Infinity});
   },
 
-  // 按颜色分别复用节点，避免红心上限变化时粉心错位。
+  // 勇士的红心在信息栏，公主的粉心在她头顶，各自复用节点。
   sync(bar,reset) {
-    const s=Game.story, pink=s.princess==='救了'?s.princessMax:0;
+    const s=Game.story, pink=s.princess==='救了'?s.princessMax:0, bars=[bar,document.getElementById('princessHp')];
     if(reset){
       this.danger(null);
-      for(const h of bar.children) this.cancel(h);
-      bar.replaceChildren();
+      for(const b of bars){
+        for(const h of b.children) this.cancel(h);
+        b.replaceChildren();
+      }
       document.querySelectorAll('.heartFx').forEach(el=>el.remove());
       this.groups=[];
     }
-    let lost=0, gained=0;
-    bar.classList.toggle('compact',Game.maxHp+pink>Config.maxHp);
+    const lost=[0,0];
+    let gained=0;
+    bar.classList.toggle('compact',Game.maxHp>Config.maxHp);
     const actions=[];
     for(const [k,max,hp] of [[0,Game.maxHp,Game.hp],[1,pink,pink?s.princessHp:0]]){
       const old=this.groups[k]||{hp,max,nodes:[]}, nodes=old.nodes;
@@ -147,7 +151,7 @@ const Hearts = {
         if(!h){
           h=nodes[i]=document.createElement('span');
           if(k) h.className='pink';
-          bar.insertBefore(h,k?null:bar.querySelector('.pink'));
+          bars[k].append(h);
           h.textContent=i<hp?'♥':'♡';
         }
         if(k) Tips.set(h,'公主的生命','轮流承受填错伤害',hp+' / '+max);
@@ -160,7 +164,7 @@ const Hearts = {
           this.cancel(h);
           h.textContent='♡';
           if(!this.draining){
-            lost++;
+            lost[k]++;
             actions.push(()=>this.split(h));
           }
         }
@@ -168,7 +172,7 @@ const Hearts = {
       this.groups[k]={hp,max,nodes};
     }
     actions.forEach(run=>run());
-    if(lost) this.hit(bar,lost);
+    lost.forEach((n,k)=>{ if(n) this.hit(bars[k],n,k); });
     this.danger(Game.hp===1?bar.firstElementChild:null);
   }
 };

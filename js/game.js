@@ -70,7 +70,7 @@ const Game = {
   start(level = Config.firstLevel, hp = Config.maxHp, rule) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
-      this.debugRun = this.status === 'start' && ['level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','gift'].some(key => params.has(key));
+      this.debugRun = Save.debug; // 调试页重开也隔离存档。
       Achievements.reset();
       Magic.item = null;
       Magic.debug = this.debugRun && params.get('magic');
@@ -166,6 +166,7 @@ const Game = {
       Endings.capture();
     }
     if (status !== 'lost') Achievements.win();
+    Save.finish(status);
     if (status === 'lost') {
       // 阵亡后只有倒地和吐剑动画继续使用旧外观。
       Shop.reset();

@@ -11,7 +11,7 @@ const Events = (() => {
     }
     for (const [key,label] of Object.entries({maxHp:'血量上限', sword:'剑伤害', bonus:'每关时间', baseCrit:'暴击率', hp:'血量'})) {
       const diff = Game[key] - before[key];
-      if (!diff || boost?.stat === key) continue;
+      if (!diff || boost?.stat === key || result.shared && ["maxHp","hp"].includes(key)) continue;
       if (key === 'hp' && diff > 0) details.push('恢复 ' + diff + ' 点血量');
       else if (key === 'baseCrit') details.push('暴击率 +' + Math.round(diff*100) + '%');
       else details.push(label + (diff>0?' +':' −') +
@@ -66,7 +66,9 @@ const Events = (() => {
         buttons.replaceChildren();
         const { maxHp, sword, bonus, baseCrit, hp, story } = Game;
         const before = { maxHp, sword, bonus, baseCrit, hp, penalty: story.penalty };
+        Save.choice(options.indexOf(option));
         const result = await option.effect(dialog.querySelector('canvas'));
+        Save.step('result',{items:result?.rewards?.map(x=>x.id)||[], princess:Save.data?.stage==='drop' && Game.spec.boss});
         UI.rebuildHearts();
         if (!result) return advance();
         caption.textContent = result.text || result;
@@ -87,8 +89,13 @@ const Events = (() => {
   }
 
   // 普通掉落和重复装备共用拆解奖励。
-  function gear() {
-    const { slot, item } = Gear.roll();
+  function drop(done, roll=Gear.roll()) {
+    if (!roll.item) return Save.collect([Items.advanced().id],done,Game.spec.boss);
+    Save.step('drop',roll);
+    return show(gear(roll),done);
+  }
+
+  function gear({slot,item}) {
     const current = Game.gear[slot];
     const unit = { head: '顶', weapon: '把', shield: '面' }[slot];
     const describe = piece => piece.name + '（' + Gear.effect(piece) + '）';
@@ -151,23 +158,29 @@ const Events = (() => {
   // Boss 掉落优先，调试事件只替换普通关的随机抽取。
   function afterReward(done) {
     if (Game.spec.rule || Game.spec.final) return done();
-    const key = Config.story.levels[Game.level];
+    const key = Game.route.levels[Game.level];
     const proceed = () => key ? StoryEvents.show(key, done) : done();
     if (!Game.spec.boss && Shop.due()) return Shop.open(Shop.force && key ? proceed : done);
     if (Magic.skipped) return proceed();
-    if (Game.spec.boss) return show(gear(), proceed);
-    if (Object.values(Config.story.levels).includes(Game.forcedEvent)) {
+    if (Game.spec.boss) return drop(proceed);
+    if (Object.values(Game.route.levels).includes(Game.forcedEvent)) {
       return StoryEvents.show(Game.forcedEvent, done, true);
     }
     if (key) return proceed();
     const id = RandomEvents.pick() || 'gear';
-    if (id === 'gear') return show(gear(), done);
-    if (id === 'food') {
-      const rewards = [];
-      return show(food(rewards), () => rewards.length ? Items.exchange(done, rewards[0]) : done());
-    }
-    RandomEvents.show(id, done);
+    Game.route.events.push(id);
+    return random(id,done);
   }
 
-  return { afterReward, show, hint };
+  function random(id,done,wall) {
+    if (id === 'gear') return drop(done);
+    if (id === 'food') {
+      Save.step('random',{id});
+      const rewards = [];
+      return show(food(rewards), () => Save.collect(rewards.map(x=>x.id),done));
+    }
+    RandomEvents.show(id, done, wall);
+  }
+
+  return { random, drop, afterReward, show, hint };
 })();

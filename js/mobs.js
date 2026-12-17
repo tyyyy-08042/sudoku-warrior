@@ -134,6 +134,7 @@ const Mobs = {
     const duration = thief ? c.chaseMs : c.limitMs[Game.spec.size];
     this.active = { targets, start: now, end: now + duration, duration, count: 0 };
     this.due = Infinity;
+    Save.battle();
   },
 
   // 阿比优先挡下第一口，只有实际掉血才计入本关上限。

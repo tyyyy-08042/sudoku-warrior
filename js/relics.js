@@ -114,9 +114,11 @@ const Relics = {
     this.used = true;
     const value = this.face();
     Game.status = 'rolling';
+    this.value=value;
     if (!Magic.pause) Magic.pause = {start:performance.now(),wall:Date.now()};
     Anim.interrupt();
     Items.refresh();
+    Save.battle();
     ShopArt.roll(value,()=>{
       if (!Magic.watch) Magic.resume(this.c.rollMs);
       Game.status = 'playing';

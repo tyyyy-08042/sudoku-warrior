@@ -102,6 +102,7 @@ const Robbery = {
     Story.change(-this.c.sanity);
     Game.gold += this.c.loot;
     Shop.free = true;
+    Save.step('shop');
     ShopArt.reveal(()=>ShopArt.render('斗篷滑落下来。里面是你自己的脸。'));
   }
 };

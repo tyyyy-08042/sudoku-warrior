@@ -45,6 +45,8 @@ const ShopArt = {
         await flight.finished;
         el.remove();
         Game.gold += amount;
+        Game.spec.coinsPaid=true;
+        Save.step('won');
         this.wallet();
         const note = document.createElement('b');
         note.textContent = '+'+amount;
@@ -130,6 +132,7 @@ const ShopArt = {
 
   // 全屏纸面下方按背包、魔法、装备和遗物顺序排列。
   render(line=Shop.line) {
+    Save.step('shop');
     this.hide();
     this.wallet();
     UI.rebuildHearts();

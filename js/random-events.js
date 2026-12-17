@@ -54,8 +54,10 @@ const RandomEvents = (() => {
       return forced === 'diary' && !Diary.available ? null : forced;
     }
     const ids = Object.keys(c.weights).filter(eligible);
-    let roll = Math.random() * ids.reduce((sum,id) => sum + c.weights[id], 0);
-    return ids.find(id => (roll -= c.weights[id]) < 0);
+    const {events,previous}=Game.route;
+    const weight=id=>c.weights[id]*(previous.events?.includes(id)?c.repeat:1)*(events.includes(id)?c.repeat:1);
+    let roll = Math.random() * ids.reduce((sum,id) => sum + weight(id), 0);
+    return ids.find(id => (roll -= weight(id)) < 0);
   }
 
   // 小礼物和糖只恢复勇士的血。
@@ -135,10 +137,12 @@ const RandomEvents = (() => {
           Game.slots[slot] = null;
           Items.refresh();
           const won = Math.random() < c.winChance;
-          await EventArt.animate(canvas,id,c.diceMs,won);
+          const animation=EventArt.animate(canvas,id,c.diceMs,won);
           if (won) {
             for (let i=0; i<c.prizes; i++) rewards.push(Items.draw());
           } else text = results[1];
+          Save.step('result',{items:rewards.map(x=>x.id)});
+          await animation;
         } else Game.story.penalty += Config.events.nextSeconds;
         break;
       case 'campfire':
@@ -153,14 +157,16 @@ const RandomEvents = (() => {
   }
 
   // 先展示结果，关闭模态框后逐件领取，取消只放弃当前道具。
-  function show(id, done) {
+  function show(id, done, wall) {
     if (id==='witch' || id==='slot') {
-      Game.story.seen.push(id);
+      if (!Game.story.seen.includes(id)) Game.story.seen.push(id);
+      Save.step('random',{id});
       return (id==='witch'?Witch:Slot).show(done);
     }
     const [title, template, ...choices] = entries[id];
     if (id !== 'diary' && !Game.story.seen.includes(id)) Game.story.seen.push(id);
-    const description = id === 'wall' ? template.replace('（随机一句刻字）',one(inscriptions)) : template;
+    const description = id === 'wall' ? wall || template.replace('（随机一句刻字）',one(inscriptions)) : template;
+    Save.step('random',{id,wall:description});
     const rewards = [];
     const options = choices.map(([label,...results],i) => {
       const blocked = disabled(id,i);
@@ -173,8 +179,7 @@ const RandomEvents = (() => {
     });
     // 每次回调只处理队首一件。
     function collect() {
-      if (rewards.length) Items.exchange(collect, rewards.shift());
-      else done();
+      Save.collect(rewards.map(x=>x.id),done);
     }
     Events.show({ title, description, options, draw: canvas => EventArt.draw(canvas,id),
       resultMs: id === 'diary' ? c.pageMs : Config.story.resultMs }, collect);
