@@ -223,7 +223,7 @@ const SkillArt = (() => {
       return;
     }
     if (s.titleAge === undefined) return steal(s);
-    warning(s, r);
+    if(!Game.spec.queen) warning(s, r);
     if (s.chest) drawChains(ctx, s, keys, center, hand, screen(s.chest));
     if (Skills.burns.size || Skills.trails.length || s.kindling) drawFire(ctx, s, cells, center, s.mouthPoint && screen(s.mouthPoint));
     if (Skills.stolen) steal(s);

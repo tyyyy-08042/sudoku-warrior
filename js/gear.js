@@ -50,7 +50,7 @@ const Gear = {
     Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < this.totalCrit());
     if (Game.critical) Achievements.critical();
     if (factor) Game.spec.firstCrit = false;
-    const damage = (Game.sword + (Game.spec.enchanted || 0)) * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
+    const damage = (Game.sword + (Game.spec.enchanted || 0)) * (sword?.power || 1) * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
     Game.damage = Math.min(Game.monsterHp, Robbery.damage(damage));
     Game.monsterHp -= Game.damage;
   },
@@ -65,17 +65,22 @@ const Gear = {
 
   // 事件与悬停文字共用同一份数值。
   effect(item) {
+    if (item.power) return '剑伤害 ×'+item.power+'，暴击率 +'+Math.round(item.rate*100)+'%，暴击伤害 ×'+item.multiple;
     if (item.hp) return '血量上限 +' + item.hp;
     if (item.layers) return '每关开局护盾补至 ' + item.layers + ' 层';
     return '换上后 暴击率 +' + Math.round(item.rate * 100) + '%，暴击伤害 ×' +
       (item.multiple || Config.crit.multiple);
   },
 
-  // 先随机部位，再按所在章节的权重抽取装备等级。
+  // 湖中金剑不进入商店和普通掉落，烈焰剑仍算常规满级。
+  full(k) {
+    const list=Config.gear[k];
+    return list.indexOf(Game.gear[k])>=Math.min(list.length,Config.gear.weights[0].length)-1;
+  },
   roll() {
     const route=Game.route, cfg=Config.gear;
     const weights=cfg.weights[Config.chapter(Game.level)-1];
-    const pool=this.slots.filter(k=>cfg[k].at(-1)!==Game.gear[k]);
+    const pool=this.slots.filter(k=>!this.full(k));
     const slots=pool.filter(k=>k!==route.last);
     // 没有同时满足升级和部位限制的候选时，走高级道具补偿。
     if (!slots.length) return {};

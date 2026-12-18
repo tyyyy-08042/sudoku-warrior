@@ -4,7 +4,7 @@ const Skills = {
 
   // 只从可操作的空格中挑选，武器和键盘共用。
   open(i) {
-    return Game.board[i] === 0 && !this.burns.has(i);
+    return (!Game.spec.queen || !this.locks.has(Game.answer[i])) && Game.board[i] === 0 && !this.burns.has(i);
   },
 
   // 保留原棋盘下标。
@@ -108,6 +108,12 @@ const Skills = {
           Items.refresh();
         }
       }
+      return;
+    }
+    if(Game.spec.queen){
+      s.bound=this.locks.size>0;
+      this.breaks=this.breaks.filter(b=>now-b.end<c.snapMs);
+      if(s.bound || this.breaks.length) s.titleAge=Infinity;
       return;
     }
     if (!this.names.length && !this.burns.size) return;

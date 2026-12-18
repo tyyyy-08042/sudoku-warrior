@@ -214,7 +214,7 @@ const Anim = (() => {
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);
     Hearts.heroX = s.heroX + 113;
-    if (s.witch) WitchArt.reach(s.now);
+    if (s.witch && !Game.spec.queen) WitchArt.reach(s.now);
     if (canvas !== battle && Endings.saved.home) EndingArt.leaf(canvas,now);
     if (canvas === battle) SkillArt.draw(s, battle);
     if (ending?.done && !Skills.stolen && (s.eat === 1 || s.death === 1 || s.defeat === 1)) {

@@ -20,8 +20,10 @@ const StoryEvents = (() => {
 
   // 只在事件完成后进入换物或下一步，避免与模态弹窗争用鼠标。
   function show(key, done, forced = false) {
+    if(key==='lake') return Lake.show(done);
     if (!forced && Game.story[key]) return done();
     Save.step('story',{key});
+    if(key==='princess' && typeof Game.story.fake!=='boolean') return Lake.twins(done);
     const [title, description, ...choices] = entries[key];
     const rewards = [];
     if (key === 'photo' && Game.story.princess !== '救了') choices.pop();

@@ -1,5 +1,5 @@
 const Save = {
-  debug: Config.simulateTouch || ['difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','gift'].some(key => new URLSearchParams(location.search).has(key)),
+  debug: Config.simulateTouch || ['difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','queen','gift'].some(key => new URLSearchParams(location.search).has(key)),
   key:'sudoku-warrior-run', version:'0.9.4', last:0,
   stages:'battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic'.split(' '),
 
@@ -130,7 +130,8 @@ const Save = {
     if (Skills.stolen) Skills.stolen.grabbed=true;
     Object.assign(Robbery,d.rob);
     Object.assign(Witch,d.witch);
-    if (Game.spec.witch && d.stage==='battle') WitchArt.attach();
+    if(Game.spec.queen && d.stage==='battle') Queen.restore();
+    else if (Game.spec.witch && d.stage==='battle') WitchArt.attach();
     StoryArt.started=d.storyStart;
     Object.assign(Guide,{uses:d.guide.uses,active:d.guide.active,since:performance.now()-d.guide.age});
     const now=performance.now(), wall=Date.now(), dt=now-d.frame;
@@ -170,7 +171,7 @@ const Save = {
     UI.start(Game.level+1,Game.hp);
   },
   dispatch({stage,arg}) {
-    const next=()=>this.next(), key=Game.route.levels[Game.level];
+    const next=Lake.after(()=>this.next()), key=Game.route.levels[Game.level];
     const proceed=()=>key?StoryEvents.show(key,next):next();
     const dialog=document.querySelector('dialog');
     const choice=arg?.choice;

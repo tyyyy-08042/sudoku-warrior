@@ -61,6 +61,12 @@ const GearArt = (() => {
   // 吐剑、手持、插图共用轮廓，火焰线在剑身坐标内轻微摆动。
   function blade(ctx, item, now, ink, mono=false) {
     const [, sharp, fire] = Config.gear.weapon;
+    if(item?.power) {
+      ctx.save();
+      ctx.fillStyle=mono?'#aaa':'#efbb36';
+      ctx.fill(new Path2D('M141 65L184 34L206 30L193 47L150 75Z'));
+      ctx.restore();
+    }
     if (item === sharp) {
       ink('M123 84 L146 69 M135 58 L155 83 M143 66 L202 25 L216 23 L207 34 L148 74', 3);
       ink('M155 63 L203 30', 1.5);

@@ -32,7 +32,7 @@ const UI = (() => {
     get('boss').hidden = !Game.spec.boss;
     Feedback.clock();
     get('time').textContent = formatTime(seconds);
-    get('boss').querySelector('b').textContent = Game.spec.witch ? '女巫' : Game.spec.robbery ? '商人' : Game.spec.rule ?
+    get('boss').querySelector('b').textContent = Game.spec.queen ? '暗黑女王' : Game.spec.witch ? '女巫' : Game.spec.robbery ? '商人' : Game.spec.rule ?
       '挑战 ' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '魔王' : 'Boss';
     get('boosts').textContent = [
       Game.sword > Config.sword && '剑×' + Game.sword,
@@ -66,7 +66,7 @@ const UI = (() => {
       else dialog.querySelector('p').textContent = '挑战失败…… 你闯到了第 ' + level + ' 关';
     }
     if (Game.spec.voluntary) dialog.querySelector('h2').textContent='你选择了死亡';
-    else if (!won && Game.spec.witch) dialog.querySelector('p').textContent='你变成了她锅里的汤。';
+    else if (!won && Game.spec.witch && !Game.spec.queen) dialog.querySelector('p').textContent='你变成了她锅里的汤。';
     if (!won && Game.spec.robbery) dialog.querySelector('p').textContent = '你倒在了商人的脚边。';
     dialog.querySelector("h2").textContent += " · " + Config.modes[Config.mode][0];
     if (won) {

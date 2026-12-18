@@ -47,7 +47,7 @@ const Achievements = {
   ],
   [
     "轮回",
-    "五个结局全部解锁"
+    "九个结局全部解锁"
   ]
 ],
   queue: [],
@@ -75,6 +75,7 @@ const Achievements = {
       const names = JSON.parse(Config.storage.getItem(this.key));
       if (Array.isArray(names)) this.saved = new Set(names.filter(n=>this.entries.some(e=>e[0]===n)));
     } catch {}
+    if(Endings.count()<Endings.ids.length) this.saved.delete('轮回');
     document.getElementById('badges').onclick = ()=>this.show();
     if (!location.search && Diary.complete) this.unlock('读完日记');
   },
@@ -116,7 +117,7 @@ const Achievements = {
 
   // 装备来自事件或商店时均检查实际穿戴状态。
   equipped() {
-    if (Gear.slots.every(k=>Game.gear[k]===Config.gear[k].at(-1))) this.unlock('全副武装');
+    if (Gear.slots.every(k=>Gear.full(k))) this.unlock('全副武装');
   },
 
   // 计数跟随本关题目重置。

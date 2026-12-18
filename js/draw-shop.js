@@ -157,7 +157,13 @@ const ShopArt = {
     el.innerHTML = '<div class="stall"><aside><p></p><canvas width="160" height="160"></canvas></aside>'+
       '<div class="shelf"></div></div><div class="account"></div><div class="bag"></div><footer></footer>';
     document.body.append(el);
-    this.say(line);
+    if(Lake.fake() && !Game.story.merchantPause){
+      Game.story.merchantPause=true;
+      Save.step('shop');
+      const p=el.querySelector('p');
+      p.textContent='……';
+      setTimeout(()=>{if(el.isConnected && p.textContent==='……') this.say(line);},Config.lake.silence);
+    } else this.say(line);
     const portrait = el.querySelector('canvas');
     if (Shop.free) {
       portrait.width = portrait.height = 320;

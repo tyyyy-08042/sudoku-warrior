@@ -26,6 +26,10 @@ const Config = {
     prizes:{777:150,coin:40,skull:20,pair:10},
     stop:[700,1210,1700], suspense:840, shower:3000, coins:240
   },
+  lake: {level:10, silver:60, sanity:1, transform:1050, fakeChance:.5, lineChance:.2,
+    horns:40000, flash:300, silence:1000, boss:12, hp:1.15, prize:80,
+    even:[2,4,6,8], need:4, period:20000, warning:5000},
+  wolf:{first:7, win:40, leave:15, loss:1},
   witch: {
     odds:{candy:15,gold:12,bottle:8,hand:17,foot:17,eye:13,shadow:10,death:8},
     first:7, spin:3100, dark:1000, closeup:680, farewell:2300, limbMs:900,
@@ -85,7 +89,7 @@ const Config = {
   saveMs: 5000,
   randomEvents: {
     repeat: .35, reroll: .65, storyPools: {compass:[1,2,4],abby:[7,8,10],photo:[13,14,16]},
-    weights: { slot:1, witch:1, gear: 1.5, food: 1.5, diary: 2, fallen: 1, mirror: 1, well: 1,
+    weights: { slot:1, witch:1, werewolf:1, gear: 1.5, food: 1.5, diary: 2, fallen: 1, mirror: 1, well: 1,
       wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
     sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],
       musicbox: [2,-1], imp: [1,-2], campfire: [0,1], diary: [1] },
@@ -100,7 +104,7 @@ const Config = {
     flameMs: 85,
     head: [{ name: '皮帽', hp: 1 }, { name: '铁盔', hp: 2 }, { name: '金盔', hp: 3 }],
     weapon: [{ name: '铁剑', rate: .1 }, { name: '利剑', rate: .2 },
-      { name: '烈焰剑', rate: .2, multiple: 3 }],
+      { name: '烈焰剑', rate: .2, multiple: 3 }, {name:'湖中金剑', rate:.3, multiple:3, power:1.5 }],
     shield: [{ name: '木盾', layers: 1 }, { name: '铁盾', layers: 2 }]
   },
   finale: { scale: 1.55, zoom: 0.69, groundOffset: 9, clawAngle: 0.92, barY: -76, inset: 52 },

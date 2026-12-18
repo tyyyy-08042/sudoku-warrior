@@ -41,6 +41,7 @@ const RandomEvents = (() => {
 
   // 先剔除已完成和无法参与的事件，再按剩余总权重抽一次。
   function eligible(id) {
+    if(id==='werewolf' && Game.level<Config.wolf.first) return false;
     if (id==='slot' && Game.story.robbed || id==='witch' && Game.level<Config.witch.first) return false;
     if (id === 'diary') return Diary.available;
     if (Game.story.seen.includes(id)) return false;
@@ -101,7 +102,10 @@ const RandomEvents = (() => {
         if (first) {
           Game.story.nextCrit = true;
           result.detail = benefit(id,index);
-          EventArt.animate(canvas,id,c.faceMs);
+          if(Lake.fake()){
+            Game.story.mirror=true;
+            text='你回头。她对你笑了笑。';
+          } else EventArt.animate(canvas,id,c.faceMs);
         }
         else Game.baseCrit += c.crit;
         break;
@@ -160,6 +164,7 @@ const RandomEvents = (() => {
 
   // 先展示结果，关闭模态框后逐件领取，取消只放弃当前道具。
   function show(id, done, wall) {
+    if(id==='werewolf') return Lake.wolf(done,wall);
     if (id==='witch' || id==='slot') {
       if (!Game.story.seen.includes(id)) Game.story.seen.push(id);
       Save.step('random',{id});
@@ -168,7 +173,7 @@ const RandomEvents = (() => {
     const [title, template, ...choices] = entries[id];
     if(id==='musicbox') Sound.cue('静默');
     if (id !== 'diary' && !Game.story.seen.includes(id)) Game.story.seen.push(id);
-    const description = id === 'wall' ? wall || template.replace('（随机一句刻字）',one(inscriptions)) : template;
+    const description = id === 'wall' ? wall || template.replace('（随机一句刻字）',one(inscriptions)) : template+(id==='well' && Lake.fake()?'……还有另一个名字。你没听清。':'');
     Save.step('random',{id,wall:description});
     const rewards = [];
     const options = choices.map(([label,...results],i) => {
@@ -184,7 +189,7 @@ const RandomEvents = (() => {
     function collect() {
       Save.collect(rewards.map(x=>x.id),done,false,id!=='gambler');
     }
-    Events.show({ title, description, options, draw: canvas => EventArt.draw(canvas,id),
+    Events.show({ title, description, options, draw: canvas => id==='mirror' && Lake.fake()?Lake.mirror(canvas):EventArt.draw(canvas,id),
       resultMs: id === 'diary' ? c.pageMs : Config.story.resultMs }, collect);
   }
   return { pick, show };

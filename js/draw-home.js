@@ -1,5 +1,5 @@
 // 回家分镜。前三幕和末幕留在黑白纸面上。
-function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head}) {
+function drawHome({double,c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head}) {
   const ink='#1b1b1b', white='#fafafa';
   // 斜铺的地砖把视线引向木门。
   function dungeon() {
@@ -69,7 +69,8 @@ function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,co
   function friends(color) {
     const dark=color?'#584131':ink, skin=color?'#ffe7b6':white;
     at(507,307,1,()=>{
-      const blue=color?'#316688':ink;
+      const dark=double?ink:color?'#584131':ink, skin=double?white:color?'#ffe7b6':white;
+      const blue=color&&!double?'#316688':ink;
       if(color || !story.shadow) oval(0,281,103,10,'#2224');
       path('M0 61L-3 189L60 281M0 104L116 159',14,'',blue);
       if(!color && story.foot){
@@ -172,6 +173,10 @@ function drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,co
     at(640,340,1.04,()=>{
       c.translate(-480,-340);
       Photo.family(c,true,t);
+      if(double){
+        princess(480,555,2.6,true);
+        path('M284 347Q380 425 466 '+(309+90*t)+'M676 347Q581 425 494 '+(309+90*t),12,'','#362920');
+      }
     });
   } else {
     dungeon();

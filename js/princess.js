@@ -19,7 +19,8 @@ const Princess = (() => {
     if (!story.lines[group]?.length) story.lines[group] = [...groups[group]];
     const bag = story.lines[group];
     const start = StoryArt.started + Config.anim.entryMs + (spec.boss ? c.speechMs : 0);
-    speech = { start, text: bag.splice(Math.floor(Math.random()*bag.length),1)[0] };
+    speech = { start, text: story.fake && Math.random()<Config.lake.lineChance ?
+      Skills.sample(['快到了，就快到了。','你会带我回家的，对吧？'],1)[0] : bag.splice(Math.floor(Math.random()*bag.length),1)[0] };
   }
 
   // 以公主的战斗坐标定位气泡，固定字的屏幕大小，避开反击时左移的血条。
@@ -172,6 +173,17 @@ const Princess = (() => {
       ctx.translate(px,py);
       if (hurt) ctx.strokeStyle = '#cd3333';
       ctx.scale(.9,.9);
+      if(story.princess==='救了'){
+        const age=s.now-StoryArt.started;
+        ctx.save();
+        ctx.globalAlpha=.18;
+        ctx.transform(1,0,.47,.72,0,0);
+        ctx.fillStyle='#111';
+        ctx.fill(new Path2D('M-13 0L0 -37L13 0ZM-12 -44a12 12 0 1 0 24 0a12 12 0 1 0 -24 0'));
+        if(story.fake && age>=Config.lake.horns && age%Config.lake.horns<Config.lake.flash)
+          ctx.fill(new Path2D('M-11 -48L-16 -66L-2 -52M11 -48L16 -66L2 -52'));
+        ctx.restore();
+      }
       figure(ctx, s.eat !== undefined);
       ctx.restore();
     }

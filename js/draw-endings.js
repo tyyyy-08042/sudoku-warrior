@@ -91,11 +91,11 @@ const EndingArt = (() => {
   }
 
   // 头巾和脸共用画法，用俯仰角表现抬头。
-  function head(look=0,feral=false) {
-    path('M-24 -6Q-52 -24 -66 -9L-33 1L-58 18Q-34 19 -21 5Z',3,ink);
+  function head(look=0,feral=false,bare=false) {
+    if(!bare) path('M-24 -6Q-52 -24 -66 -9L-33 1L-58 18Q-34 19 -21 5Z',3,ink);
     oval(0,0,34,34,ink);
     oval(0,0,30,30,paper);
-    path('M-31 -3L30 -14M-30 -11L25 -21',3);
+    if(!bare) path('M-31 -3L30 -14M-30 -11L25 -21',3);
     for(const x of [8,22]) oval(x,8-look*9,3,5,feral?red:ink);
   }
 
@@ -131,8 +131,8 @@ const EndingArt = (() => {
         // 手沿面具外侧从地面抬到脸旁。
         path('M0 -92L'+(74-32*t)+' '+(-54-38*t)+'L'+(95-63*t)+' '+(-34-96*t),7);
       } else path(pose==='hold'?'M0 -92L65 -72':'M0 -92L32 -62',7);
-      if(pose!=='monster') at(0,-138,1,()=>head(.35));
-      if(pose!=='monster') at(-126,-214,1.45,()=>GearArt.helmet(c,gear.head));
+      if(pose!=='monster') at(0,-138,1,()=>head(.35,false,pose==='bare'));
+      if(pose!=='monster' && pose!=='bare') at(-126,-214,1.45,()=>GearArt.helmet(c,gear.head));
       if(story.eye && pose!=='monster') WitchArt.patch(c,8,-133,1.1);
       if(story.hand) at(-27,-80,.95,()=>at(-59,-81,1,()=>GearArt.shield(c,gear.shield)),-.65);
       else at(-95,-141,1,()=>GearArt.shield(c,gear.shield));
@@ -371,7 +371,8 @@ const EndingArt = (() => {
     c.lineCap=c.lineJoin='round';
     c.fillStyle=c.strokeStyle=ink;
     wash(paper);
-    if(shot.branch===1) drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head});
+    if(shot.branch>=6) drawAftermath({branch:shot.branch,c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head,gate,shadow,mask});
+    else if(shot.branch===1) drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head});
     else [common,null,rampage,guide,keeper,hell][shot.branch]();
     c.restore();
   }

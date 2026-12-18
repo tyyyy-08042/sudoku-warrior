@@ -64,9 +64,12 @@ const StoryArt = (() => {
     ctx.restore();
   }
 
-  // 笼子在第十关怪物倒下时逐渐显露。
+  // 笼子在第六关怪物倒下时逐渐显露。
   function prisoner(ctx) {
-    Princess.figure(ctx,false);
+    if(typeof Game.story.fake==='boolean') Princess.figure(ctx,false);
+    else for(const x of [-16,16]){
+      ctx.save();ctx.translate(x,0);ctx.scale(.72,.85);Princess.figure(ctx,false);ctx.restore();
+    }
     ctx.lineWidth = 3;
     ctx.stroke(new Path2D(cage));
   }

@@ -61,7 +61,7 @@ const Shop = {
     if (kind === 'gear') {
       name = item.name;
       effect = Gear.effect(item);
-      base = c.gear[Config.gear[id].indexOf(item)];
+      base = c.gear[Config.gear[id].indexOf(item)] ?? c.gear.at(-1);
     } else if (kind === 'relic') {
       [name,base,effect] = Config.relics.types[id];
     } else {
@@ -81,9 +81,9 @@ const Shop = {
     let {slot,item} = Gear.roll();
     // 商店始终留一个装备位。没有常规候选时优先出售仍能升级的部位。
     if (!slot) {
-      const upgrades=Gear.slots.filter(k=>Game.gear[k]!==Config.gear[k].at(-1));
+      const upgrades=Gear.slots.filter(k=>!Gear.full(k));
       slot=pick(upgrades.length?upgrades:Gear.slots);
-      item=Config.gear[slot].at(-1);
+      item=Gear.lookup(slot,Config.gear.weights[0].length);
     }
     const ids = Object.keys(Config.relics.types).filter(id =>
       !Relics.history.has(id) && (id !== 'piggy' || level === this.c.levels[0]));
@@ -98,7 +98,7 @@ const Shop = {
     ];
     // 三件都满级时只作陈列，不卖玩家已经有的。
     const rack=this.stock.find(g=>g.kind==='gear');
-    rack.sold=Game.gear[rack.id]===rack.item;
+    rack.sold=Gear.full(rack.id);
     if (ids.length) this.stock.push(this.goods('relic',pick(ids)));
     this.free = false;
     this.percent = 100;

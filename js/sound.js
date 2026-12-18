@@ -199,7 +199,7 @@ const Sound = (() => {
       beat=Game.seconds;
       if(beat>0 && beat<=Config.feedback.danger) fx('心跳',1.1-beat*.075);
     }
-    if(Game.spec.witch && !Weapons.stunned){
+    if(Game.spec.witch && !Game.spec.queen && !Weapons.stunned){
       const left=(Witch.due-Magic.now())/Witch.c.reach;
       if(left<1 && t>=hand){ fx('黏液'); hand=t+.1+.4*Math.max(0,left); }
     }

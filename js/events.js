@@ -157,16 +157,18 @@ const Events = (() => {
 
   // Boss 掉落优先，调试事件只替换普通关的随机抽取。
   function afterReward(done) {
+    done=Lake.after(done);
     if (Game.spec.rule || Game.spec.final) return done();
     const key = Game.route.levels[Game.level];
     const proceed = () => key ? StoryEvents.show(key, done) : done();
     if (!Game.spec.boss && Shop.due()) return Shop.open(Shop.force && key ? proceed : done);
     if (Magic.skipped) return proceed();
     if (Game.spec.boss) return drop(proceed);
+    if(Game.forcedEvent==='lake') return Lake.show(done);
     if (Object.values(Game.route.levels).includes(Game.forcedEvent)) {
       return StoryEvents.show(Game.forcedEvent, done, true);
     }
-    if (key) return proceed();
+    if (key || Game.level===Config.lake.level) return proceed();
     const id = RandomEvents.pick() || 'gear';
     Game.route.events.push(id);
     return random(id,done);

@@ -152,7 +152,7 @@ const Magic = {
       Game.status = 'magic';
       const f = this.cast = { id, start: this.pause.start, t: 0 };
       if (id === 'quill') {
-        const empty = Game.board.flatMap((d,i) => d ? [] : [i]);
+        const empty = Game.board.flatMap((d,i) => d || (Game.spec.queen && !Skills.open(i)) ? [] : [i]);
         f.cells = Skills.sample(empty, Math.ceil(empty.length * this.cfg.fraction));
         f.next = 0;
         Guide.clear();

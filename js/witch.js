@@ -13,11 +13,12 @@ const Witch = {
   // 直达事件保留关号，退出时按正常过关推进。
   boot(level) {
     const p=new URLSearchParams(location.search), id=p.get('event');
-    if(p.get('witchfight')==='1') this.pending=true;
-    else if(['slot','witch'].includes(id)) this.direct=id;
+    if(p.get('queen')==='1') this.pending='queen';
+    else if(p.get('witchfight')==='1') this.pending=true;
+    else if(['slot','witch','werewolf'].includes(id)) this.direct=id;
     else if(p.get('gift')==='1') { UI.start(); return true; }
     else return false;
-    UI.begin(level || (id==='slot'?1:this.c.first));
+    UI.begin(level || (this.pending==='queen'?Config.lake.level:id==='slot'?1:this.c.first));
     return true;
   },
   openDirect() {
@@ -47,7 +48,7 @@ const Witch = {
   },
   // 终点使用对应扇形的中心，避开边界。
   show(done,saved) {
-    const d=WitchArt.panel('女巫的转盘','"来，转一下。"她的手指比你的剑还长。"放心，你身上多余的东西，还有很多。"');
+    const d=WitchArt.panel('女巫的转盘',(Lake.fake()?'你身边那位……我们见过。':'')+'"来，转一下。"她的手指比你的剑还长。"放心，你身上多余的东西，还有很多。"');
     const state={angle:0};
     d.paint=t=>WitchArt.scene(d.ctx,state,t);
     const spin=async()=>{
@@ -176,6 +177,11 @@ const Witch = {
   },
   // 额外战斗复用 Boss 约束，不进入主线 Boss 奖励及成就。
   spec(level) {
+    if(this.pending==='queen'){
+      this.pending=false;
+      const spec=Config.difficulty(Config.lake.boss);
+      return {...spec,witch:true,queen:true,initial:Math.ceil(spec.initial*Config.lake.hp)};
+    }
     this.pending=false;
     const [holes,ratio,time]=this.c.fights[Number(Config.chapter(level)>=3)];
     return {...Config.stages.at(-1),holes,initial:Math.ceil(holes*ratio),boss:true,witch:true,
@@ -184,6 +190,7 @@ const Witch = {
   start() {
     Skills.intro=0;
     this.clear();
+    if(Game.spec.queen) return Queen.start();
     this.period=Config.mode==='easy'?this.c.easy:this.c.drain;
     this.due=Magic.now()+this.period;
     this.cast=Magic.now()+this.c.interval;
@@ -201,6 +208,7 @@ const Witch = {
   cursed() { return this.curse>Magic.now(); },
   // 将冻结时长计入截止时间，重复使用只补新增的时间。
   suspend(now,previous) {
+    if(Game.spec.queen) return;
     const left=this.due-previous;
     if(previous===now && left<this.c.reach)
       this.retreat={start:now,amount:1-Math.max(0,left)/this.c.reach};
@@ -208,6 +216,7 @@ const Witch = {
   },
   // 所有填格来源都重置掏心，只有目标格翻倍。
   correct(i) {
+    if(Game.spec.queen) return Queen.correct(Game.answer[i]);
     const now=Magic.now();
     if(!Weapons.stunned && this.due-now<this.c.reach) this.retreat={start:now,amount:1-(this.due-now)/this.c.reach};
     this.due=Math.max(now,Weapons.until)+this.period;
@@ -240,6 +249,7 @@ const Witch = {
   },
   // 使用战斗时钟，时停、武器和复活动画不消耗技能时间。
   tick() {
+    if(Game.spec.queen) return Queen.tick();
     const now=Magic.now(), c=this.c, board=document.getElementById('board');
     while(!Weapons.stunned && now>=this.due) {
       this.due+=this.period;
@@ -290,6 +300,7 @@ const Witch = {
   win() {
     if(Game.spec.paid) return;
     Game.spec.paid=true;
+    if(Game.spec.queen) return Queen.win(this.done||(()=>this.next()));
     Game.gold+=this.c.loot;
     const d=WitchArt.panel('女巫的转盘',"'终于……轮到我休息了。'");
     const won={won:true};

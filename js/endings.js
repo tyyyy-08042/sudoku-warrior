@@ -3,17 +3,19 @@ function endingName(story) {
   const c = Config.endings;
   const alive = story.princess==='救了';
   if (alive && story.compass==='带走' && story.abby==='救了' && story.photo==='看了' &&
-      story.sanity>=c.home && !story.robbed) return '回家';
+      story.sanity>=c.home && !story.robbed) return story.fake?'替身':'回家';
+  if(alive && story.fake && story.mirror && story.asked && ['old','silver'].includes(story.lake)) return '识破';
   if (alive && story.sanity<=c.rampage) return '失控';
-  if (alive) return '引路人';
+  if (alive) return story.fake?'引路人':'又一扇门';
+  if(story.sanity<c.rampage) return '新的魔王';
   if (story.sanity>=c.keeper) return '守门人';
   return '地狱之门';
 }
 
 const Endings = {
   key: 'sudoku-warrior-endings',
-  ids: ['home','rampage','guide','keeper','hell'],
-  titles: ['回家','失控','引路人','守门人','地狱之门'],
+  ids: ['home','rampage','guide','keeper','hell','double','seen','door','king'],
+  titles: ['回家','失控','引路人','守门人','地狱之门','替身','识破','又一扇门','新的魔王'],
   lines: [
   [
     "面具下面，是一个绑着头巾的火柴人。",
@@ -52,12 +54,17 @@ const Endings = {
     "光散了。门后是地狱。",
     "身后传来锁门的声音。",
     "又一个勇士醒来了。"
-  ]
+  ],
+  [],
+  ['大门打开。勇士没有往前走。','你不是她。','他把公主推进门里，门关上。','门里传来不像人的笑声，慢慢变远。','勇士摘下头巾，独自走向另一条路。'],
+  ['两人一起走进大门。','门后是另一间地牢，墙上刻着一行字：“解开它们，就能出去。”','公主握紧了他的手。','这次，我们一起。'],
+  ['勇士捡起面具，没有走向大门，而是戴上它，坐上魔王的位子。','终于……轮到我了。','']
 ],
   saved: {},
 
   // 只读已知分支，重看时还原装备等级。
   init() {
+    this.lines[6]=[...this.lines[1].slice(0,6),'门关上。勇士还是黑白的，站在门外。',''];
     try {
       const saved = JSON.parse(Config.storage.getItem(this.key));
       for (const id of this.ids) if (saved?.[id]?.story && saved[id].gear) this.saved[id]=saved[id];
@@ -77,7 +84,8 @@ const Endings = {
   capture(forced) {
     const {princess,compass,abby,photo,sanity,robbed} = Game.story;
     const {hand,foot,eye,shadow}=Game.story;
-    const story = {princess,compass,abby,photo,sanity,robbed,hand,foot,eye,shadow};
+    const {fake,asked,lake,mirror}=Game.story;
+    const story = {fake,asked,lake,mirror,princess,compass,abby,photo,sanity,robbed,hand,foot,eye,shadow};
     const id = forced || this.ids[this.titles.indexOf(endingName(story))];
     const gear = Object.fromEntries(Gear.slots.map(k=>[k,Config.gear[k].indexOf(Game.gear[k])]));
     this.current = {id,story,gear};
@@ -100,7 +108,8 @@ const Endings = {
     Game.resetBoosts();
     Shop.reset(params);
     Gear.reset(params);
-    if (!params.has('story')) params.set('story',id==='home'?'princess,abby,photo,compass':
+    if (!params.has('story')) params.set('story',id==='double'?'princess,abby,photo,compass,fake':id==='home'?'princess,abby,photo,compass':
+      id==='seen'?'princess,fake':id==='door'?'princess':
       ['guide','rampage'].includes(id)?'princess':'');
     Story.debug(params);
     this.capture(id);
@@ -140,7 +149,7 @@ const Endings = {
     if (!this.shot) return this.finish();
     // 彩色三幕使用平涂的纸条字幕。
     const {branch,index} = this.shot;
-    this.caption.classList.toggle('meadow',branch===1 && index>=3 && index<=5);
+    this.caption.classList.toggle('meadow',[1,6].includes(branch) && index>=3 && index<=5);
     this.start = performance.now();
     this.typed = this.start + this.shot.line.length*Config.endings.typeMs;
     this.paint(this.start);
@@ -150,7 +159,7 @@ const Endings = {
   paint(now) {
     const age = Math.max(0,now-this.start), c = Config.endings;
     const {line,branch} = this.shot;
-    if (line ? now>=this.typed+c.waitMs : age>=(branch===1?c.silentMs:Config.pull.eatMs)) return this.next();
+    if (line ? now>=this.typed+c.waitMs : age>=(branch!==2?c.silentMs:Config.pull.eatMs)) return this.next();
     this.caption.textContent = now>=this.typed ? line : line.slice(0,Math.floor(age/c.typeMs));
     EndingArt.draw(this.canvas,this.shot,age);
     this.frame = requestAnimationFrame(t=>this.paint(t));
@@ -234,7 +243,7 @@ const Endings = {
         return;
       }
       b.innerHTML = '<canvas width="400" height="225"></canvas>'+name;
-      EndingArt.draw(b.firstChild,{snap,branch:i+1,index:[5,1,1,3,1][i]},Config.endings.motionMs);
+      EndingArt.draw(b.firstChild,{snap,branch:i+1,index:[5,1,1,3,1,5,2,3,1][i]},Config.endings.motionMs);
       b.onclick = ()=>{ list.closest('dialog').close(); this.play(snap); };
     });
   }

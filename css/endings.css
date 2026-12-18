@@ -18,9 +18,9 @@
 .archive { width:min(94vw,149vh); padding:3vh; background:#fbfaf2; }
 .archive h2 { margin:0; font-size:4vh; }
 .archive>div { display:grid; gap:1.7vh; margin:3vh 0; }
-.album { grid-template-columns:repeat(5,minmax(0,1fr)); }
-.album canvas { min-width:0; }
-.album button { padding:1vh; display:grid; align-items:center; min-height:27vh; gap:1vh; font:bold 3vh var(--hand),serif; }
+.album { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.album canvas { min-width:0; max-height:14vh; object-fit:contain; }
+.album button { padding:1vh; display:grid; align-items:center; min-height:19vh; gap:1vh; font:bold 3vh var(--hand),serif; }
 .album strong { font-size:9vh; }
 .album small,.medals small { font:2vh/1.4 'Microsoft YaHei',sans-serif; }
 .album button:disabled,.medals .locked { color:#85847f; background:#e8e7e1; box-shadow:none; cursor:default; }

@@ -100,7 +100,7 @@ const Game = {
     const spec = Witch.pending ? Witch.spec(level) : Robbery.pending ? Robbery.spec(level) : Config.difficulty(level, rule);
     if (!spec.rule && !spec.robbery && !spec.witch && level>this.story.eyeUntil) this.story.eye=false;
     const time = this.debugRun && Number(new URLSearchParams(location.search).get('time'));
-    const puzzle = Sudoku.create(spec);
+    const puzzle = spec.queen ? Queen.puzzle(spec) : Sudoku.create(spec);
     this.monsterHp = spec.initial;
     spec.seconds = Number.isSafeInteger(time) && time > 0 ? time : spec.duration() + this.bonus;
     if (this.story.penalty) {
@@ -244,7 +244,7 @@ const Game = {
     }
     this.remaining--;
     if (source === 'bolt') {
-      this.damage = Math.min(this.monsterHp, Robbery.damage(this.sword + (this.spec.enchanted || 0)) * (this.spec.witch ? hit.factor : 1));
+      this.damage = Math.min(this.monsterHp, Robbery.damage((this.sword + (this.spec.enchanted || 0))*(this.gear.weapon?.power||1)) * (this.spec.witch ? hit.factor : 1));
       this.critical = false;
       this.monsterHp -= this.damage;
       Combo.landed();

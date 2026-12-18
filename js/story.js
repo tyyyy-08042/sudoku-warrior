@@ -17,7 +17,7 @@ const Story = (() => {
     const value = params.get('sanity');
     if (value && Number.isInteger(+value)) change(+value - c.initial);
     const flags = (params.get('story') || '').split(',');
-    if (flags.includes('princess')) Princess.rescue();
+    if (flags.includes('princess')) { Princess.rescue(); Game.story.fake=flags.includes('fake'); }
     if (flags.includes('abby')) Game.story.abby = '救了';
     if (flags.includes('photo')) {
       Game.story.photo = '看了';
