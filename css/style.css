@@ -56,7 +56,10 @@ header {
   padding: 0 2px 6px;
   text-align: left;
 }
-#time.urgent { color: #cd3333; animation: warning ease-in-out infinite; }
+#time.urgent { color: #cd3333; }
+#play #time { transition:scale .5s,color .5s; }
+#play #time.urgent { transition-duration:.1s; }
+#play.stopped #time.warning { animation:none; }
 @keyframes warning { 50% { opacity: 0.35; } }
 #time { font: bold min(4vh, 32px) Consolas, monospace; }
 #hearts, #resultHp { color: #cd3333; text-align: right; font: min(3.6vh, 30px) "Segoe UI Symbol", sans-serif; }

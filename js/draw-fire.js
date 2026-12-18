@@ -118,6 +118,7 @@ function drawFire(ctx, s, cells, center, mouth) {
     ctx.font = 'bold 20px Arial';
     ctx.fillText(Math.ceil(left / 1000), 0, 1);
     ctx.restore();
+    if (s.mob==='bomb') blaze({x:p.x+9,y:r.top+6},.55);
     smoke({ x: p.x, y: r.top }, (age / c.smokeMs + i * .37) % 1);
   }
 

@@ -197,7 +197,7 @@ const Sound = (() => {
     if(Game.status!=='playing' || Magic.lesson || Magic.watch) return;
     if(beat!==Game.seconds){
       beat=Game.seconds;
-      if(beat>0 && beat<=c.heartbeat) fx('心跳',1.1-beat*.075);
+      if(beat>0 && beat<=Config.feedback.danger) fx('心跳',1.1-beat*.075);
     }
     if(Game.spec.witch && !Weapons.stunned){
       const left=(Witch.due-Magic.now())/Witch.c.reach;
@@ -264,8 +264,10 @@ const Sound = (() => {
     }
     if(!name || name==='静默'){mix.score.play(name,{},t);return;}
     const ratio=battle && Game.spec?Game.seconds/Game.spec.seconds:1;
-    const speed=1+(c.rush-1)*Math.max(0,1-ratio/c.lowTime);
-    const state=list?options:battle?{speed,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
+    const warn=Config.feedback.warn;
+    const pressure=battle && Game.spec ? Math.min(1,Math.max(0,(warn+1-Game.seconds)/(warn-2))) : 0;
+    const speed=1+(c.rush-1)*Math.max(pressure,1-ratio/c.lowTime);
+    const state=list?options:battle?{speed,pressure,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
     if(mix.score.play(name,state,t,list)) return;
     if(next<t) next=t+.01;
     while(next<t+c.ahead && index<(Music.limits[name]??Infinity)){

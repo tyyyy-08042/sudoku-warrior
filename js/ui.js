@@ -30,8 +30,7 @@ const UI = (() => {
     get('level').textContent = `第 ${Config.chapter(level)} 章 · ${level}/${Config.lastLevel}` +
       (Game.spec.boss ? '' : ' · ' + (Mobs.id ? Config.mobs.types[Mobs.id][1] : '热身'));
     get('boss').hidden = !Game.spec.boss;
-    get('time').classList.toggle('urgent', seconds <= Config.pull.warningSeconds && status === 'playing');
-    get('time').style.animationDuration = Config.pull.flashMs + 'ms';
+    Feedback.clock();
     get('time').textContent = formatTime(seconds);
     get('boss').querySelector('b').textContent = Game.spec.witch ? '女巫' : Game.spec.robbery ? '商人' : Game.spec.rule ?
       '挑战 ' + Config.challenge.rules[Game.spec.rule][0] : Game.spec.final ? '魔王' : 'Boss';
@@ -194,6 +193,7 @@ const UI = (() => {
   // 章节卡结束后才启动倒计时。
   function stop() {
     clearInterval(timer);
+    Feedback.clear();
     Anim.cover();
   }
 

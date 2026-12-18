@@ -155,11 +155,11 @@ const ChapterAudio=(()=>{
       const cents=state.sanity<=2?42:state.sanity<=4?15:0;
       const rate=(state.speed||1)*(name==='最终魔王'?Config.sound.finalSpeed:1)*
         2**(cents*Math.sin(t*2.9)/1200);
-      const levels=[1,boss?1:0,state.sanity>=9?1:0,state.octave?.5:0];
+      const levels=[1,boss?1:state.pressure||0,state.sanity>=9?1:0,state.octave?.5:0];
       live.parts.forEach(({source,amp,factor,level},i)=>{
-        if(rate!==live.rate) source.playbackRate.setTargetAtTime(rate*factor,t,.065);
+        if(rate!==live.rate) source.playbackRate.setTargetAtTime(rate*factor,t,Config.feedback.fade/4000);
         if(level!==levels[i]){
-          amp.gain.setTargetAtTime(levels[i],t,.08);
+          amp.gain.setTargetAtTime(levels[i],t,Config.feedback.fade/4000);
           live.parts[i].level=levels[i];
         }
       });

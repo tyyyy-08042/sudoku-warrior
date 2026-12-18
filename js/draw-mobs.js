@@ -25,15 +25,21 @@ const MobArt = (() => {
         s.t = t;
         const rush = Math.sin(Math.PI * Math.sqrt(t));
         if (s.fx === '命中') {
-          s.enemyX -= rush * (Config.anim.counterPx-s.walk);
-          s.mouth += rush;
-          s.heroX += c.pullPx*Math.sin(t*Math.PI);
-          s.swing = rush;
-          s.correct = false;
-          s.red = rush > .85;
+          if (id==='archer') {
+            if (t>.55) s.recoil=.65*Math.sin((t-.55)*Math.PI/.45);
+          } else {
+            if (id==='bomb') s.recoil=1.1*rush;
+            s.enemyX -= rush * (Config.anim.counterPx-s.walk);
+            s.mouth += rush;
+            s.heroX += c.pullPx*Math.sin(t*Math.PI);
+            s.swing = rush;
+            s.correct = false;
+            s.red = rush > .85;
+          }
         } else if (s.fx === '打断！') s.tilt = rush*Config.anim.leanAngle;
       }
     }
+    if (id==='archer' && (active || s.prepare)) s.tilt=.12*(active?1:s.prepare);
     s.mobOverlay = Skills.burns.size || (active && !thief) ||
       (effect?.targets?.length && (s.fx === '打断！' || s.fx === '命中'));
   }
@@ -103,8 +109,13 @@ const MobArt = (() => {
         break;
       case 'archer':
         ink('M335 26 Q279 72 335 115',4);
-        ink(Mobs.active || s.prepare ? 'M335 26 L374 86 L335 115 M374 86 L288 71 L301 67 M288 71 L298 79' :
-          'M335 26 L335 115',2);
+        {
+          const draw=Mobs.active ? 1+.018*Math.sin(s.now/24) : s.fx ? Math.max(0,1-s.t*12) : s.prepare||0;
+          const x=335+39*draw;
+          ink(`M384 86 L355 79 L307 72 M384 86 L${365+41*draw} 96 L${x} 72`,5);
+          ink(`M335 26 L${x} 72 L335 115`,2);
+          if (Mobs.active || s.prepare) ink(`M${x} 72h-85l12 -6m-12 6l12 6`,3);
+        }
         break;
       case 'bomb':
         ink('M383 28 Q405 23 395 11 Q390 4 412 10 M416 9 L425 5 M416 13 L422 20 M412 15 L410 24',3);
@@ -140,6 +151,16 @@ const MobArt = (() => {
     ctx.save();
     ctx.fillStyle = red;
     ctx.font = 'bold 24px Arial';
+    if (s.mob==='archer' && (s.fx==='打断！'||s.fx==='命中')) {
+      const hit=s.fx==='命中', u=clamp(s.t/.55);
+      const dx=hit ? (s.heroX+104-x)*u : -11*u;
+      ctx.save();
+      ctx.translate(x-23+dx,72+(hit ? 7*u-38*Math.sin(Math.PI*u) : 48*u*u));
+      ctx.rotate(hit ? .5*Math.cos(Math.PI*u) : -.65*Math.sin(Math.PI*u));
+      ctx.globalAlpha*=1-clamp((s.t-.6)/.4);
+      ink('M-18 0 H60 M-18 0l12 -6 M-18 0l12 6 M53 0l10 -5 M53 0l10 5',3);
+      ctx.restore();
+    }
     if (s.prepare) ctx.fillText('!',x,31);
     if (s.mob === 'bat') ring(ctx,x,20,12,Mobs.due-s.now,c.biteMs[Game.spec.size]);
     if (a && s.mob === 'thief') {

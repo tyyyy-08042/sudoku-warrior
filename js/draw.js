@@ -209,13 +209,14 @@ function drawBattle(canvas, s) {
     if (s.challenge) challengeBlades(ctx, ink);
     if (s.merchant) ShopArt.cloak(ctx,ink);
     else if (s.eat === undefined) normalHead();
-    ink('M384 86 L390 102 M386 91 L414 87 L432 69', 6);
-    ink('M432 69 L429 57 M432 69 L439 57 M432 69 L444 65', 3);
+    if (s.mob==='archer') ink('M384 86 L390 102',6);
+    else ink('M384 86 L390 102 M386 91 L414 87 L432 69', 6);
+    if (s.mob!=='archer') ink('M432 69 L429 57 M432 69 L439 57 M432 69 L444 65', 3);
     if (s.boss && !s.merchant) {
       ink('M362 92 L358 80 L371 84 L383 96 Z M394 91 L406 80 L419 77 L415 94 Z', 3, true);
     }
     ctx.save();
-    if (!s.claw || s.cast) drawFrontClaw(ctx, s, ink, pivot);
+    if (s.mob!=='archer' && (!s.claw || s.cast)) drawFrontClaw(ctx, s, ink, pivot);
     ctx.restore();
     if (s.mob) MobArt.front(ctx,s,ink);
     if (s.eat !== undefined) eatingHead();

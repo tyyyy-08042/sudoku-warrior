@@ -116,6 +116,7 @@ const Skills = {
       for (const [key, end] of effects) {
         if (now < end) continue;
         if (effects === this.locks) this.breaks.push({ key, end });
+        if (effects===this.burns && Mobs.id==='bomb' && typeof Feedback!=='undefined') Feedback.smoke(key);
         effects.delete(key);
         changed = true;
       }

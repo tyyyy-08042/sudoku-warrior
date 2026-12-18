@@ -27,6 +27,7 @@ const Mobs = {
     this.id = fresh || this.roster.get(level) || null;
     if (!this.id) return;
     if (Object.hasOwn(c.types, this.forced)) this.id = this.forced;
+    this.bowDue=null;
     this.half = false;
     this.lastShield = null;
     this.bites = this.steals = 0;
@@ -99,7 +100,10 @@ const Mobs = {
     Anim.pushBack();
     Game.deadline -= Math.min(seconds * 1000, Math.max(0, left - floor * 1000));
     Game.seconds = Math.ceil((Game.deadline - now) / 1000);
-    Items.floatTime(-seconds);
+    if (this.id==='bomb' && this.active && typeof Feedback!=='undefined') {
+      Game.spec.soot=true;
+      Feedback.blast(this.active.targets[0],Math.ceil(left/1000)-Game.seconds);
+    } else Items.floatTime(-seconds);
   },
 
   // 输入和定时器共用结算，防止超时后仍能打断。
@@ -110,6 +114,10 @@ const Mobs = {
     if (this.active) {
       if (now >= this.active.end) this.expire();
       return;
+    }
+    if (this.id==='archer' && now>=this.due-c.windupMs && this.bowDue!==this.due) {
+      this.bowDue=this.due;
+      Sound.fx('拉弓');
     }
     if (now < this.due) return;
     if (this.id === 'bat') {
@@ -133,7 +141,7 @@ const Mobs = {
     }
     const duration = thief ? c.chaseMs : c.limitMs[Game.spec.size] * (Config.mode==='hard' ? Config.hard.reaction : 1);
     this.active = { targets, start: now, end: now + duration, duration, count: 0 };
-    Sound.fx(({imp:'瞄准',archer:'拉弓',bomb:'引线',thief:'窃笑'})[this.id]);
+    if (this.id!=='archer') Sound.fx(({imp:'瞄准',bomb:'引线',thief:'窃笑'})[this.id]);
     this.due = Infinity;
     Save.battle();
   },
@@ -216,6 +224,7 @@ const Mobs = {
 
   // 收招后绘制短暂的命中或回收动画。
   feedback(name) {
+    if (this.id==='archer' && name==='打断！') Sound.fx('啪');
     Sound.fx(({'汪！':'汪',碎盾:'盾碎',吸血:'吸血',藏起:'偷窃'})[name]);
     if (name === '打断！') Game.spec.counters = (Game.spec.counters || 0)+1;
     this.effect = { name, start: Magic.now(), targets: this.active?.targets };

@@ -129,7 +129,7 @@ const Anim = (() => {
   // 共用一个绘制循环，仅更新当前显示的画布。
   function frame(now) {
     if (Magic.lesson) return requestAnimationFrame(frame);
-    if (canvas === battle) { Magic.advance(now); Weapons.advance(now); }
+    if (canvas === battle) { Magic.advance(now); Weapons.advance(now); Feedback.clock(); }
     const s = { now: canvas === battle ? Magic.now() : now, heroX: 0, enemyX: 0, hop: 0, dx: 0, dy: 0,
       swing: 0, lean: 0, arc: 0, defeat: 0, death: 0, brace: 0, swallow: 0 };
     if (canvas === battle) {

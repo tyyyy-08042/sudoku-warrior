@@ -24,6 +24,7 @@ const Weapons = {
   // 只在成功入包时提示，替换取消不会记为已获得。
   learned(id,i) {
     const item = Config.items.types[id] || Config.items.advanced[id];
+    if (Game.level<Config.feedback.dropsFrom) return;
     if (TouchUI.learn(i)) return;
     if (!item.weapon || this.seen.has(id)) return;
     this.seen.add(id);
@@ -33,21 +34,21 @@ const Weapons = {
   // 在胜利快照前抽一次。归还动画尚未结束时，被偷的格子也算占用。
   rollDrop() {
     const {spec,level,slots}=Game, c=Config.rewards;
+    if (level<Config.feedback.dropsFrom) { Game.misses=0; return; }
     if (spec.boss || spec.rule || spec.robbery || spec.witch || Magic.skipped ||
         spec.weaponPaid || spec.weaponReward!==undefined) return;
     const free=slots.filter((id,i)=>!id && Skills.stolen?.index!==i).length;
     const hard=Config.mode==='hard', pity=hard?Config.hard.pity:c.pity;
     const rate=(hard?Config.hard.drop:1)*c.rates[Config.chapter(level)-1]*(free===1?c.lastSlotFactor:1);
-    const first=level===Config.firstLevel;
-    const hit=free>0 && (first || Game.misses>=pity || Math.random()<rate);
-    spec.weaponReward=hit ? (first?'bomb':this.c.drops[Mobs.id] || 'bomb') : null;
+    const hit=free>0 && (Game.misses>=pity || Math.random()<rate);
+    spec.weaponReward=hit ? (this.c.drops[Mobs.id] || 'bomb') : null;
     Game.misses=hit ? 0 : Math.min(pity,Game.misses+1);
   },
 
   async drop(done) {
     const id=Game.spec.weaponReward;
     const index=Game.slots.findIndex((item,i)=>!item && Skills.stolen?.index!==i);
-    if (!id || index<0) return;
+    if (Game.level<Config.feedback.dropsFrom || !id || index<0) return;
     await WeaponArt.fly(id,index);
     Game.slots[index]=id;
     Items.refresh();
@@ -246,7 +247,8 @@ const Weapons = {
     Guide.clear();
     Anim.interrupt();
     if (a.kind==='bolt') WeaponArt.impact(Game.damage);
-    WeaponArt.launch(a,cells);
+    if (a.kind==='bolt') this.critical(f,cells);
+    else WeaponArt.launch(a,cells);
     UI.refresh();
   },
 
@@ -270,11 +272,28 @@ const Weapons = {
     f.next+=this.c.windupMs;
   },
 
-  // 正常间隔逐格打击，极长序列在动画上限前补齐，击杀立即截断。
+  // 单独延长武器动画上限，避免暴击挤压后续填格。
+  critical(f,cells) {
+    if (typeof Feedback==='undefined') return; // 模拟器只结算填格。
+    const ms=Config.feedback.critical;
+    f.extra=(f.extra||0)+ms;
+    f.cue={cells,at:performance.now()-f.start};
+    f.next=Math.max(f.next,performance.now()+this.c.windupMs)+ms;
+    Feedback.critical();
+  },
+
+  // 使用相对时间，暂停及读档仍沿用武器的时钟。
   advance(now) {
     const f=this.volley;
     if (!f) return;
-    const end=f.start+this.c.maxMs;
+    if (f.cue) {
+      if (now-f.start-f.cue.at<Config.feedback.critical) return;
+      Game.startedAt+=Config.feedback.critical;
+      Feedback.finish();
+      WeaponArt.launch({kind:'bolt'},f.cue.cells);
+      delete f.cue;
+    }
+    const end=f.start+this.c.maxMs+(f.extra||0);
     while (f.queue.length && now>=Math.min(end,f.next)) {
       const {i,bolt}=f.queue.shift();
       if (Skills.open(i)) {
@@ -292,8 +311,10 @@ const Weapons = {
         if (Combo.pending) {
           const cells=Combo.bolts();
           if (cells.length) {
-            WeaponArt.launch({kind:'bolt'},cells);
+            Sound.fx('闪电大招');
+            this.critical(f,cells);
             f.queue.unshift(...cells.map(i=>({i,bolt:true})));
+            if (f.cue) { UI.refresh(); return; }
             f.next+=this.c.windupMs;
           }
         }

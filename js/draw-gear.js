@@ -164,7 +164,7 @@ const GearArt = (() => {
       L${leg(120, 113, 125)} ${ground}`, 5);
     const struggle = Math.sin(s.now * 2 * Math.PI / p.struggleMs) *
       (s.urgent ? p.urgentShake : p.shake);
-    pivot(80, 98, -s.brace * (p.lean + struggle) - fall * Math.PI / 2 - (s.correct ? 0 : s.lean));
+    pivot(80, 98, -s.brace * (p.lean + struggle) - (s.recoil||0) - fall * Math.PI / 2 - (s.correct ? 0 : s.lean));
     ctx.translate(0, Math.sin(phase) * a.breathPx * (1 - s.death));
     if (s.bound && !s.binding) ctx.translate(Config.skills.strugglePx * Math.sin(s.now / Config.skills.shakeMs), 0);
     if (s.bound || Skills.breaks?.length) s.chest = new DOMPoint(85, 85).matrixTransform(ctx.getTransform());
@@ -176,6 +176,12 @@ const GearArt = (() => {
     ink('M113 53 C113 22 67 22 67 53 C67 84 113 84 113 53 Z M68 51 L111 44');
     ctx.save();
     if (s.story?.sanity <= Config.story.dark) ctx.strokeStyle = red;
+    if (s.mob==='bomb' && Game.spec.soot) {
+      ctx.save();
+      ctx.strokeStyle='#261e19b8';
+      ink('M74 57l9 -3 M76 62l15 -5 M81 65l7 -2 M94 67l9 -4',4);
+      ctx.restore();
+    }
     ink('M98 54 L99 59 M107 53 L108 57', 5);
     ctx.restore();
     ink(body.hand?'M88 77L80 98M85 82L74 86':'M88 77 L80 98 M85 82 L60 92 L50 82',5);

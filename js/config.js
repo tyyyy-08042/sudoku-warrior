@@ -12,7 +12,7 @@ const Config = {
     score:{gain:.94,fade:.48,blend:.32},
     music:.5, effects:.7, voices:112, musicVoices:400, moon:348, storm:154, finalSpeed:1.08, ahead:.33, poll:40, fade:.3, repeat:.085,
     tempo:{封面:120,商店:78,回家:88,照片:88,八音盒:96,拆掉它:96,引路人:96,守门人:96,头奖:212},
-    waltz:172, rush:1.28, lowTime:.25, jackpot:4, heartbeat:10
+    waltz:172, rush:1.28, lowTime:.25, jackpot:4
   },
   rewards: {
     rates:[.35,.60,.80], lastSlotFactor:.5, pity:2, missGold:10,
@@ -181,6 +181,7 @@ const Config = {
   },
   recordMs: 650,
   correctSeconds: [2,1],
+  feedback: { warn:20, danger:10, scale:1.3, shade:.32, fade:500, critical:1200, dropsFrom:4 },
   combo: { spark:3, flame:5, limit:10, multiplier:2, bolts:2 },
   weapons: {
     drops:{imp:'aim',shield:'reflect',bat:'fang',archer:'arrow',bomb:'bomb',thief:'steal'},
