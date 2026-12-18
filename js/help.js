@@ -46,9 +46,10 @@ const Help = {
 
   // 嵌套时停时同时平移起点和终点，避免重复补偿。
   open(auto=false) {
-    if (Game.status!=='playing' || Game.spec.witch || Game.spec.robbery || document.querySelector('dialog[open]')) return;
+    const extra=Demo.extra(Game.spec);
+    if (Game.status!=='playing' || Game.spec.witch && !extra || Game.spec.robbery || document.querySelector('dialog[open]')) return;
     Weapons.cancel();
-    const all = Game.spec.rule ? ['challenge'] : Game.spec.boss ? Skills.names : [Mobs.id || 'basics'];
+    const all = extra ? [extra] : Game.spec.rule ? ['challenge'] : Game.spec.boss ? Skills.names : [Mobs.id || 'basics'];
     const ids = all.filter(id => !auto || id!=='challenge' && !Mobs.seen.has(id));
     const room=Game.spec.room;
     if (!ids.length && (!room || room.introduced)) return;
@@ -62,13 +63,17 @@ const Help = {
     const marks = ['M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
       'M3 12L10 19L22 4','M2 21L12 2L22 21ZM12 9V14M12 17v1'];
     for (const id of ids) {
+      if(extra){Demo.canvas(page,id);continue;}
       const block = document.createElement('section');
       block.innerHTML = '<div><b>'+(Config.skills.names[id] || '')+'</b><canvas width="380" height="176"></canvas></div><article>'+
         this.lines(id).map((line,i)=>'<p><svg viewBox="0 0 24 24"><path d="'+marks[i]+'"/></svg><b>'+
           (id==='basics'?['规则','操作','小心']:['它会','你要','否则'])[i]+'</b>'+line+'</p>').join('')+'</article>';
       page.append(block);
     }
-    if(room)DungeonArt.explain(page,room);
+    if(room){
+      DungeonArt.explain(page,room);
+      if(Demo.desktop())Demo.canvas(page.lastElementChild,room.kind);
+    }
     if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>连击第 5 格起剑燃烧、伤害翻倍，第 10 格引雷填最多 2 格，填错就断。</div>');
     const ready = document.createElement('button');
     ready.textContent = '准备好了，开始';
@@ -105,11 +110,15 @@ const Help = {
     // 怪物沿用战斗笔触，示例独立循环。
     const frame = now => {
       if (!page.open) return;
-      drawBattle(scene,{mob:Mobs.id,example:2,boss:Game.spec.boss,final:Game.spec.final,challenge:!!Game.spec.rule,
+      drawBattle(scene,{witch:!!extra,mob:Mobs.id,example:2,boss:Game.spec.boss,final:Game.spec.final,challenge:!!Game.spec.rule,
         now,heroX:0,enemyX:0,dx:0,dy:0,hop:0,defeat:0,death:0,swing:0,lean:0,arc:0,brace:0,mouth:.45,swallow:0});
       portrait.clearRect(0,0,440,320);
       portrait.drawImage(scene,Game.spec.boss?450:550,0,440,320,0,0,440,320);
-      demos.forEach((canvas,i)=>this.demo(canvas,ids[i],(now-clock.start)%Config.demoMs/Config.demoMs));
+      demos.forEach((canvas,i)=>{
+        const id=ids[i],elapsed=now-clock.start;
+        if(Demo.desktop()&&Demo.names[id])Demo.draw(canvas,id,elapsed,Game.spec.size,Mobs.tier);
+        else this.demo(canvas,id,elapsed%Config.demoMs/Config.demoMs);
+      });
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);

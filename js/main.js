@@ -7,7 +7,9 @@ Achievements.init();
 const initialLevel = Number(new URLSearchParams(location.search).get('level'));
 const validLevel = Number.isSafeInteger(initialLevel) && initialLevel >= Config.firstLevel && initialLevel <= Config.lastLevel;
 const rule = new URLSearchParams(location.search).get('challenge');
-if (Classic.init()) {
+if (new URLSearchParams(location.search).get("demo")==="all") {
+  Demo.gallery();
+} else if (Classic.init()) {
   // 经典模式直达时跳过闯关调试入口。
 } else if (Endings.preview()) {
   Endings.play();

@@ -2,7 +2,6 @@ const Ferry = {
   greeting:"大门边坐着一个人。还是那张没有脸的脸。'过门要付钱。'他晃了晃钱袋，'不过，我也卖别的。'",
   goods:[
     ['memory','一段记忆','理智 +2','别问我从哪弄来的。'],
-    ['ticket','一张船票','接回公主 · 1 颗心','她一直在船上等。'],
     ['flowers','一束花','留在门边','给他们的？……也好。']
   ],
 
@@ -45,7 +44,6 @@ const Ferry = {
       el.querySelector('strong').textContent='金币 '+Game.gold+'　·　理智 '+s.sanity+' / '+Config.story.max;
       rack.replaceChildren();
       for (const [id,name,detail,reply] of this.goods) {
-        if (id==='ticket' && s.princess==='救了') continue;
         const price=Config.ferry[id];
         const button=document.createElement('button');
         button.textContent=name+'\n'+detail+'\n'+(bought[id]?'已买下':price+' 金币');
@@ -55,12 +53,6 @@ const Ferry = {
           bought[id]=true;
           bought.line=reply;
           if (id==='memory') Story.change(Config.ferry.sanity);
-          if (id==='ticket') {
-            if (s.princess!=='被抓走') s.fake=Math.random()<Config.ferry.fakeChance;
-            s.princess='救了';
-            s.princessHp=1;
-            s.princessMax=Math.max(1,s.princessMax);
-          }
           render();
         };
         rack.append(button);

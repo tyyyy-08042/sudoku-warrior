@@ -20,6 +20,7 @@ const Tips = (() => {
     const [title,...rest] = text.split('\n'), b = document.createElement('b');
     b.textContent = title;
     el.replaceChildren(b,rest.length ? '\n'+rest.join('\n') : '');
+    Demo.tip(el,title);
   }
 
   // 内容变化或图标被移走时立即收起。

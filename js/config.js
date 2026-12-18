@@ -50,7 +50,7 @@ const Config = {
     home: 8, rampage: 3, keeper: 7, typeMs: 95, waitMs: 5000, silentMs: 3000,
     fadeMs: 650, motionMs: 3400, toastMs: 3000, crits: 5, challenges: 2, fastSeconds: 1800
   },
-  ferry: {memory:200, ticket:150, flowers:30, sanity:2, fakeChance:.5},
+  ferry: {memory:200, flowers:30, sanity:2},
   shop: {
     levels: [5,11,17], gold: [10,40], timeGold: 10, counterGold: 2,
     count: [3,2], weaponPrice: 30, minWeapons: 2, prices: [20,60,130], resale: [10,22,60], gear: [40,60,85], half: .5,

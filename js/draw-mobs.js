@@ -288,5 +288,5 @@ const MobArt = (() => {
     ctx.restore();
   }
 
-  return { pose,back,front,effects,overlay };
+  return { pose,back,front,effects,overlay,bomb };
 })();

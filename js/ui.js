@@ -242,7 +242,7 @@ const UI = (() => {
     const won=Game.status==='won';
     refresh(false,won);
     if (won) return;
-    get('help').hidden = !!(Game.spec.robbery || Game.spec.witch);
+    get('help').hidden = !!(Game.spec.robbery || Game.spec.witch && !Demo.extra(Game.spec));
     if (Witch.direct) return Witch.openDirect();
     if (!restoring || restoring==='learning') {
       Help.open(true);
