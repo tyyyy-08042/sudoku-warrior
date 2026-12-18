@@ -55,8 +55,17 @@ const Camp={
     this.book=document.createElement('section');
     this.book.className='casebook';
     d.canvas.after(this.book);
+    try{this.skipIntro=!Game.debugRun&&Config.storage.getItem(this.key+'-intro')==='1';}catch{this.skipIntro=false;}
+    if(q.phase==='leave'){d.close();done();return;}
+    if(q.phase==='dawn'){q.focus=q.dead;q.phase='fallen';}
+    if(q.dead>=0){
+      const j=q.cells[q.dead];q.board[j]=q.answer[j];q.draft[j]=0;q.notes[j]='';
+      if(q.selected===j)q.selected=q.board.indexOf(0);
+    }
+    q.part??=0;
+    delete q.dark;
     d.el.onkeydown=e=>{
-      if(q.phase!=='play')return;
+      if(q.phase!=='play'||q.popup!=null)return;
       if(/^[1-4]$/.test(e.key)||['Delete','Backspace','0'].includes(e.key)){
         e.preventDefault();e.stopPropagation();this.write(+e.key||0);
       }
@@ -64,14 +73,48 @@ const Camp={
     d.canvas.onclick=e=>{
       const r=d.canvas.getBoundingClientRect(), x=(e.clientX-r.left)*640/r.width;
       const i=CampArt.seats.findIndex(a=>Math.abs(a-x)<60);
-      if(q.phase==='play' && i>=0 && i!==q.dead)this.focus(i);
+      if(i<0||i===q.dead)return;
+      if(['play','vote'].includes(q.phase))e.stopPropagation();
+      if(q.phase==='play'&&q.popup==null)this.talk(i);
+      else if(q.phase==='vote'){q.focus=i;this.go('confirm');}
     };
     d.paint=t=>CampArt.scene(d.ctx,q,t);
     this.render();
   },
   save(){Save.step('random',{id:'werewolf',wall:this.q});},
-  go(phase){this.q.phase=phase;this.render();},
-  focus(i){this.q.focus=i;this.render();},
+  go(phase,part=0){Object.assign(this.q,{phase,part});this.render();},
+  // 每段只绑定一个推进动作，点击选项时不触发下一段。
+  line(text,next,target=this.d.el.querySelector('p')){
+    const {d}=this;
+    let n=0;
+    target.textContent='';
+    const complete=()=>{clearInterval(this.typing);target.textContent=text;n=text.length;};
+    this.typing=setInterval(()=>{
+      target.textContent=text.slice(0,++n);
+      if(n>=text.length)complete();
+    },35);
+    d.el.onclick=e=>{
+      if(e.target.closest('button')||!e.target.isConnected)return;
+      if(n<text.length)return complete();
+      if(next){d.el.onclick=null;next();}
+    };
+  },
+  // 证词只在说完以后归档，飞行中刷新仍从这条证词开始。
+  testify(){
+    const {q,book,d}=this, live=this.ids.filter(i=>i!==q.dead), i=live[q.part];
+    const notes=document.createElement('aside');
+    notes.className='journal';notes.textContent='证词簿';
+    book.append(notes);
+    for(const k of live.slice(0,q.part))notes.append(Object.assign(document.createElement('small'),{textContent:this.names[k]+'　✓'}));
+    const bubble=document.createElement('article');
+    bubble.className='speech';book.append(bubble);
+    this.line(this.names[i]+'　'+q.claims[i],()=>{
+      const a=bubble.getBoundingClientRect(),b=notes.getBoundingClientRect();
+      bubble.animate([{transform:'none'},{transform:'translate('+(b.x-a.x+(b.width-a.width)/2)+'px,'+(b.y-a.y)+'px) scale(.12)',opacity:0}],{duration:420,easing:'ease-in',fill:'forwards'}).onfinish=()=>{
+        if(d.el.open)q.part+1<live.length?this.go('testify',q.part+1):this.go('play');
+      };
+    },bubble);
+  },
   // 允许试错。候选数和正式填写分开存放，不在输入时查询谜底。
   write(n){
     const q=this.q,i=q.selected;
@@ -91,125 +134,174 @@ const Camp={
     };
     q.board.forEach((n,i)=>{
       const m=q.cells.indexOf(i);
-      const b=btn(n||q.draft[i]||q.notes[i],()=>{q.selected=i;this.grid();},
+      const b=btn(n||q.draft[i]||q.notes[i],()=>{q.selected=i;this.grid();this.save();},
         'tile'+(n?' fixed':'')+(q.selected===i?' chosen':'')+(q.notes[i]?' notes':''));
       b.disabled=!!n;
       b.setAttribute('aria-label','第'+(1+(i>>2))+'行第'+(1+i%4)+'列 '+(m<0?'':this.names[m])+' '+b.textContent);
       if(m>=0)b.dataset.mark=this.marks[m];
     });
+    if(q.phase!=='play'){
+      for(const b of root.children)b.disabled=true;
+      if(!q.part)q.cells.forEach((j,k)=>root.children[j].style.animationDelay=(350+k*390)+'ms');
+      return;
+    }
     for(let n=1;n<=4;n++)btn(n,()=>this.write(n));
     btn(q.pencil?'✓ 笔记':'笔记',()=>{q.pencil=!q.pencil;this.grid();this.save();},'wide'+(q.pencil?' chosen':''));
     btn('擦除',()=>this.write(0),'wide');
   },
-  // 审问内容可回看，重复问题不扣次数。
-  ask(kind){
-    const q=this.q,i=q.focus;
-    q.asked.push(i+'-'+kind);
-    q.log.push(this.names[i]+' · '+q.extra[i][kind]);
-    this.render((kind?this.suspicion:this.voice)[i]+' '+q.extra[i][kind]);
+  // 建议只抽取一次，反复查看不会改变指认对象。
+  talk(i){
+    const q=this.q;
+    q.popup=i;
+    if(i===4&&q.advice==null)q.advice=Lake.fake()?this.pick(this.ids.filter(k=>k!==q.liar&&k!==q.dead)):q.liar;
+    this.render();
   },
-  princess(){
-    const q=this.q, i=Lake.fake()?this.pick(this.ids.filter(k=>k!==q.liar&&k!==q.dead)):q.liar;
-    q.advice=i;
-    const line=Lake.fake()?'我知道谁是狼人。是'+this.names[i]+'。相信我，好吗？':'我一直看着他们呢。'+this.names[i]+'说的话，好像和石碑对不上。';
-    q.log.push('公主 · '+line);
-    this.render(line);
+  // 人物对话盖住推理页，关掉后保留选择和草稿。
+  dialogue(){
+    const {q,book}=this,i=q.popup,left=this.c.questions-q.asked.length;
+    const box=document.createElement('section');
+    box.className='interview';
+    box.innerHTML='<strong></strong><article></article><footer></footer>';
+    book.append(box);
+    box.firstChild.textContent=i===4?'公主':this.names[i]+'　·　剩余审问 '+left+' 次';
+    const button=(label,fn,disabled=false)=>{
+      const b=document.createElement('button');
+      b.textContent=label;b.disabled=disabled;b.onclick=fn;box.lastChild.append(b);
+    };
+    let text;
+    if(i===4){
+      const name=this.names[q.advice];
+      text=Lake.fake()?'我知道谁是狼人。是'+name+'。相信我，好吗？':'我一直看着他们呢。'+name+'说的话，好像和石碑对不上。';
+    }else{
+      text=q.reply??(q.claims[i]+' '+this.defense[i]);
+      ['看到了什么？','怀疑谁？'].forEach((label,k)=>{
+        const key=i+'-'+k;
+        button(label,()=>{
+          q.asked.push(key);q.log.push(this.names[i]+' · '+q.extra[i][k]);
+          q.reply=(k?this.suspicion:this.voice)[i]+' '+q.extra[i][k];this.render();
+        },!left||q.asked.includes(key));
+      });
+    }
+    button('返回',()=>{delete q.popup;delete q.reply;this.render();});
+    this.line(text,null,box.querySelector('article'));
   },
-  play(line){
-    const {q,d,book,c}=this, i=q.focus,left=c.questions-q.asked.length;
-    d.el.querySelector('h2').textContent='今夜有狼  ·  第'+(q.night===1?'一':'二')+'夜';
-    book.innerHTML='<section class="stone"></section><section class="clues"><small>证词　·　只有狼说谎　/　剩余审问 '+left+' 次</small></section>';
+  // 第二夜保留死者证词，只有在场的人可被审问。
+  play(){
+    const {q,d,book}=this;
+    book.innerHTML='<section class="stone"></section><section class="clues"><small>证词簿　·　点名字审问</small></section>';
     this.grid();
     const clues=book.lastChild;
     this.names.forEach((name,k)=>{
       const b=document.createElement('button');
       b.innerHTML='<strong>'+this.marks[k]+' · '+name+'</strong><span>'+q.claims[k]+'</span>';
-      b.disabled=k===q.dead;b.classList.toggle('chosen',i===k);b.onclick=()=>this.focus(k);
-      clues.append(b);
+      b.disabled=k===q.dead;b.onclick=()=>this.talk(k);clues.append(b);
     });
-    for(const line of q.log)clues.append(Object.assign(document.createElement('small'),{textContent:line}));
-    d.say(line||(i<0?'点人物或证词审问。每行、每列、每个粗框内各填 1 到 4。':this.names[i]+'望着你，等你开口。'),
-      '四个标记对应四人，数字各不相同。试填不扣血。');
-    if(i>=0){
-      ['看到了什么？','怀疑谁？'].forEach((label,k)=>d.button(label,()=>this.ask(k),null,!left||q.asked.includes(i+'-'+k)));
-      d.button('投票给'+this.names[i],()=>this.go('confirm'));
+    for(const line of q.log)if(!line.startsWith('公主'))clues.append(Object.assign(document.createElement('small'),{textContent:line}));
+    if(Game.story.princess==='救了'){
+      const b=document.createElement('button');b.textContent='♕ 公主';b.onclick=()=>this.talk(4);clues.append(b);
     }
-    if(Game.story.princess==='救了'&&q.advice==null)d.button('问问公主',()=>this.princess());
-    if(q.night===2)d.button('逃跑',()=>this.finish('escape'));
+    if(q.popup!=null){
+      for(const el of book.children)el.inert=true;
+      return this.dialogue();
+    }
+    if(q.night===2){
+      book.querySelector('.stone').children[q.cells[q.dead]].classList.add('legacy');
+      d.button('逃跑',()=>this.finish('escape'));
+    }
+    this.line('在石碑上试着填数字，看看谁的话对不上。');
+    d.button('我想好了',()=>this.go('vote'));
   },
   // 进入黑夜前锁定投票。动画被刷新时重放，不提前扣血。
   async night(){
     const {q,d,c}=this;
-    d.say('');
     Sound.cue('静默',true);
+    await d.animate(500,u=>q.dark=u);
+    d.el.classList.add('black');
+    Sound.fx('惊叫');
     await new Promise(resolve=>setTimeout(resolve,1000));
-    Sound.cue('',true);
     if(!d.el.open)return;
-    Sound.fx('狼嚎');
-    let cried=false;
-    await d.animate(c.nightMs,u=>{
-      q.dark=u;
-      if(!cried && u>.58 && q.focus!==q.liar){Sound.fx('惊叫');cried=true;}
-    });
+    d.el.classList.remove('black');
+    Sound.cue('',true);
     delete q.dark;
-    if(q.focus===q.liar)return this.finish('win');
+    this.go('morning');
+  },
+  // 天亮动画结束后才扣血，保留本夜编号直到遗言播完。
+  resolveVote(){
+    const {q,c}=this;
+    if(q.focus===q.liar)return this.go('caught');
     Sound.fx('咀嚼');
     const cost=Math.min(c.loss,Game.hp-1);
     Game.hp-=cost;
     q.cost=cost;
     q.clap=Lake.fake()&&q.advice===q.focus;
-    if(q.night===2)return this.finish('lost');
+    if(q.night===2)return this.go('fallen');
     q.dead=q.focus;
     q.stain=this.pick(this.ids.filter(i=>i!==q.dead));
-    q.focus=-1;
-    q.night=2;
-    const reveal=Skills.sample(q.board.flatMap((v,j)=>v||q.cells.includes(j)?[]:[j]),c.reveal);
+
+    const reveal=Skills.sample(q.board.flatMap((v,j)=>v||q.cells.includes(j)?[]:[j]),c.reveal-1);
+    reveal.push(q.cells[q.dead]);
     for(const j of reveal){q.board[j]=q.answer[j];q.notes[j]='';q.draft[j]=0;}
     q.selected=q.board.indexOf(0);
     q.log.push('遗言 · '+this.names[q.dead]+'的标记是 '+q.answer[q.cells[q.dead]]+'。');
-    this.go('dawn');
+    this.go('fallen');
   },
   finish(result){
-    const {q,d,c}=this,win=result==='win',first=q.night===1;
-    const gold=win?(first?c.win:c.second):result==='leave'?c.leave:0;
+    const {q,c}=this,win=result==='win',first=q.night===1;
+    const gold=win?(first?c.win:c.second):0;
     Game.gold+=gold;
     const delta=win&&first?Story.change(c.sanity):result==='lost'?Story.change(-c.penalty):0;
     if(win)this.remember(q.liar);
     const item=win||result==='escape'?Items.draw():null;
     const ids=item?[item.id]:[];
-    q.phase=result;
-    d.clear();this.book.replaceChildren();
-    Save.step('result',{items:ids});
-    const line={win:'天亮了。剩下的'+(first?'三':'两')+'个人向你道谢。谁也没有提起昨晚发生的事。',
-      leave:'你悄悄离开了营火。',escape:'你带走了死者留下的东西。身后，火光灭了。',
-      lost:'又一个人倒下了。你走后，'+this.names[q.liar]+'朝你离开的方向咧开了嘴。'}[result];
-    d.say(line+(result==='lost'&&q.clap?' 公主低下头。“对不起……我好像弄错了。”':''),[gold&&'金币 +'+gold,item?.name,delta&&'理智 '+(delta>0?'+':'')+delta,result==='lost'&&'血量 −'+q.cost].filter(Boolean).join(' · '));
-    d.button('继续',()=>{d.close();Save.collect(ids,this.done);});
+    q.reward={ids,line:[win?'狼人已被识破':result==='escape'?'你带走了死者留下的东西。':'又一个人倒下了。'+this.names[q.liar]+'咧开了嘴。',
+      gold&&'金币 +'+gold,item?.name,delta&&'理智 '+(delta>0?'+':'')+delta,result==='lost'&&'血量 −'+q.cost].filter(Boolean).join(' · ')};
+    this.go('reward');
   },
-  render(line){
-    const {q,d}=this;
-    d.clear();this.book.replaceChildren();
+  // 只持久化分镜和台词序号，重载后重新播放本段动画。
+  render(){
+    const {q,d,book}=this,p=q.phase,k=q.part;
+    clearInterval(this.typing);d.el.onclick=null;d.clear();d.say('');book.replaceChildren();
+    d.el.querySelector('.skip')?.remove();
+    d.el.dataset.scene=p;d.el.dataset.part=k;this.start=performance.now();
     d.el.querySelector('h2').textContent=q.night===2?'今夜有狼  ·  第二夜':'今夜有狼';
-    d.canvas.style.cursor=q.phase==='play'?'pointer':'default';
+    d.canvas.style.cursor=['play','vote'].includes(p)?'pointer':'default';
     this.save();
     const next=(label,phase)=>d.button(label,()=>this.go(phase));
-    switch(q.phase){
-      case 'intro':
-        d.say('“来得正好，我们还差一个人。” 帽子先生招了招手。“我们五个人里，有一个狼人。天亮之前，找出它。”','……等等。算上你，才刚好五个人。');
-        next('坐下来','play');next('拔剑','draw');d.button('悄悄离开',()=>this.finish('leave'));break;
-      case 'play':return this.play(line);
+    const say=(text,phase,n=0)=>this.line(text,()=>this.go(phase,n));
+    if(this.skipIntro&&['meet','rules'].includes(p)){
+      const b=document.createElement('button');b.className='skip';b.textContent='跳过介绍';
+      b.onclick=()=>this.go('choice');d.el.append(b);
+    }
+    switch(p){
+      case 'intro':return say('营火边，有人在等你。','meet');
+      case 'meet':return say(['来得正好，我们还差一个人。','坐吧，孩子。夜还长。','你也是来找出口的吗？','……别挡着火。'][k],k<3?'meet':'rules',k<3?k+1:0);
+      case 'rules':return k?say('狼人……会说谎。','choice'):say('我们五个人里，有一个狼人。天亮之前，找出它。','rules',1);
+      case 'choice':
+        if(!Game.debugRun)try{Config.storage.setItem(this.key+'-intro','1');}catch{}
+        next('坐下来','stone');next('拔剑','draw');break;
+      case 'stone':
+        book.innerHTML='<section class="stone"></section>';this.grid();
+        return k?say('石碑上每行、每列、每个粗框，都是 1 到 4 各一次。','testify'):say('每个人对应石碑上的一个标记。','stone',1);
+      case 'testify':return this.testify();
+      case 'play':return this.play();
+      case 'vote':return this.line('你认为谁是狼人？点一个人。');
       case 'confirm':
-        d.say(this.names[q.focus]+'后退了一步。'+this.defense[q.focus],'“等等……你真的想清楚了吗？”');
-        next('就是你了','night');next('再想想','play');break;
+        this.line(this.defense[q.focus]);
+        next('就是你了','night');d.button('再想想',()=>{q.focus=-1;this.go('play');});break;
       case 'night':return this.night();
-      case 'dawn':
-        d.say('天亮了。营火旁只剩下三个人。你杀错人了。'+(q.clap?' 公主低下头。“对不起……我好像弄错了。”':''),
-          '血量 −'+q.cost+' · 他死前，用手指在泥地上写下了一个数字。……'+q.answer[q.cells[q.dead]]+'。');
-        next('“看来，我们还得再玩一次。”','play');break;
+      case 'morning':return d.animate(this.c.nightMs,()=>{}).then(()=>{if(d.el.open)this.resolveVote();});
+      case 'caught':return this.line('天亮了。'+this.names[q.liar]+'倒下了，露出了狼的模样。',()=>this.finish('win'));
+      case 'fallen':
+        if(q.night===2&&q.dead!==q.focus)return this.line(q.clap?'公主低下头。“对不起……我好像弄错了。”':'你又投错了。',()=>this.finish('lost'));
+        this.line('他死前，在泥地上写下了一个数字。',()=>{q.night=2;q.focus=-1;this.go('second');});break;
+      case 'second':return say('火又亮了，剩下三个人。','testify');
+      case 'reward':
+        this.line(q.reward.line);
+        d.button('继续',()=>{d.close();Save.collect(q.reward.ids,this.done);});break;
       case 'draw':
-        d.say('你拔出了剑。四个人同时停止了说话。');Sound.fx('穿装备');next('举起剑','reveal');break;
+        this.line('你拔出了剑。四个人同时停止了说话。');Sound.fx('穿装备');next('举起剑','reveal');break;
       case 'reveal':
-        d.say('“……你怎么知道的？”','填对 1～4 攻击对应的狼，其他数字随机攻击。狼越少，扑咬越快。');
+        this.line('“……你怎么知道的？” 填对 1～4 攻击对应的狼，其他数字随机攻击。狼越少，扑咬越快。');
         Sound.fx('狼嚎');
         d.button('迎战狼群',()=>{d.close();Witch.pending='pack';Witch.done=this.done;UI.begin(Game.level,Game.hp);});break;
       case 'empty':

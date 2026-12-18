@@ -37,3 +37,39 @@ dialog.camp:has(.stone)>canvas:first-of-type {width:min(100%,44vh)}
   .camp .clues button {grid-template-columns:88px 1fr;padding:7px;font-size:13px}
   .camp .clues strong {font-size:13px}
 }
+
+/* 分镜共用一个固定的台词区，文字出现时不推动画面。 */
+dialog.camp>p {min-height:1.6em;white-space:nowrap;max-width:none}
+.camp>b:empty {display:none}
+.camp .skip {position:absolute;right:18px;top:14px;font-size:14px}
+.camp.black {background:black;border-color:black}
+.camp.black>* {visibility:hidden}
+.camp.black::backdrop {background:black}
+.camp[data-scene="stone"]>canvas:first-of-type,
+.camp[data-scene="reward"]>canvas:first-of-type {display:none}
+.camp[data-scene="stone"] .casebook {display:block;width:min(49vh,380px);margin:28px auto}
+.camp[data-scene="stone"] .tile {opacity:1}
+.camp[data-scene="stone"] .chosen {background:#fff4d9;box-shadow:none}
+.camp[data-scene="stone"][data-part="0"] .stone {animation:campAppear .35s both}
+.camp[data-scene="stone"][data-part="0"] [data-mark],
+.camp .stone .legacy {animation:campGlow .39s ease-in-out}
+.camp .stone .legacy {animation-duration:1.5s}
+.camp[data-scene="testify"] .casebook {display:block;margin:0 auto}
+.camp .speech {width:fit-content;margin:12px auto 0;padding:10px 24px;min-height:24px;
+  background:#ffedc9;color:#302324;border-radius:2px 16px 16px;animation:campAppear .24s both}
+.camp .journal {position:absolute;right:4%;top:23%;background:#302827ee;border:1px solid #b49a75;
+  padding:14px 10px;color:#ffd594;text-align:center;box-shadow:-4px 3px #967452;border-radius:3px}
+.camp .journal small {margin-top:10px}
+.camp[data-scene="testify"]>canvas:first-of-type {width:min(68%,78vh)}
+.camp[data-scene="testify"]>p,.camp>div:empty {display:none}
+.camp[data-scene="play"]>div:last-child {justify-content:flex-end;margin-right:4%}
+.camp[data-scene="play"]>div button:last-child {background:#efbf82;color:#302324}
+.camp[data-scene="play"] .clues {animation:campAppear .35s both}
+.camp .interview {position:absolute;inset:0;background:#130f15ec;display:grid;place-content:center;
+  text-align:center;gap:20px;animation:campAppear .22s both}
+.camp .interview strong {color:#efbf82}
+.camp .interview article {min-height:32px;min-width:480px}
+.camp .interview button {margin:5px}
+.camp[data-scene="reward"]>p {padding:10vh 0;color:#ffda91;font-size:20px;animation:campAppear .4s both}
+@keyframes campAppear {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes campGlow {50%{background:#ffb541;box-shadow:0 0 24px #ffae3a;z-index:1}}
