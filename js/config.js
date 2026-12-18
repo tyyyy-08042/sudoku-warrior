@@ -196,6 +196,7 @@ const Config = {
   recordMs: 650,
   correctSeconds: [2,1],
   feedback: { warn:20, danger:10, scale:1.3, shade:.32, fade:500, critical:1200, dropsFrom:4 },
+  surge: { charge:400, burst:300, after:800, invert:60, duration:6000, multiplier:1.5 },
   combo: { spark:3, flame:5, limit:10, multiplier:2, bolts:2 },
   weapons: {
     drops:{imp:'aim',shield:'reflect',bat:'fang',archer:'arrow',bomb:'bomb',thief:'steal'},

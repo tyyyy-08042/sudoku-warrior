@@ -51,6 +51,7 @@ const Feedback = (() => {
   }
   function clear() {
     finish();
+    CriticalArt.clear();
     shade?.remove();
     shade=null;
     pulse?.cancel();
@@ -75,11 +76,11 @@ const Feedback = (() => {
     return d+' L'+m+' '+m;
   }
   // 用双层笔触画出折返的主闪电和分叉。
-  function critical() {
+  function critical(desktop=false) {
     finish();
-    shake(16);
+    shake(desktop?26:16);
     const el=scene=layer('display:grid;place-items:center;background:#23122f40;overflow:hidden');
-    el.animate({opacity:[1,.9,1,.92,1,1,0],offset:[0,.24,.32,.45,.56,.78,1]},c.critical);
+    if (!desktop) el.animate({opacity:[1,.9,1,.92,1,1,0],offset:[0,.24,.32,.45,.56,.78,1]},c.critical);
     const stage=document.getElementById('battle').getBoundingClientRect();
     el.style.setProperty('--critY',Math.max(8,stage.top+4)+'px');
     let paths='';
@@ -96,10 +97,23 @@ const Feedback = (() => {
         d+=' L'+x+' '+y;
         if (i%4===0 && room>120) d+='l'+(cx<L?40:-40)+' 16 -14 5 '+(cx<L?38:-38)+' 47 M'+x+' '+y;
       }
+      if (desktop) {
+        const id='sideBolt'+paths.length;
+        paths+='<clipPath id="'+id+'"><rect x="'+(cx<L?0:R+30)+'" width="'+Math.max(0,room-30)+'" height="600"/></clipPath><g clip-path="url(#'+id+')">';
+      }
       paths+='<path d="'+d+'" stroke="#faab18" stroke-width="12"/><path d="'+d+'" stroke="#fffde4" stroke-width="5"/>';
+      if (desktop) paths+='</g>';
     }
     const edge='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 7px gold)" fill="none" stroke-linejoin="round" stroke-linecap="round"><path stroke="#faab18" stroke-width="9" vector-effect="non-scaling-stroke"/><path stroke="#fffde4" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>';
     el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:absolute;left:50%;top:var(--critY);translate:-50% 0;font:bold min(6vw,7vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>'+edge;
+    if (desktop) {
+      el.style.background='none';
+      el.lastChild.remove();
+      el.children[1].style.fontSize='min(3vw,4vh)';
+      el.firstChild.animate({opacity:[1,.85,0]}, {duration:Config.surge.burst,fill:'forwards'});
+      Sound.fx('反弹盾');
+      return;
+    }
     // 边框电弧每 70 毫秒换一次形状，看起来在噼啪闪动。
     const frame=el.lastChild.querySelectorAll('path'), zap=()=>{ const d=arc(); frame.forEach(p=>p.setAttribute('d',d)); };
     zap();
@@ -152,5 +166,5 @@ const Feedback = (() => {
     el.innerHTML='<svg width="24" height="48"><path d="M12 48Q-6 37 12 25T9 2" fill="none" stroke="#4b4541" stroke-width="4"/></svg>';
     el.animate({transform:['translate(-12px,-42px)','translate(-5px,-84px) scale(1.4)'],opacity:[.8,0]},650).onfinish=()=>el.remove();
   }
-  return {clock,clear,critical,finish,blast,smoke};
+  return {arc,layer,shake,clock,clear,critical,finish,blast,smoke};
 })();

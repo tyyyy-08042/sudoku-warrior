@@ -347,10 +347,11 @@ function drawBattle(canvas, s) {
   if(s.witch && Game.spec.queen) Queen.overlay(ctx,s,ink);
   if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.bar && s.walk!==undefined) WeaponArt.overlay(ctx,s);
+  if (s.electric) CriticalArt.paint(ctx,s);
   if (s.damage !== undefined) {
     ctx.fillStyle = red;
     ctx.globalAlpha = 1 - s.damage;
-    ctx.font = 'bold '+(22+Math.min(14,s.amount*2))+'px Arial';
+    ctx.font = 'bold '+((22+Math.min(14,s.amount*2))*(s.electric?1.24:1))+'px Arial';
     if (s.critical) GearArt.criticalText(ctx, s);
     else ctx.fillText(s.amount ? '-' + s.amount : '铛', 305, 51 - s.damage * a.risePx);
     ctx.globalAlpha = 1;

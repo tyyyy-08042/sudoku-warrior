@@ -66,7 +66,7 @@ const Save = {
       clock:Magic.now(),left:Game.deadline-Magic.wall(),skills,shop,
       watch:Magic.watch?Math.max(0,Magic.watch-(Weapons.volley?.wall??wall)):0,
       magic:f(Magic,'item skipped cast'), volley:Weapons.volley, frame:now,
-      combo:f(Combo,'count pending'), weapons:f(Weapons,'reflect until fangs heals'),
+      combo:f(Combo,'count pending until'), weapons:f(Weapons,'reflect until fangs heals'),
       seen:[...Weapons.seen],relics:[...Game.relics],history:[...Relics.history],
       relic:f(Relics,'mask used erased count value'), stats:f(Achievements,'bought challenges'),
       roster:[...Mobs.roster], lessons:[...Mobs.seen],
@@ -122,7 +122,7 @@ const Save = {
     Princess.reset();
     Witch.clear();
     Object.assign(Weapons,d.weapons,{seen:new Set(d.seen),aim:null,volley:null});
-    Object.assign(Combo,d.combo);
+    Object.assign(Combo,{until:0},d.combo);
     Object.assign(Mobs,d.mob,{roster:new Map(d.roster),seen:new Set(d.lessons)});
     Mobs.due??=Infinity;
     if (d.active) Mobs.end();

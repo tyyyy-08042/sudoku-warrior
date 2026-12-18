@@ -9,6 +9,16 @@ const Combo = {
     Game.comboSeeded = true;
     this.pending = false;
     this.broken = null;
+    this.until = 0;
+  },
+
+  // 与技能共用关卡时钟，怀表、武器演出和暂停都不会消耗状态。
+  get left() { return this.until ? Math.max(0,this.until-Magic.now()) : 0; },
+  energize() { this.until=Magic.now()+Config.surge.duration; },
+  boost() {
+    if (!this.left) return 1;
+    if (typeof CriticalArt!=='undefined') CriticalArt.strike();
+    return Config.surge.multiplier;
   },
 
   // 第十刀先取得倍率，再清零并排入闪电。

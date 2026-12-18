@@ -274,12 +274,13 @@ const Weapons = {
 
   // 单独延长武器动画上限，避免暴击挤压后续填格。
   critical(f,cells) {
-    if (typeof Feedback==='undefined') return; // 模拟器只结算填格。
-    const ms=Config.feedback.critical;
+    const c=Config.surge, desktop=!Config.phone.matches;
+    const ms=desktop ? c.charge+c.burst+c.after : Config.feedback.critical;
     f.extra=(f.extra||0)+ms;
-    f.cue={cells,at:performance.now()-f.start};
+    f.cue={cells,desktop,ms,damage:Game.damage,at:performance.now()-f.start};
     f.next=Math.max(f.next,performance.now()+this.c.windupMs)+ms;
-    Feedback.critical();
+    if (desktop) CriticalArt.begin();
+    else Feedback.critical();
   },
 
   // 使用相对时间，暂停及读档仍沿用武器的时钟。
@@ -287,9 +288,13 @@ const Weapons = {
     const f=this.volley;
     if (!f) return;
     if (f.cue) {
-      if (now-f.start-f.cue.at<Config.feedback.critical) return;
-      Game.startedAt+=Config.feedback.critical;
-      Feedback.finish();
+      const age=now-f.start-f.cue.at, ms=f.cue.ms ?? Config.feedback.critical;
+      if (age<ms) return;
+      Game.startedAt+=ms;
+      if (f.cue.desktop) {
+        Combo.energize();
+        CriticalArt.end();
+      } else Feedback.finish();
       WeaponArt.launch({kind:'bolt'},f.cue.cells);
       delete f.cue;
     }

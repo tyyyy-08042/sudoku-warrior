@@ -169,7 +169,7 @@ const Magic = {
     Skills.burns.delete(i);
     Game.board[i] = Game.answer[i];
     Game.remaining--;
-    Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage * (Game.spec.room?Dungeon.fill(i):1) * (Game.spec.witch ? Witch.correct(i) : 1));
+    Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage * Combo.boost() * (Game.spec.room?Dungeon.fill(i):1) * (Game.spec.witch ? Witch.correct(i) : 1));
     if (Mobs.id === 'bat') Mobs.resetBite();
     if(Game.spec.pack) Pack.hit(Game.answer[i]);
     if (Mobs.active?.targets.includes(i) || Mobs.shield === Game.answer[i]) {

@@ -123,7 +123,7 @@ const GearArt = (() => {
   function criticalText(ctx, s) {
     const c = Config.crit;
     ctx.save();
-    ctx.font = 'bold ' + (c.fontPx+Math.min(12,s.amount)) + 'px Arial';
+    ctx.font = 'bold ' + ((c.fontPx+Math.min(12,s.amount))*(s.electric?1.2:1)) + 'px Arial';
     ctx.strokeStyle = '#fffdf4';
     ctx.lineWidth = 4;
     const x = 257 + Math.sin(s.now / 12) * c.jitterPx;
@@ -204,10 +204,10 @@ const GearArt = (() => {
     // 魔王反击时双角也会逼近，勇士提前竖剑格挡。
     const distance = s.heroX - (s.final ? Math.min(0, s.enemyX) : 0);
     const guard = s.brace * Math.min(1, Math.max(0, (distance - 72) / 100));
-    pivot(85, 82, (s.raise ? -.31 : 0) + fall * a.dropArmAngle + guard * 0.55);
+    pivot(85, 82, (s.lift ? -.18*s.lift : s.raise ? -.31 : 0) + fall * a.dropArmAngle + guard * 0.55);
     ink('M85 82 L107 89 L135 76', 5);
     // 靠近怪物时将剑竖起，避免剑尖穿过怪物。
-    pivot(135, 76, -guard * 1.38 + (s.correct ? s.swing * a.swordAngle * (s.bound ? Config.skills.swingScale : 1) : 0) + fall * a.dropSwordAngle);
+    pivot(135, 76, -(s.lift || 0)*.74 - guard * 1.38 + (s.correct ? s.swing * a.swordAngle * (s.bound ? Config.skills.swingScale : 1) : 0) + fall * a.dropSwordAngle);
     if (s.magic?.id === 'blade') MagicArt.blade(ctx, s.magic.t);
     else {
       if (s.story && Game.spec.enchanted) {
@@ -216,6 +216,7 @@ const GearArt = (() => {
       }
       if (s.combo || s.raise) WeaponArt.flame(ctx,s);
       blade(ctx, s.gear?.weapon, s.now, ink);
+      if (s.electric) CriticalArt.blade(ctx,s);
       if (s.raise) WeaponArt.connect(ctx,s.gear?.weapon===Config.gear.weapon[1]);
     }
     if (!s.magic && !s.death && !guard) ink('M197 16 L201 7 M214 22 L224 16 M216 35 L226 37', 2);

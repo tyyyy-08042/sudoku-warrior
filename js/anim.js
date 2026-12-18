@@ -216,6 +216,7 @@ const Anim = (() => {
       if (Magic.cast) MagicArt.pose(s, Magic.cast);
       if (Magic.skipped) s.flight = 1;
       WeaponArt.pose(s,now);
+      CriticalArt.pose(s,now);
     }
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);

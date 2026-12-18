@@ -177,6 +177,7 @@ const Game = {
     this.frozenPull = this.getPullProgress();
     if (status==='lost') this.pace={...Config.pace.initial};
     else this.recordPace();
+    Combo.until=0;
     this.status = status;
     if(status!=='lost'){ Sound.fx('倒下'); Sound.fx('过关'); }
     else if(!this.seconds && !this.spec.voluntary) Sound.fx('被吃掉 + 打嗝');
@@ -212,6 +213,7 @@ const Game = {
         !(digit >= 1 && digit <= this.spec.size)) return;
     Relics.wake();
     if (this.answer[i] !== digit) {
+      Combo.until=0;
       const penalty=this.spec.room?Dungeon.wrong(i):1;
       if (Relics.erase(i,digit)) return;
       if (Weapons.reflect) return Weapons.bounce();
@@ -251,11 +253,11 @@ const Game = {
     }
     this.remaining--;
     if (source === 'bolt') {
-      this.damage = Math.min(this.monsterHp, Robbery.damage((this.sword + (this.spec.enchanted || 0))*(this.gear.weapon?.power||1)) * (this.spec.witch ? hit.factor : power));
+      this.damage = Math.min(this.monsterHp, Robbery.damage(Combo.boost()*(this.sword + (this.spec.enchanted || 0))*(this.gear.weapon?.power||1)) * (this.spec.witch ? hit.factor : power));
       this.critical = false;
       this.monsterHp -= this.damage;
       Combo.landed();
-    } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite());
+    } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite() * Combo.boost());
     if(this.spec.pack) Pack.hit(digit);
     if(source!=='bolt') Sound.fx('填对',Combo.count || Config.combo.limit);
     if(this.completed(digit)) Sound.fx('数字填完');
