@@ -125,6 +125,7 @@ const Game = {
     Weapons.start();
     Relics.start();
     Skills.start();
+    Dungeon.start();
     Mobs.start();
     Guide.start();
   },
@@ -141,10 +142,13 @@ const Game = {
   tick() {
     if (this.status !== 'playing') return;
     Magic.tick();
+    if(this.spec.room?.pending)return Dungeon.reveal(this.spec.room);
     this.seconds = Math.max(0, Math.ceil((this.deadline - Magic.wall()) / 1000));
     if (!this.seconds) this.finish('lost');
     else {
       if (!Magic.pause) {
+        if(this.spec.room)Dungeon.tick();
+        if(this.status!=='playing')return;
         Mobs.tick();
         if (this.spec.witch) Witch.tick();
         else if (this.spec.robbery) Robbery.tick();
@@ -208,17 +212,18 @@ const Game = {
         !(digit >= 1 && digit <= this.spec.size)) return;
     Relics.wake();
     if (this.answer[i] !== digit) {
+      const penalty=this.spec.room?Dungeon.wrong(i):1;
       if (Relics.erase(i,digit)) return;
       if (Weapons.reflect) return Weapons.bounce();
       Combo.break();
       Sound.fx('填错');
       Mobs.miss();
-      this.hitPrincess = Princess.counter();
+      this.hitPrincess = Princess.counter(penalty);
       if (this.hitPrincess) return false;
       if (this.shielded) this.shielded--;
       else {
         this.spec.hurt = true;
-        this.hp = Math.max(0, this.hp - (this.spec.witch && Witch.cursed() ? Config.witch.double : this.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
+        this.hp = Math.max(0, this.hp - penalty*(this.spec.witch && Witch.cursed() ? Config.witch.double : this.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
         if (!this.hp) this.finish('lost');
       }
       return false;
@@ -235,6 +240,8 @@ const Game = {
     if (this.spec.witch) hit.factor *= Witch.correct(i);
     Guide.clear();
     this.board[i] = digit;
+    const power=this.spec.room?Dungeon.fill(i):1;
+    hit.factor*=power;
     const cap = Magic.wall() + this.spec.seconds * 1000;
     const bonus = (Config.mode==='hard' ? 0 : Config.correctSeconds[Number(this.level > Config.chapterSize)]) + hit.seconds;
     if (bonus && source === 'manual' && this.seconds < this.spec.seconds && this.deadline < cap) {
@@ -244,7 +251,7 @@ const Game = {
     }
     this.remaining--;
     if (source === 'bolt') {
-      this.damage = Math.min(this.monsterHp, Robbery.damage((this.sword + (this.spec.enchanted || 0))*(this.gear.weapon?.power||1)) * (this.spec.witch ? hit.factor : 1));
+      this.damage = Math.min(this.monsterHp, Robbery.damage((this.sword + (this.spec.enchanted || 0))*(this.gear.weapon?.power||1)) * (this.spec.witch ? hit.factor : power));
       this.critical = false;
       this.monsterHp -= this.damage;
       Combo.landed();
@@ -258,6 +265,7 @@ const Game = {
 
   // 普通攻击和魔法共用胜利与阶段检查。
   checkVictory() {
+    if(this.spec.room && !Dungeon.settle())return;
     if(this.spec.pack) Pack.hit();
     if (this.monsterHp <= 0 || !this.remaining) this.finish(this.spec.final ? 'cleared' : 'won');
     else {

@@ -29,6 +29,12 @@ const Config = {
   lake: {level:10, silver:60, sanity:1, transform:1050, fakeChance:.5, lineChance:.2,
     horns:40000, flash:300, silence:1000, boss:12, hp:1.15, prize:80,
     even:[2,4,6,8], need:4, period:20000, warning:5000},
+  dungeon:{
+    rooms:{13:'trap',14:'crack',15:'link',16:'bet',17:'dark',18:'king'},
+    traps:4, release:3, double:2, cost:1, cracks:3, hits:3, collapse:10000, seconds:5,
+    pairs:2, link:8000, multiple:5, boxes:3, chestGold:30, coins:3, limit:5, coinGold:15,
+    lights:4, fade:15000, bite:15000, whisper:.35, glance:1150, relight:1300, deal:1450, middle:.7, last:.35, revealMs:8000
+  },
   wolf:{first:7, win:40, second:20, leave:15, loss:1, sanity:1, penalty:2,
     holes:9, questions:2, reveal:2, nightMs:1550, crackle:660,
     stage:[12,18], hp:[6,8], gold:80, interval:14000, faster:.78, warn:2800, leap:420, echo:2},

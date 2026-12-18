@@ -157,6 +157,8 @@ const Events = (() => {
 
   // Boss 掉落优先，调试事件只替换普通关的随机抽取。
   function afterReward(done) {
+    const room=Game.spec.room;
+    if(room?.item || room?.magic)return Dungeon.reward(done);
     done=Lake.after(done);
     if (Game.spec.rule || Game.spec.final) return done();
     const key = Game.route.levels[Game.level];

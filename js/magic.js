@@ -152,7 +152,7 @@ const Magic = {
       Game.status = 'magic';
       const f = this.cast = { id, start: this.pause.start, t: 0 };
       if (id === 'quill') {
-        const empty = Game.board.flatMap((d,i) => d || (Game.spec.queen && !Skills.open(i)) ? [] : [i]);
+        const empty = Game.board.flatMap((d,i) => d || (Game.spec.room && Dungeon.blocked(i)) || (Game.spec.queen && !Skills.open(i)) ? [] : [i]);
         f.cells = Skills.sample(empty, Math.ceil(empty.length * this.cfg.fraction));
         f.next = 0;
         Guide.clear();
@@ -164,11 +164,12 @@ const Magic = {
 
   // 直接写入答案，不走剑、暴击、格挡和加时。只化解命中的目标。
   write(i) {
+    if(Game.spec.room && (Game.board[i] || Dungeon.blocked(i)))return;
     Sound.fx('羽毛笔');
     Skills.burns.delete(i);
     Game.board[i] = Game.answer[i];
     Game.remaining--;
-    Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage * (Game.spec.witch ? Witch.correct(i) : 1));
+    Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage * (Game.spec.room?Dungeon.fill(i):1) * (Game.spec.witch ? Witch.correct(i) : 1));
     if (Mobs.id === 'bat') Mobs.resetBite();
     if(Game.spec.pack) Pack.hit(Game.answer[i]);
     if (Mobs.active?.targets.includes(i) || Mobs.shield === Game.answer[i]) {
@@ -205,7 +206,10 @@ const Magic = {
     if (f.id === 'wings') {
       this.skipped = true;
       Game.finish('won');
-    } else if (f.id === 'phoenix') MagicArt.notice('凤凰羽毛化成了灰。');
+    } else if (f.id === 'phoenix') {
+      MagicArt.notice('凤凰羽毛化成了灰。');
+      if(Game.spec.room)Game.checkVictory();
+    }
     else Game.checkVictory();
     UI.refresh();
   }

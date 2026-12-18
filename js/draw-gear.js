@@ -178,6 +178,8 @@ const GearArt = (() => {
     if(body.hand) {ctx.translate(64,84);ctx.rotate(-.7);ctx.scale(.66,1);ctx.translate(-59,-81);}
     shield(ctx, s.gear?.shield);
     ctx.restore();
+    ctx.save();
+    if(s.glance)pivot(88,76,s.glance*.55);
     ink('M71 49 Q52 33 34 45 Q48 41 65 55 M65 52 Q46 51 39 66 L70 56', 2, true);
     ink('M113 53 C113 22 67 22 67 53 C67 84 113 84 113 53 Z M68 51 L111 44');
     ctx.save();
@@ -190,10 +192,14 @@ const GearArt = (() => {
     }
     ink('M98 54 L99 59 M107 53 L108 57', 5);
     ctx.restore();
+    ctx.restore();
     ink(body.hand?'M88 77L80 98M85 82L74 86':'M88 77 L80 98 M85 82 L60 92 L50 82',5);
     if(body.hand) WitchArt.wrap(ctx,74,86,.8);
+    ctx.save();
+    if(s.glance)pivot(88,76,s.glance*.55);
     helmet(ctx, s.gear?.head);
     if(body.eye) WitchArt.patch(ctx,98,56,.84);
+    ctx.restore();
     if (s.story) StoryArt.hero(ctx,s);
     // 魔王反击时双角也会逼近，勇士提前竖剑格挡。
     const distance = s.heroX - (s.final ? Math.min(0, s.enemyX) : 0);

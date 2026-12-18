@@ -1,7 +1,7 @@
 const Save = {
   debug: Config.simulateTouch || ['difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','queen','gift'].some(key => new URLSearchParams(location.search).has(key)),
   key:'sudoku-warrior-run', version:'0.9.4', last:0,
-  stages:'battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic'.split(' '),
+  stages:'battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic roomPrize'.split(' '),
 
   // 只拷贝逻辑数据，不把画布、计时器、回调和动画写入进度。
   fields(obj,keys) {
@@ -176,6 +176,7 @@ const Save = {
     const dialog=document.querySelector('dialog');
     const choice=arg?.choice;
     switch(stage) {
+      case 'roomPrize': return Dungeon.reward(next);
       case 'won':
         if (Magic.skipped) return Events.afterReward(next);
         return Shop.reward(()=>UI.showResult());

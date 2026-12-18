@@ -69,7 +69,7 @@ const Princess = (() => {
   }
 
   // 每次填错切换目标，挡下的攻击也占一次轮次。
-  function counter() {
+  function counter(penalty=1) {
     const s = Game.story;
     if (s.princess !== '救了') return false;
     const target = s.nextPrincess;
@@ -80,7 +80,7 @@ const Princess = (() => {
       Game.shielded--;
       hit = null;
     } else {
-      s.princessHp = Math.max(0, s.princessHp - (Game.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
+      s.princessHp = Math.max(0, s.princessHp - penalty*(Game.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
       if (!s.princessHp) {
         s.princess = '被抓走';
         capture = hit;
@@ -184,6 +184,9 @@ const Princess = (() => {
           ctx.fill(new Path2D('M-11 -48L-16 -66L-2 -52M11 -48L16 -66L2 -52'));
         ctx.restore();
       }
+      if(s.glance){
+        ctx.translate(0,-40);ctx.rotate(s.glance*.44);ctx.translate(0,40);
+      }
       figure(ctx, s.eat !== undefined);
       ctx.restore();
     }
@@ -193,6 +196,12 @@ const Princess = (() => {
       const guard = c.guard;
       const leap = s.fx === '汪！' ? Math.sin(Math.PI*s.t) : 0;
       ctx.translate(x-32 + (336+s.enemyX-x)*leap, 126-guard.jumpPx*leap);
+      if(s.lightRun){
+        ctx.translate((429-x)*s.lightRun,18*s.lightRun-Math.abs(Math.sin(s.now/60))*5);
+        if(s.lightRun>.86){
+          ctx.fillStyle='#ffc244';ctx.beginPath();ctx.arc(19,-15,5,0,Math.PI*2);ctx.fill();
+        }
+      }
       if (leap > guard.biteAt) {
         ctx.rotate(guard.tilt*Math.sin(s.t*guard.shake));
         ctx.stroke(new Path2D('M19 -17 L27 -13 M26 -23 l5 -5 M29 -19 h7'));

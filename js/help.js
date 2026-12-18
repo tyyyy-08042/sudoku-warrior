@@ -50,7 +50,8 @@ const Help = {
     Weapons.cancel();
     const all = Game.spec.rule ? ['challenge'] : Game.spec.boss ? Skills.names : [Mobs.id || 'basics'];
     const ids = all.filter(id => !auto || id!=='challenge' && !Mobs.seen.has(id));
-    if (!ids.length) return;
+    const room=Game.spec.room;
+    if (!ids.length && (!room || room.introduced)) return;
     const clock = Magic.lesson = {start:performance.now(),wall:Date.now()};
     Game.status = 'learning';
     const page = document.createElement('dialog');
@@ -67,6 +68,7 @@ const Help = {
           (id==='basics'?['规则','操作','小心']:['它会','你要','否则'])[i]+'</b>'+line+'</p>').join('')+'</article>';
       page.append(block);
     }
+    if(room)DungeonArt.explain(page,room);
     if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>连击第 5 格起剑燃烧、伤害翻倍，第 10 格引雷填最多 2 格，填错就断。</div>');
     const ready = document.createElement('button');
     ready.textContent = '准备好了，开始';
@@ -87,6 +89,7 @@ const Help = {
       if (!Game.debugRun) {
         try { Config.storage.setItem(Mobs.key,JSON.stringify([...Mobs.seen])); } catch {}
       }
+      if(room)room.introduced=true;
       this.unfreeze(clock);
       Game.status = 'playing';
       if (auto) Relics.freeze();

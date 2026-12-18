@@ -225,6 +225,12 @@ function drawBattle(canvas, s) {
 
   // 日常吸气、战斗和倒地仍用原来的脸。
   function normalHead() {
+    if(s.final && s.story && Game.spec.room?.phase===3){
+      ink('M353 55 C354 16 416 17 414 57 C414 95 351 93 353 55 Z',4);
+      ink('M354 42L411 36M353 50L413 43L442 31L433 44L449 51L414 50',3);
+      ink('M368 55V59M385 55V59M365 70Q378 77 391 68',4);
+      return;
+    }
     horns();
     const face = 'M353 55 C354 16 416 17 414 57 C414 95 351 93 353 55 Z';
     if (s.mob === 'bomb' || s.mob === 'bat') {

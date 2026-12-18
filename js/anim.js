@@ -155,6 +155,12 @@ const Anim = (() => {
       if (s.story.abby === '救了' || s.story.princess === '救了' || s.story.princess === '被抓走') {
         s.heroX += Config.story.partySpace * (1-progress);
       }
+      const room=Game.spec.room;
+      if(room?.kind==='dark'){
+        const c=Config.dungeon;
+        s.glance=room.chew==null?0:Math.sin(Math.PI*clamp((s.now-room.chew)/c.glance));
+        s.lightRun=room.run==null?0:Math.sin(Math.PI*clamp((s.now-room.run)/c.relight));
+      }
       s.walk = s.heroX;
       if (entryStart !== null) {
         const t = clamp((now - entryStart) / a.entryMs);
@@ -217,6 +223,7 @@ const Anim = (() => {
     if (s.witch && !Game.spec.queen && !Game.spec.pack) WitchArt.reach(s.now);
     if (canvas !== battle && Endings.saved.home) EndingArt.leaf(canvas,now);
     if (canvas === battle) SkillArt.draw(s, battle);
+    DungeonArt.frame(canvas===battle && Game.spec.room,s);
     if (ending?.done && !Skills.stolen && (s.eat === 1 || s.death === 1 || s.defeat === 1)) {
       ending.done();
       ending.done = null;
