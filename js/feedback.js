@@ -81,12 +81,12 @@ const Feedback = (() => {
     const el=scene=layer('display:grid;place-items:center;background:#23122f40;overflow:hidden');
     el.animate({opacity:[1,.9,1,.92,1,1,0],offset:[0,.24,.32,.45,.56,.78,1]},c.critical);
     const stage=document.getElementById('battle').getBoundingClientRect();
-    el.style.setProperty('--critY',Math.max(60,stage.top+stage.height/2)+'px');
+    el.style.setProperty('--critY',Math.max(8,stage.top+4)+'px');
     let paths='';
     // 闪电只劈在棋盘两侧，不挡住要看的格子。
     const box=document.getElementById('board').getBoundingClientRect();
     const L=Math.max(0,box.left/innerWidth*1000), R=Math.min(1000,box.right/innerWidth*1000);
-    const lanes=[[L*.35,L],[L*.72,L],[R+(1000-R)*.28,1000-R],[R+(1000-R)*.65,1000-R]];
+    const lanes=[[L*.3,L],[L*.62,L],[R+(1000-R)*.38,1000-R],[R+(1000-R)*.7,1000-R]];
     for (const [cx,room] of lanes) {
       const swing=Math.max(6,Math.min(52,room*.22));
       let x=cx, d='M'+x+' -10';
@@ -99,14 +99,14 @@ const Feedback = (() => {
       paths+='<path d="'+d+'" stroke="#faab18" stroke-width="12"/><path d="'+d+'" stroke="#fffde4" stroke-width="5"/>';
     }
     const edge='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 7px gold)" fill="none" stroke-linejoin="round" stroke-linecap="round"><path stroke="#faab18" stroke-width="9" vector-effect="non-scaling-stroke"/><path stroke="#fffde4" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>';
-    el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:absolute;left:50%;top:var(--critY);translate:-50% -50%;font:bold min(11vw,13vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>'+edge;
+    el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:absolute;left:50%;top:var(--critY);translate:-50% 0;font:bold min(6vw,7vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>'+edge;
     // 边框电弧每 70 毫秒换一次形状，看起来在噼啪闪动。
     const frame=el.lastChild.querySelectorAll('path'), zap=()=>{ const d=arc(); frame.forEach(p=>p.setAttribute('d',d)); };
     zap();
     const crackle=setInterval(()=>{ if (!el.isConnected) return clearInterval(crackle); zap(); },70);
     el.children[2].animate({opacity:[1,0]},80);
     el.firstChild.animate({clipPath:['inset(0 0 100%)','inset(0)']},{duration:230,delay:60,fill:'backwards'});
-    el.children[1].animate({transform:['scale(2) rotate(-6deg)','scale(.89) rotate(-4deg)','scale(1) rotate(-4deg)'],opacity:[0,1,1]},{delay:120,duration:260,fill:'both'});
+    el.children[1].animate({transform:['scale(1.6)','scale(.92)','scale(1)'],opacity:[0,1,1]},{delay:120,duration:260,fill:'both'});
     tone=el.animate([{},{}],120);
     tone.onfinish=()=>{ if (scene===el) Sound.fx('反弹盾'); };
   }
