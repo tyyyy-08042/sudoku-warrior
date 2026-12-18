@@ -78,21 +78,28 @@ const Feedback = (() => {
   function critical() {
     finish();
     shake(16);
-    const el=scene=layer('display:grid;place-items:center;background:#23122fab;overflow:hidden');
+    const el=scene=layer('display:grid;place-items:center;background:#23122f40;overflow:hidden');
     el.animate({opacity:[1,.9,1,.92,1,1,0],offset:[0,.24,.32,.45,.56,.78,1]},c.critical);
+    const stage=document.getElementById('battle').getBoundingClientRect();
+    el.style.setProperty('--critY',Math.max(60,stage.top+stage.height/2)+'px');
     let paths='';
-    for (let j=0;j<5;j++) {
-      let x=90+j*205, d='M'+x+' -10';
+    // 闪电只劈在棋盘两侧，不挡住要看的格子。
+    const box=document.getElementById('board').getBoundingClientRect();
+    const L=Math.max(0,box.left/innerWidth*1000), R=Math.min(1000,box.right/innerWidth*1000);
+    const lanes=[[L*.35,L],[L*.72,L],[R+(1000-R)*.28,1000-R],[R+(1000-R)*.65,1000-R]];
+    for (const [cx,room] of lanes) {
+      const swing=Math.max(6,Math.min(52,room*.22));
+      let x=cx, d='M'+x+' -10';
       for (let i=1;i<=14;i++) {
-        x=90+j*205+(i%2?-1:1)*(12+Math.random()*52);
+        x=cx+(i%2?-1:1)*(swing*.25+Math.random()*swing);
         const y=i*46;
         d+=' L'+x+' '+y;
-        if (i%4===0) d+='l-58 16 19 5 -56 47 M'+x+' '+y;
+        if (i%4===0 && room>120) d+='l'+(cx<L?40:-40)+' 16 -14 5 '+(cx<L?38:-38)+' 47 M'+x+' '+y;
       }
       paths+='<path d="'+d+'" stroke="#faab18" stroke-width="12"/><path d="'+d+'" stroke="#fffde4" stroke-width="5"/>';
     }
     const edge='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 7px gold)" fill="none" stroke-linejoin="round" stroke-linecap="round"><path stroke="#faab18" stroke-width="9" vector-effect="non-scaling-stroke"/><path stroke="#fffde4" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>';
-    el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:relative;font:bold min(17vw,23vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>'+edge;
+    el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:absolute;left:50%;top:var(--critY);translate:-50% -50%;font:bold min(11vw,13vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>'+edge;
     // 边框电弧每 70 毫秒换一次形状，看起来在噼啪闪动。
     const frame=el.lastChild.querySelectorAll('path'), zap=()=>{ const d=arc(); frame.forEach(p=>p.setAttribute('d',d)); };
     zap();
