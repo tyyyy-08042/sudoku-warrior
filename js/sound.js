@@ -127,15 +127,7 @@ class Band {
 
 const Sound = (() => {
   const c=Config.sound, key='warrior-sound', list=new URLSearchParams(location.search).get('sound')==='list';
-  const variations={
-    '理智很低':['第二章',{sanity:1}], '轻微走音':['第二章',{sanity:4}],
-    '理智清明':['第一章',{sanity:10}], '时间紧迫':['第二章',{speed:c.rush}],
-    '最终魔王·低血量':['最终魔王',{octave:true}]
-  };
-  for(const chapter of ['第一章','第三章']){
-    for(const label of ['理智很低','轻微走音','理智清明','时间紧迫'])
-      variations[chapter+'·'+label]=[chapter,variations[label][1]];
-  }
+  const {variations}=Music;
   const prefs={music:c.music,effects:c.effects,mute:false};
   try {
     const saved=JSON.parse(Config.storage.getItem(key));
@@ -169,19 +161,10 @@ const Sound = (() => {
     const t=ctx.currentTime;
     if(!list && t-recent.get(id)<c.repeat) return;
     recent.set(id,t);
-    if(id==='惊叫'){
-      mix.fx.tone(t,76,.32,{vol:.14,slide:7,attack:.04,vib:8,wet:true});
-      mix.fx.tone(t+.24,83,.35,{vol:.1,slide:-17,decay:true,wet:true});
-    } else if(id==='柴火'){
-      mix.fx.noise(t,.15,{type:'lowpass',freq:620,vol:.065});
-      mix.fx.noise(t+.05,.025,{type:'bandpass',freq:1250+Math.random()*1300,vol:.08});
-    } else if(id==='狼嚎'){
-      mix.fx.tone(t,55,.55,{wave:'sine',vol:.27,slide:11,attack:.18,wet:true});
-      mix.fx.tone(t+.44,66,1.12,{wave:'sine',vol:.23,slide:-8,attack:.12,wet:true});
-    } else if(id==='写字') {
+    if(id==='写字') {
       mix.fx.noise(t,.075,{type:'bandpass',freq:3400,to:1800,vol:.045});
       mix.fx.noise(t+.055,.06,{type:'bandpass',freq:2100,to:3700,vol:.026});
-    } else Sfx.play(mix.fx,id,t+.01,n);
+    } else if(!CampMusic.effect(mix.fx,id,t)) Sfx.play(mix.fx,id,t+.01,n);
   });
   function ending(){
     const shot=Endings.shot, {branch,index:i}=shot;
@@ -218,10 +201,8 @@ const Sound = (() => {
   let scheduled=[];
   function resetMusic(){
     mix?.score.reset();
-    positions.clear();
-    scheduled=[];
-    resume=null;
-    override=null;
+    positions.clear(); scheduled=[];
+    resume=override=null;
     track=undefined;
   }
   function change(name,t){
@@ -235,7 +216,7 @@ const Sound = (() => {
     if(id && !ChapterAudio.chapter(name)) Songs.prepare(mix.band,id);
     t=ctx.currentTime;
     const slow=name==='时停'||name==='阵亡';
-    if(name==='时停' || name==='头奖') resume={track,index};
+    if(name==='时停' || name==='头奖' || (name==='静默' && track?.startsWith('营火'))) resume={track,index};
     mix.band.stop(slow);
     // 切断上一场的延迟回路，避免静默镜头漏出回声。
     mix.band.flush(t);
@@ -246,7 +227,7 @@ const Sound = (() => {
       mix.band.starting=true;
     }
     index=resume?.track===name?resume.index:positions.get(name)??Music.first(name);
-    if(name!=='时停' && name!=='头奖') resume=null;
+    if(!['时停','头奖','静默'].includes(name)) resume=null;
     track=name;
     next=t+(slow?.34:.04);
     if(override && !override.until) override.until=next+override.duration;
@@ -276,7 +257,7 @@ const Sound = (() => {
     const warn=Config.feedback.warn;
     const pressure=battle && Game.spec ? Math.min(1,Math.max(0,(warn+1-Game.seconds)/(warn-2))) : 0;
     const speed=1+(c.rush-1)*Math.max(pressure,1-ratio/c.lowTime);
-    const state=list?options:battle?{speed,pressure,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
+    const state=list?options:battle?{speed,pressure,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:name.startsWith('营火')?{sanity:Game.story.sanity}:{};
     if(mix.score.play(name,state,t,list)) return;
     if(next<t) next=t+.01;
     while(next<t+c.ahead && index<(Music.limits[name]??Infinity)){
@@ -286,11 +267,12 @@ const Sound = (() => {
       mix.band.starting=false;
     }
   });
-  const cue=safe(name=>{
+  const cue=safe((name,heartbeat=false)=>{
     const duration=({八音盒:15,拆掉它:7.5,照片:12*60/c.tempo.照片,头奖:c.jackpot,静默:Infinity})[name];
     override=name?{name,duration}:null;
-    if(!name) resume=null;
+    if(!name && !heartbeat) resume=null;
     if(name==='静默'){ mix?.fx.stop(); mix?.fx.flush(ctx.currentTime); }
+    if(heartbeat && name && mix) Sfx.play(mix.fx,'心跳',ctx.currentTime);
     pump();
   });
   const wake=safe(()=>{

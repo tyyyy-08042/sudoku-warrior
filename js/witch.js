@@ -83,14 +83,7 @@ const Witch = {
     };
     if (saved) return spin();
     d.button('转一次',spin,'什么都可能发生');
-    d.button('不转',()=>{
-      Hearts.full();
-      Game.hp=Math.min(Game.maxHp,Game.hp+this.c.heal);
-      d.clear();
-      Save.step('result',{items:[]});
-      d.say('"真没意思。"她往你嘴里塞了一颗糖。糖是热的。','回 1 血');
-      d.button('继续',()=>{d.close();done();});
-    });
+    // 玩家反馈：女巫的转盘不能拒绝，只能转。
   },
   // 只动勇士的红心，永久强化走已有的封顶转换。
   apply(id,key) {

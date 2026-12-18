@@ -11,7 +11,7 @@ const Config = {
   sound: {
     score:{gain:.94,fade:.48,blend:.32},
     music:.5, effects:.7, voices:112, musicVoices:400, moon:348, storm:154, finalSpeed:1.08, ahead:.33, poll:40, fade:.3, repeat:.085,
-    tempo:{封面:120,商店:78,回家:88,照片:88,八音盒:96,拆掉它:96,引路人:96,守门人:96,头奖:212},
+    tempo:{营火:62,"营火·第二夜":54,封面:120,商店:78,回家:88,照片:88,八音盒:96,拆掉它:96,引路人:96,守门人:96,头奖:212},
     waltz:172, rush:1.28, lowTime:.25, jackpot:4
   },
   rewards: {
@@ -36,7 +36,7 @@ const Config = {
     lights:4, fade:15000, bite:15000, whisper:.35, glance:1150, relight:1300, deal:1450, middle:.7, last:.35, revealMs:8000
   },
   wolf:{first:7, win:40, second:20, leave:15, loss:1, sanity:1, penalty:2,
-    holes:9, questions:2, reveal:2, nightMs:1550, crackle:660,
+    holes:9, questions:2, reveal:2, nightMs:1550, crackle:[.4,1.5],
     stage:[12,18], hp:[6,8], gold:80, interval:14000, faster:.78, warn:2800, leap:420, echo:2},
   witch: {
     odds:{candy:15,gold:12,bottle:8,hand:17,foot:17,eye:13,shadow:10,death:8},

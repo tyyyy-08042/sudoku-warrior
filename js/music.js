@@ -11,7 +11,7 @@ const DM=[38,45,[62,65,69]], A7=[45,40,[61,64,67]], GM=[43,38,[62,67,70]], EB=[3
 const CHORDS = [DM,DM,A7,A7,A7,A7,DM,DM,GM,GM,DM,DM,EB,A7,DM,DM];
 // 小调变大调，让同一段旋律变温暖。
 const bright = m => m && ({5:m+1,10:m+1,3:m+1}[m%12] ?? m);
-const names=['封面','第一章','第二章','第三章','第一章 Boss','第二章 Boss','第三章 Boss','Boss','挑战关','最终魔王','商店','抢劫商人','女巫战','头奖','八音盒','拆掉它','照片','回家','失控','引路人','守门人','地狱之门','风声','时停','阵亡'];
+const names=['封面','第一章','第二章','第三章','第一章 Boss','第二章 Boss','第三章 Boss','Boss','挑战关','最终魔王','商店','抢劫商人','女巫战','头奖','八音盒','拆掉它','照片','回家','失控','引路人','守门人','地狱之门','风声','时停','阵亡','营火','营火·第二夜'];
 const bossTracks=['第一章 Boss','第二章 Boss','第三章 Boss','Boss','挑战关','最终魔王','抢劫商人','女巫战'];
 const limits={八音盒:8,拆掉它:4,照片:4,守门人:5,阵亡:1};
 // 章节普通版和重鼓版各自记录进度。华尔兹每八小节为一段。
@@ -42,6 +42,7 @@ function bar(b,name,i,t,state={}) {
   if(name==='守门人') bpm/=1+i*.24;
   if(name==='商店') bpm*=.98+.02*Math.sin(i*2);
   const q=60/(bpm*(state.speed||1)*(b.mad?1+.05*Math.sin(i*1.3):1));
+  if(name.startsWith('营火')) return CampMusic.bar(b,i,t,q,THEME,name==='营火·第二夜');
   if(name==='风声') {
     b.noise(t,2.5,{type:'bandpass',freq:420,to:160,vol:.45});
     return 1.2;
@@ -101,12 +102,13 @@ function scene(){
     return Endings.titles[branch-1];
   }
   if(document.querySelector('#settlement')) return '';
+  if(Camp.d?.el.open) return Camp.q.night===2?'营火·第二夜':'营火';
   if(Game.status==='story' && !document.querySelector('#intro').hidden) return '第一章';
   if(!document.querySelector('#intro').hidden || !spec) return '封面';
   if(Game.status==='lost') return spec.voluntary?'':'阵亡';
   if(document.querySelector('#shop')) return '商店';
   if(Magic.watch) return '时停';
-  if(spec.witch) return '女巫战';
+  if(spec.witch && !spec.pack) return '女巫战';
   if(spec.robbery) return '抢劫商人';
   const chapter=names[Config.chapter(Game.level)];
   if(spec.final) return '最终魔王';
@@ -118,5 +120,14 @@ function cadence(b,t){
     t+=len*.29;
   }
 }
-return {names,bar,scene,limits,cadence,chapters,songId,first};
+  const variations={
+    '理智很低':['第二章',{sanity:1}], '轻微走音':['第二章',{sanity:4}],
+    '理智清明':['第一章',{sanity:10}], '时间紧迫':['第二章',{speed:Config.sound.rush}],
+    '最终魔王·低血量':['最终魔王',{octave:true}]
+  };
+  for(const chapter of ['第一章','第三章']){
+    for(const label of ['理智很低','轻微走音','理智清明','时间紧迫'])
+      variations[chapter+'·'+label]=[chapter,variations[label][1]];
+  }
+return {variations,names,bar,scene,limits,cadence,chapters,songId,first};
 })();

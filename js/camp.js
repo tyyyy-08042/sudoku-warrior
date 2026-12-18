@@ -66,13 +66,7 @@ const Camp={
       const i=CampArt.seats.findIndex(a=>Math.abs(a-x)<60);
       if(q.phase==='play' && i>=0 && i!==q.dead)this.focus(i);
     };
-    let next=0;
-    d.paint=t=>{
-      if(t>next && ['intro','play','confirm'].includes(q.phase)){
-        Sound.fx('柴火'); next=t+this.c.crackle*(.6+Math.random());
-      }
-      CampArt.scene(d.ctx,q,t);
-    };
+    d.paint=t=>CampArt.scene(d.ctx,q,t);
     this.render();
   },
   save(){Save.step('random',{id:'werewolf',wall:this.q});},
@@ -146,7 +140,12 @@ const Camp={
   // 进入黑夜前锁定投票。动画被刷新时重放，不提前扣血。
   async night(){
     const {q,d,c}=this;
-    d.say('');Sound.fx('狼嚎');
+    d.say('');
+    Sound.cue('静默',true);
+    await new Promise(resolve=>setTimeout(resolve,1000));
+    Sound.cue('',true);
+    if(!d.el.open)return;
+    Sound.fx('狼嚎');
     let cried=false;
     await d.animate(c.nightMs,u=>{
       q.dark=u;
@@ -235,7 +234,7 @@ const Pack={
     const spec=Config.difficulty(this.c.stage[tier]), max=this.c.hp[tier];
     return {...spec,final:false,witch:true,boss:true,initial:max*4,pack:{max,hp:Array(4).fill(max)}};
   },
-  start(){this.schedule();},
+  start(){Sound.fx('狼嚎');this.schedule();},
   alive(){return Camp.ids.filter(i=>Game.spec.pack.hp[i]>0);},
   schedule(){
     const a=Game.spec.pack, live=this.alive();
