@@ -81,14 +81,16 @@ const Endings = {
   count() { return Object.keys(this.saved).length; },
 
   // 最后一击锁定同行者与穿戴情况，首看标志在写档前取得。
-  capture(forced) {
+  capture(forced, afterFerry=false) {
     const {princess,compass,abby,photo,sanity,robbed} = Game.story;
     const {hand,foot,eye,shadow}=Game.story;
     const {fake,asked,lake,mirror}=Game.story;
     const story = {fake,asked,lake,mirror,princess,compass,abby,photo,sanity,robbed,hand,foot,eye,shadow};
-    const id = forced || this.ids[this.titles.indexOf(endingName(story))];
+    const pending = !forced && !afterFerry && !Game.debugRun && !Config.phone.matches && !matchMedia("(pointer:coarse)").matches;
+    const id = pending ? null : forced || this.ids[this.titles.indexOf(endingName(story))];
     const gear = Object.fromEntries(Gear.slots.map(k=>[k,Config.gear[k].indexOf(Game.gear[k])]));
-    this.current = {id,story,gear};
+    this.current = {id,story,gear,flowers:!!Game.story.ferry?.flowers};
+    if (pending) { this.seen=false; return; }
     this.seen = !!this.saved[id];
     if (Game.debugRun || forced) return;
     this.saved[id] = this.current;
@@ -117,7 +119,7 @@ const Endings = {
   },
 
   // 播放和重看共用一个舞台。关闭重看后返回收集册。
-  play(replay) {
+  play(replay, afterFerry=false) {
     const snap = replay || this.current;
     this.replay = !!replay;
     this.active = true;
@@ -137,8 +139,12 @@ const Endings = {
       el.append(skip);
     }
     el.onclick = ()=>this.advance();
-    this.shots = [0,this.ids.indexOf(snap.id)+1].flatMap(branch=>
+    const branches = snap.id ? [0,this.ids.indexOf(snap.id)+1] : [0];
+    this.shots = branches.flatMap(branch=>
       this.lines[branch].map((line,index)=>({branch,index,line,snap})));
+    if (!snap.id) this.shots.length=2;
+    if (afterFerry) this.shots.splice(0,2);
+    if (snap.flowers) this.shots.push({flower:true,line:"门边多了一束花。",branch:0});
     this.next();
   },
 
@@ -161,7 +167,11 @@ const Endings = {
     const {line,branch} = this.shot;
     if (line ? now>=this.typed+c.waitMs : age>=(branch!==2?c.silentMs:Config.pull.eatMs)) return this.next();
     this.caption.textContent = now>=this.typed ? line : line.slice(0,Math.floor(age/c.typeMs));
-    EndingArt.draw(this.canvas,this.shot,age);
+    if (this.shot.flower) {
+      this.canvas.hidden=true;
+      this.panel.style.background="#000";
+      this.caption.style.cssText="bottom:45%;color:white;background:none;padding:0;text-align:center";
+    } else EndingArt.draw(this.canvas,this.shot,age);
     this.frame = requestAnimationFrame(t=>this.paint(t));
   },
 
@@ -178,6 +188,7 @@ const Endings = {
     cancelAnimationFrame(this.frame);
     this.active = false;
     this.panel.remove();
+    if (!this.replay && !this.current.id) return Ferry.open();
     if (this.replay) {
       document.querySelector('main').inert = false;
       return this.collection();

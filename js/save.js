@@ -1,7 +1,7 @@
 const Save = {
-  debug: Config.simulateTouch || ['difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','queen','gift'].some(key => new URLSearchParams(location.search).has(key)),
+  debug: Config.simulateTouch || ['ferry','difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','queen','gift'].some(key => new URLSearchParams(location.search).has(key)),
   key:'sudoku-warrior-run', version:'0.9.4', last:0,
-  stages:'battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic roomPrize'.split(' '),
+  stages:'ferry battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic roomPrize'.split(' '),
 
   // 只拷贝逻辑数据，不把画布、计时器、回调和动画写入进度。
   fields(obj,keys) {
@@ -53,7 +53,7 @@ const Save = {
   // 战斗时钟保留原坐标，刷新后用 offset 将所有技能对齐到同一时刻。
   step(stage,arg=null) {
     if (this.debug || Game.debugRun || this.loading || !Game.startedAt ||
-        ['lost','cleared','start'].includes(Game.status)) return;
+        (stage!=='ferry' && ['lost','cleared','start'].includes(Game.status))) return;
     const f=this.fields, wall=Magic.lesson?.wall??Date.now(), now=Magic.lesson?.start??performance.now();
     const game=f(Game,'level misses pace boltShown hp maxHp healthBonus gold sword bonus baseCrit shielded story gear slots route newBest comboSeeded board answer remaining monsterHp seconds status frozenPull');
     const {coins,weaponFlight,...spec}=Game.spec;
@@ -195,6 +195,7 @@ const Save = {
       case 'story': StoryEvents.show(arg.key,next); break;
       case 'random': Events.random(arg.id,next,arg.wall); break;
       case 'result': return this.collect(arg.items,arg.princess?proceed:next,arg.princess,arg.gift);
+      case 'ferry': return Ferry.open(arg);
       case 'shop': return ShopArt.render();
       case 'gate': return UI.gate(arg);
       case 'chapter': return UI.start(arg,Game.hp);

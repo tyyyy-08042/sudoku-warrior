@@ -145,6 +145,11 @@ const Achievements = {
     if (!s.final) return;
     if (!this.bought) this.unlock('一毛不拔');
     if (Game.elapsed<=Config.endings.fastSeconds) this.unlock('速通勇士');
+    if (Endings.current.id) this.ending();
+  },
+
+  ending() {
+    if (Game.debugRun || Magic.skipped) return;
     if (Endings.current.id==='home') this.unlock('拯救公主');
     if (Endings.count()===Endings.ids.length) this.unlock('轮回');
   },

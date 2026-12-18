@@ -11,6 +11,8 @@ if (Classic.init()) {
   // 经典模式直达时跳过闯关调试入口。
 } else if (Endings.preview()) {
   Endings.play();
+} else if (new URLSearchParams(location.search).get('ferry')==='1') {
+  Ferry.preview();
 } else if (Witch.boot(validLevel && initialLevel)) {
   // 新事件直达不进入普通关的介绍和倒计时。
 } else if (new URLSearchParams(location.search).get('rob') === '1') {

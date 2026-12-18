@@ -101,6 +101,7 @@ function scene(){
     if(branch===5) return index?'第三章 Boss':'地狱之门';
     return Endings.titles[branch-1];
   }
+  if(document.querySelector('#shop.ferry')) return '商店';
   if(document.querySelector('#settlement')) return '';
   if(Camp.d?.el.open) return Camp.q.night===2?'营火·第二夜':'营火';
   if(Game.status==='story' && !document.querySelector('#intro').hidden) return '第一章';
