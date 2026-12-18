@@ -7,7 +7,7 @@ const Config = {
   get storage() {
     return this.simulateTouch ? {getItem:()=>null,setItem(){},removeItem(){}} : localStorage;
   },
-  classic: { holes: {easy:36, normal:44, hard:50}, delay:1000, speed:.72, gain:.22 },
+  classic: { holes: {easy:36, normal:44, hard:50}, delay:1000 },
   sound: {
     score:{gain:.94,fade:.48,blend:.32},
     music:.5, effects:.7, voices:112, musicVoices:400, moon:348, storm:154, finalSpeed:1.08, ahead:.33, poll:40, fade:.3, repeat:.085,

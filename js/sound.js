@@ -250,12 +250,13 @@ const Sound = (() => {
     if(!list && !classic) gameSounds(t);
     if(override && override.name!=='静默' && (Magic.watch || document.querySelector('#shop') || Game.spec?.robbery || Game.spec?.witch)) override=null;
     const [song,options]=variations[preview]||[preview,{}];
-    const name=classic?'经典':list?song:override?.name??Music.scene();
+    // 经典模式沿用封面曲和播放进度，进出棋盘时不重新起拍。
+    const name=classic?'封面':list?song:override?.name??Music.scene();
     change(name,t);
     const battle=!list && [...Music.chapters,'Boss','挑战关','抢劫商人','女巫战','最终魔王'].includes(name) && !document.querySelector('#cinema');
     const dim=!list && !override && !Endings.active && (Magic.lesson || Game.status==='learning' || Game.status==='story' ||
       battle && (Game.status==='won'||document.querySelector('dialog[open],.story-screen')));
-    const gain=classic?Config.classic.gain:dim?.34:name==='照片'?.55:1;
+    const gain=dim?.34:name==='照片'?.55:1;
     if(mix.target!==gain){
       mix.target=gain;
       ramp(mix.filter.frequency,dim?680:19000,t);
@@ -264,13 +265,13 @@ const Sound = (() => {
     if(!name || name==='静默'){mix.score.play(name,{},t);return;}
     const ratio=battle && Game.spec?Game.seconds/Game.spec.seconds:1;
     const speed=1+(c.rush-1)*Math.max(0,1-ratio/c.lowTime);
-    const state=classic?{speed:Config.classic.speed}:list?options:battle?{speed,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
+    const state=list?options:battle?{speed,sanity:Game.story.sanity,octave:name==='最终魔王' && Game.monsterHp<Game.spec.initial/3}:{};
     if(mix.score.play(name,state,t,list)) return;
     if(next<t) next=t+.01;
     while(next<t+c.ahead && index<(Music.limits[name]??Infinity)){
       scheduled.push({t:next,i:index});
       if(scheduled.length>3) scheduled.shift();
-      next+=Music.bar(mix.band,classic?'回家':name,index++,next,state);
+      next+=Music.bar(mix.band,name,index++,next,state);
       mix.band.starting=false;
     }
   });
