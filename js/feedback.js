@@ -58,11 +58,27 @@ const Feedback = (() => {
     time.classList.remove('urgent');
     time.style.scale='';
   }
+  // 沿屏幕四边走一圈锯齿电弧，偶尔向内劈出短叉。
+  function arc() {
+    const W=1000,H=600,m=14,pts=[[m,m],[W-m,m],[W-m,H-m],[m,H-m],[m,m]];
+    let d='';
+    for (let k=0;k<4;k++) {
+      const [ax,ay]=pts[k],[bx,by]=pts[k+1],len=Math.hypot(bx-ax,by-ay),n=Math.round(len/34);
+      const nx=(ay-by)/len, ny=(bx-ax)/len;
+      d+=(k?' L':'M')+ax+' '+ay;
+      for (let i=1;i<n;i++) {
+        const t=i/n, w=(Math.random()-.5)*22, x=ax+(bx-ax)*t+nx*w, y=ay+(by-ay)*t+ny*w;
+        d+=' L'+x.toFixed(1)+' '+y.toFixed(1);
+        if (Math.random()<.12) d+=' l'+(nx*30+(Math.random()-.5)*24).toFixed(1)+' '+(ny*30+(Math.random()-.5)*24).toFixed(1)+' M'+x.toFixed(1)+' '+y.toFixed(1);
+      }
+    }
+    return d+' L'+m+' '+m;
+  }
   // 用双层笔触画出折返的主闪电和分叉。
   function critical() {
     finish();
     shake(16);
-    const el=scene=layer('display:grid;place-items:center;background:#23122fab;overflow:hidden;border:1.3vmin solid #ffd843;box-shadow:inset 0 0 5vmin #ffbb1c,inset 0 0 0 3px #fff7ae');
+    const el=scene=layer('display:grid;place-items:center;background:#23122fab;overflow:hidden');
     el.animate({opacity:[1,.9,1,.92,1,1,0],offset:[0,.24,.32,.45,.56,.78,1]},c.critical);
     let paths='';
     for (let j=0;j<5;j++) {
@@ -75,8 +91,13 @@ const Feedback = (() => {
       }
       paths+='<path d="'+d+'" stroke="#faab18" stroke-width="12"/><path d="'+d+'" stroke="#fffde4" stroke-width="5"/>';
     }
-    el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:relative;font:bold min(17vw,23vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>';
-    el.lastChild.animate({opacity:[1,0]},80);
+    const edge='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 7px gold)" fill="none" stroke-linejoin="round" stroke-linecap="round"><path stroke="#faab18" stroke-width="9" vector-effect="non-scaling-stroke"/><path stroke="#fffde4" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>';
+    el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:relative;font:bold min(17vw,23vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>'+edge;
+    // 边框电弧每 70 毫秒换一次形状，看起来在噼啪闪动。
+    const frame=el.lastChild.querySelectorAll('path'), zap=()=>{ const d=arc(); frame.forEach(p=>p.setAttribute('d',d)); };
+    zap();
+    const crackle=setInterval(()=>{ if (!el.isConnected) return clearInterval(crackle); zap(); },70);
+    el.children[2].animate({opacity:[1,0]},80);
     el.firstChild.animate({clipPath:['inset(0 0 100%)','inset(0)']},{duration:230,delay:60,fill:'backwards'});
     el.children[1].animate({transform:['scale(2) rotate(-6deg)','scale(.89) rotate(-4deg)','scale(1) rotate(-4deg)'],opacity:[0,1,1]},{delay:120,duration:260,fill:'both'});
     tone=el.animate([{},{}],120);
