@@ -85,7 +85,7 @@ const Shop = {
       slot=pick(upgrades.length?upgrades:Gear.slots);
       item=Gear.lookup(slot,Config.gear.weights[0].length);
     }
-    const ids = Object.keys(Config.relics.types).filter(id =>
+    const ids = Object.keys(Config.relics.types).filter(id => id!=='necklace' &&
       !Relics.history.has(id) && (id !== 'piggy' || level === this.c.levels[0]));
     const ordinary=Skills.sample(Object.values(Config.weapons.drops),this.c.minWeapons);
     while (ordinary.length<this.c.count[0]) ordinary.push(Items.draw(ordinary).id);

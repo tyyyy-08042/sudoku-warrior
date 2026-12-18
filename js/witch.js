@@ -54,7 +54,7 @@ const Witch = {
     const spin=async()=>{
       d.clear();
       const id=saved?.id||Slot.roll(this.c.odds,this.forced);
-      const bottle=saved?.bottle||(id==='bottle'?Skills.sample(Object.keys(Config.relics.types).filter(k=>!Game.relics.has(k)),1)[0]:null);
+      const bottle=saved?.bottle||(id==='bottle'?Skills.sample(Object.keys(Config.relics.types).filter(k=>k!=='necklace'&&!Game.relics.has(k)),1)[0]:null);
       Save.step('wheel',{id,bottle});
       this.forced=null;
       const sector=WitchArt.sectors().find(v=>v.id===id);
@@ -177,6 +177,7 @@ const Witch = {
   },
   // 额外战斗复用 Boss 约束，不进入主线 Boss 奖励及成就。
   spec(level) {
+    if(this.pending==='pack'){this.pending=false;return Pack.spec(level);}
     if(this.pending==='queen'){
       this.pending=false;
       const spec=Config.difficulty(Config.lake.boss);
@@ -190,6 +191,7 @@ const Witch = {
   start() {
     Skills.intro=0;
     this.clear();
+    if(Game.spec.pack) return Pack.start();
     if(Game.spec.queen) return Queen.start();
     this.period=Config.mode==='easy'?this.c.easy:this.c.drain;
     this.due=Magic.now()+this.period;
@@ -208,7 +210,7 @@ const Witch = {
   cursed() { return this.curse>Magic.now(); },
   // 将冻结时长计入截止时间，重复使用只补新增的时间。
   suspend(now,previous) {
-    if(Game.spec.queen) return;
+    if(Game.spec.pack || Game.spec.queen) return;
     const left=this.due-previous;
     if(previous===now && left<this.c.reach)
       this.retreat={start:now,amount:1-Math.max(0,left)/this.c.reach};
@@ -216,6 +218,7 @@ const Witch = {
   },
   // 所有填格来源都重置掏心，只有目标格翻倍。
   correct(i) {
+    if(Game.spec.pack) return 1;
     if(Game.spec.queen) return Queen.correct(Game.answer[i]);
     const now=Magic.now();
     if(!Weapons.stunned && this.due-now<this.c.reach) this.retreat={start:now,amount:1-(this.due-now)/this.c.reach};
@@ -249,6 +252,7 @@ const Witch = {
   },
   // 使用战斗时钟，时停、武器和复活动画不消耗技能时间。
   tick() {
+    if(Game.spec.pack) return Pack.tick();
     if(Game.spec.queen) return Queen.tick();
     const now=Magic.now(), c=this.c, board=document.getElementById('board');
     while(!Weapons.stunned && now>=this.due) {
@@ -300,6 +304,7 @@ const Witch = {
   win() {
     if(Game.spec.paid) return;
     Game.spec.paid=true;
+    if(Game.spec.pack) return Pack.win(this.done||(()=>this.next()));
     if(Game.spec.queen) return Queen.win(this.done||(()=>this.next()));
     Game.gold+=this.c.loot;
     const d=WitchArt.panel('女巫的转盘',"'终于……轮到我休息了。'");

@@ -249,6 +249,7 @@ const Game = {
       this.monsterHp -= this.damage;
       Combo.landed();
     } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite());
+    if(this.spec.pack) Pack.hit(digit);
     if(source!=='bolt') Sound.fx('填对',Combo.count || Config.combo.limit);
     if(this.completed(digit)) Sound.fx('数字填完');
     if(this.damage) Sound.fx(this.critical?'暴击':'怪物受击');
@@ -257,6 +258,7 @@ const Game = {
 
   // 普通攻击和魔法共用胜利与阶段检查。
   checkVictory() {
+    if(this.spec.pack) Pack.hit();
     if (this.monsterHp <= 0 || !this.remaining) this.finish(this.spec.final ? 'cleared' : 'won');
     else {
       Skills.checkHp();

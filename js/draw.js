@@ -194,7 +194,7 @@ function drawBattle(canvas, s) {
     ctx.translate(-390, -p.groundY);
     pivot(390, 102, s.defeat * Math.PI / 2 + (s.correct ? s.lean : 0));
     if (s.witch) {
-      if(Game.spec.queen) Queen.draw(ctx,s); else WitchArt.enemy(ctx,s);
+      if(Game.spec.pack) CampArt.pack(ctx,s); else if(Game.spec.queen) Queen.draw(ctx,s); else WitchArt.enemy(ctx,s);
       ctx.restore();
       return;
     }
@@ -337,7 +337,7 @@ function drawBattle(canvas, s) {
   }
   if (s.story) Princess.bubble(ctx,s,12+s.walk);
   if (s.story && s.boss && !s.witch && !s.merchant) StoryArt.speech(ctx,s);
-  if (s.bar && s.flight === undefined && (!s.boss || s.eat === undefined)) health();
+  if (s.bar && !(s.witch && Game.spec.pack) && s.flight === undefined && (!s.boss || s.eat === undefined)) health();
   if(s.witch && Game.spec.queen) Queen.overlay(ctx,s,ink);
   if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.bar && s.walk!==undefined) WeaponArt.overlay(ctx,s);

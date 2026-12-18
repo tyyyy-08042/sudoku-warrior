@@ -131,7 +131,7 @@ const Save = {
     Object.assign(Robbery,d.rob);
     Object.assign(Witch,d.witch);
     if(Game.spec.queen && d.stage==='battle') Queen.restore();
-    else if (Game.spec.witch && d.stage==='battle') WitchArt.attach();
+    else if (Game.spec.witch && !Game.spec.pack && d.stage==='battle') WitchArt.attach();
     StoryArt.started=d.storyStart;
     Object.assign(Guide,{uses:d.guide.uses,active:d.guide.active,since:performance.now()-d.guide.age});
     const now=performance.now(), wall=Date.now(), dt=now-d.frame;

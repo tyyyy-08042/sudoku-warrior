@@ -48,7 +48,8 @@ const Achievements = {
   [
     "轮回",
     "九个结局全部解锁"
-  ]
+  ],
+  ["第五个人","在四张不同的面孔下认出狼，再回到营火旁"]
 ],
   queue: [],
   // 图标与条件按剧情表的顺序一一对应。
@@ -64,7 +65,8 @@ const Achievements = {
     'M5 25C4 0 44 0 44 25C44 50 4 50 5 25Z M18 18H31V31H18Z M7 42L42 6',
     'M23 11C46 9 47 43 24 44C1 44 1 11 23 11Z M24 11V5 M18 4H30 M38 15L42 10 M24 18V28L34 24',
     'M14 14L11 4L20 9L25 2L30 9L39 4L36 14Q41 23 32 29L44 44H6L18 29Q9 23 14 14Z',
-    'M8 21C9 4 36 1 41 19L44 10 M41 19L32 15 M41 28C34 49 9 45 6 27L3 37 M6 27L15 31 M21 20L28 25L21 29Z'
+    'M8 21C9 4 36 1 41 19L44 10 M41 19L32 15 M41 28C34 49 9 45 6 27L3 37 M6 27L15 31 M21 20L28 25L21 29Z',
+    'M6 11L18 20L30 20L42 11L38 32L24 44L10 32ZM14 25L20 29M34 25L28 29'
   ],
   demon: 'M11 17Q2 14 5 2Q12 13 20 10L29 10Q38 12 44 2Q47 14 38 18L33 29L45 44L25 38L5 44L16 29Z',
 
@@ -154,6 +156,7 @@ const Achievements = {
     this.entries.forEach(([name,condition],i)=>{
       const el = document.createElement('article');
       const lit = all || this.saved.has(name);
+      if(!lit && name==='第五个人')return;
       const demon = !lit && name==='拯救公主' && Endings.saved.guide;
       el.className = lit ? '' : 'locked';
       el.innerHTML = '<svg viewBox="0 0 48 48"><path fill="'+(i===10?'currentColor':'none')+

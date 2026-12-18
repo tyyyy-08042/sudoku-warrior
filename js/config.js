@@ -29,7 +29,9 @@ const Config = {
   lake: {level:10, silver:60, sanity:1, transform:1050, fakeChance:.5, lineChance:.2,
     horns:40000, flash:300, silence:1000, boss:12, hp:1.15, prize:80,
     even:[2,4,6,8], need:4, period:20000, warning:5000},
-  wolf:{first:7, win:40, leave:15, loss:1},
+  wolf:{first:7, win:40, second:20, leave:15, loss:1, sanity:1, penalty:2,
+    holes:9, questions:2, reveal:2, nightMs:1550, crackle:660,
+    stage:[12,18], hp:[6,8], gold:80, interval:14000, faster:.78, warn:2800, leap:420, echo:2},
   witch: {
     odds:{candy:15,gold:12,bottle:8,hand:17,foot:17,eye:13,shadow:10,death:8},
     first:7, spin:3100, dark:1000, closeup:680, farewell:2300, limbMs:900,
@@ -53,6 +55,7 @@ const Config = {
   },
   relics: {
     types: {
+      necklace: ['狼牙项链',110,'每关首次暴击额外造成一次相同伤害'],
       dice: ['幸运骰子',120,'每关掷一次，点数决定命运','D'],
       eraser: ['橡皮擦',110,'每关第一次填错不受惩罚'],
       get pencil() {

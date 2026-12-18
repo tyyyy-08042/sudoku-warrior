@@ -169,7 +169,16 @@ const Sound = (() => {
     const t=ctx.currentTime;
     if(!list && t-recent.get(id)<c.repeat) return;
     recent.set(id,t);
-    if(id==='写字') {
+    if(id==='惊叫'){
+      mix.fx.tone(t,76,.32,{vol:.14,slide:7,attack:.04,vib:8,wet:true});
+      mix.fx.tone(t+.24,83,.35,{vol:.1,slide:-17,decay:true,wet:true});
+    } else if(id==='柴火'){
+      mix.fx.noise(t,.15,{type:'lowpass',freq:620,vol:.065});
+      mix.fx.noise(t+.05,.025,{type:'bandpass',freq:1250+Math.random()*1300,vol:.08});
+    } else if(id==='狼嚎'){
+      mix.fx.tone(t,55,.55,{wave:'sine',vol:.27,slide:11,attack:.18,wet:true});
+      mix.fx.tone(t+.44,66,1.12,{wave:'sine',vol:.23,slide:-8,attack:.12,wet:true});
+    } else if(id==='写字') {
       mix.fx.noise(t,.075,{type:'bandpass',freq:3400,to:1800,vol:.045});
       mix.fx.noise(t+.055,.06,{type:'bandpass',freq:2100,to:3700,vol:.026});
     } else Sfx.play(mix.fx,id,t+.01,n);
@@ -199,7 +208,7 @@ const Sound = (() => {
       beat=Game.seconds;
       if(beat>0 && beat<=Config.feedback.danger) fx('心跳',1.1-beat*.075);
     }
-    if(Game.spec.witch && !Game.spec.queen && !Weapons.stunned){
+    if(Game.spec.witch && !Game.spec.pack && !Game.spec.queen && !Weapons.stunned){
       const left=(Witch.due-Magic.now())/Witch.c.reach;
       if(left<1 && t>=hand){ fx('黏液'); hand=t+.1+.4*Math.max(0,left); }
     }

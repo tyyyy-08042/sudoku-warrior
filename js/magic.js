@@ -170,6 +170,7 @@ const Magic = {
     Game.remaining--;
     Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage * (Game.spec.witch ? Witch.correct(i) : 1));
     if (Mobs.id === 'bat') Mobs.resetBite();
+    if(Game.spec.pack) Pack.hit(Game.answer[i]);
     if (Mobs.active?.targets.includes(i) || Mobs.shield === Game.answer[i]) {
       Mobs.shield = null;
       Mobs.feedback('打断！');
@@ -193,6 +194,7 @@ const Magic = {
     if (f.id === 'blade' && !f.damage && f.t >= this.cfg.impact) {
       f.damage = Math.ceil(Game.spec.initial * this.cfg.fraction);
       Game.monsterHp = Math.max(0, Game.monsterHp - f.damage);
+      if(Game.spec.pack) Pack.hit();
       Save.battle();
       MagicArt.shake();
     }

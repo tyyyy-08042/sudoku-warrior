@@ -84,64 +84,7 @@ const Lake = {
       d.say(this.fake()?'拿金的呀，金的多好看。':'说实话，拿你自己的那把剑。');
     });
   },
-  wolf(done,saved){
-    const cfg=Config.wolf;
-    if(!Game.story.seen.includes('werewolf')) Game.story.seen.push('werewolf');
-    // 每一步都能推出确定格的题才会被生成器接受。
-    const q=saved||Sudoku.create({size:4,rows:2,cols:2,holes:7});
-    if(!saved){
-      q.cells=Skills.sample(q.board.flatMap((n,i)=>n?[]:[i]),4);
-      q.liar=Math.floor(Math.random()*4);
-      q.falseDigit=Skills.sample([1,2,3,4].filter(n=>n!==q.answer[q.cells[q.liar]]),1)[0];
-    }
-    Save.step('random',{id:'werewolf',wall:q});
-    const d=WitchArt.panel('数独狼人杀',"营火边坐着四个火柴人。'我们之中有一个狼人，'其中一个说，'他会说谎。'");
-    const g=d.ctx,{path,oval,at}=WitchArt.pen(g);
-    let voted=false;
-    const vote=i=>{
-      if(voted)return;
-      voted=true;
-      d.clear();
-      const win=i===q.liar, leave=i<0, items=leave?[]:[Items.draw()];
-      const gold=leave?cfg.leave:win?cfg.win:0;
-      Game.gold+=gold;
-      const cost=leave||win?0:Math.min(Game.hp-1,cfg.loss);
-      Game.hp-=cost;
-      const ids=items.map(x=>x.id);
-      Save.step('result',{items:ids});
-      d.say(leave?'你悄悄离开了营火。':win?'天亮了。狼人不见了，地上留着他的东西。':'天亮了。少了一个人。',
-        [gold?'金币 +'+gold:'血量 −'+cost,...items.map(x=>x.name)].join(' · '));
-      d.button('继续',()=>{d.close();Save.collect(ids,done);});
-    };
-    const claims=q.cells.map((j,i)=>'第 '+(1+(j>>2))+' 行第 '+(j%4+1)+' 格是 '+(i===q.liar?q.falseDigit:q.answer[j]));
-    d.paint=t=>{
-      g.textAlign='center';g.fillStyle='#211f1b';g.font='bold 30px serif';
-      at(228,8,1,()=>{
-        for(let i=0;i<=4;i++){
-          g.lineWidth=i%2?1:4;
-          g.strokeStyle='#211f1b';
-          g.strokeRect(0,0,i*46,184);g.strokeRect(0,0,184,i*46);
-        }
-        q.board.forEach((n,j)=>{if(n)g.fillText(n,j%4*46+23,(j>>2)*46+34);});
-      });
-      at(320,293,1,()=>{
-        path('M-24 4L24 -3M-24 -3L24 4',6);
-        path('M-16 -5Q-28 -18 -5 -46L-3 -25L11 -56Q9 -40 19 -23Q26 3 -16 -5',2,'#e5a942');
-      },.08*Math.sin(t/80));
-      claims.forEach((line,i)=>at(80+i*160,243,1,()=>{
-        g.font='bold 17px sans-serif';g.fillText(line,0,-24);
-        oval(0,0,16,16,'white');
-        path('M-6 -2v4M6 -2v4M0 16V43L-24 39L-31 57M0 43L24 39L31 57M-24 39L0 23L24 39',3);
-      }));
-    };
-    d.canvas.style.cursor='pointer';
-    d.canvas.onclick=e=>{
-      const r=d.canvas.getBoundingClientRect();
-      if((e.clientY-r.top)/r.height>.62) vote(Math.floor(4*(e.clientX-r.left)/r.width));
-    };
-    claims.forEach((_,i)=>d.button('投 '+(i+1)+' 号',()=>vote(i)));
-    d.button('离开',()=>vote(-1));
-  }
+  wolf(done,saved){ Camp.show(done,saved); }
 };
 
 // 女王的计时与锁定列表放在本场 spec 内，读档时重建绘图用的 Map。
