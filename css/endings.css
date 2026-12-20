@@ -31,3 +31,13 @@
 .award { position:fixed; inset:0 auto auto 50%; margin:0; translate:-50% 0; z-index:200; pointer-events:none; font:bold 2.5vh var(--hand),serif;
   padding:1.1vh 4vh; border:2px solid; background:#fffef8; box-shadow:3px 3px; }
 #shop.blackout,#shop.blackout canvas { background:#08080b; color:#dedbd9; }
+
+#cinema.black { background:black; grid-template-rows:1fr; }
+#cinema.black p { position:static; align-self:center; min-height:0; text-align:center; background:none; }
+#cinema.black canvas { display:none; }
+.archive .farewell { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.farewell figure { margin:0; background:#e8e7e1; display:grid; place-items:center; min-height:10vh; padding:5px; gap:5px; font:bold clamp(14px,2.4vh,24px) var(--hand),serif; }
+.farewell canvas { width:100%; }
+@media (max-width:600px) {
+  .archive .album.farewell { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

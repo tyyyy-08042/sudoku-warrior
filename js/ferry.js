@@ -4,7 +4,7 @@ const Ferry = {
   // 他会看情况说话，台词轮流出现。
   talk() {
     const s=Game.story, lines=['又一个。','你们都走到这里，又都推开那扇门。'];
-    if (s.princess==='救了') lines.push(s.fake ? '……你带来的这位，我渡过很多次了。' : '她在等的，一直是你。');
+    if (s.princess==='救了') lines.push('船上只坐得下两个人。你，和谁？');
     else lines.push('这次，你一个人来的。');
     if (s.sanity<=Config.endings.rampage) lines.push('你的眼神，和上一个人一样。');
     if (Game.gold>=Config.ferry.memory) lines.push('钱袋这么沉。可船只载人。');
@@ -12,9 +12,23 @@ const Ferry = {
     lines.push('别急。门不会跑。');
     return lines;
   },
+  keyFlowers:'sudoku-warrior-farewell',
+  tributes:[
+    ['商人','他也替我收过钱。','摊位空了。'],
+    ['湖中仙子','她在湖里等的不是剑。','湖面很平静。'],
+    ['女巫','她煮的汤，从来没人喝完。','锅凉了。'],
+    ['井底的声音','他喊的一直是你。','井底不再喊你的名字了。'],
+    ['魔王','他也坐过我的船。','他终于可以休息了。'],
+    ['你自己','……也好。','下一个醒来的人，会看见它。']
+  ],
+  collected() {
+    try {
+      return new Set(JSON.parse(Config.storage.getItem(this.keyFlowers)));
+    } catch { return new Set(); }
+  },
   goods:[
     ['memory','一段记忆','理智 +2','别问我从哪弄来的。'],
-    ['flowers','一束花','留在门边','给他们的？……也好。']
+    ['flowers','一枝白花','献给他们中的一个']
   ],
 
   // 调试只在本标签页刷新时续接，不接触正式进度。
@@ -43,6 +57,12 @@ const Ferry = {
     Game.elapsed=seconds;
     Game.readBest();
     const s=Game.story, bought=s.ferry??={};
+    const together=s.princess==='救了';
+    const given=this.collected();
+    const previewAll=Game.debugRun && new URLSearchParams(location.search).get('farewell')==='all';
+    const pool=this.tributes.filter(([name])=>!given.has(name));
+    const last=!bought.flowers && (previewAll || !pool.length);
+    const goods=[this.goods[0],last?['flowers','最后一枝白花','献给摆渡人']:this.goods[1]];
     document.querySelector('main').inert=true;
     const el=document.createElement('section');
     el.id='shop';
@@ -61,20 +81,32 @@ const Ferry = {
       line.textContent=lines[n];
     },this.c?.talkMs || 6000);
     const render=()=>{
-      line.textContent=bought.line || this.greeting;
+      line.textContent=bought.line || this.greeting+(together?' 船上只坐得下两个人。你，和谁？':'');
       el.querySelector('strong').textContent='金币 '+Game.gold+'　·　理智 '+s.sanity+' / '+Config.story.max;
       rack.replaceChildren();
-      for (const [id,name,detail,reply] of this.goods) {
+      for (const [id,name,detail,reply] of goods) {
         const price=Config.ferry[id];
         const button=document.createElement('button');
         button.textContent=name+'\n'+detail+'\n'+(bought[id]?'已买下':price+' 金币');
         button.disabled=!!bought[id] || Game.gold<price;
         button.onclick=()=>{
+          if (bought[id] || el.inert || Game.gold<price) return;
           Game.gold-=price;
           bought[id]=true;
           bought.line=reply;
           pause=1;
           if (id==='memory') Story.change(Config.ferry.sanity);
+          else {
+            if (last) {
+              bought.first=true;
+              return depart(false,true);
+            }
+            const [who,words]=pool[Math.floor(Math.random()*pool.length)];
+            bought.who=who;
+            bought.line=words;
+            given.add(who);
+            if (!Game.debugRun) try { Config.storage.setItem(this.keyFlowers,JSON.stringify([...given])); } catch {}
+          }
           render();
         };
         rack.append(button);
@@ -82,11 +114,12 @@ const Ferry = {
       if (!Game.debugRun) Save.step('ferry',seconds);
       else try { sessionStorage.setItem(this.key,JSON.stringify({story:s,gold:Game.gold,hp:Game.hp,maxHp:Game.maxHp})); } catch {}
     };
-    render();
-    ShopArt.button(el.querySelector('footer'),'推开大门',()=>{
-      const toll=Math.floor(Game.gold/2);
+    const depart=(leave,first=false)=>{
+      if (el.inert) return;
+      if (leave) s.leftPrincess=true;
+      const toll=first?0:Math.floor(Game.gold/2);
       Game.gold-=toll;
-      line.textContent='下次见。';
+      line.textContent=first?'……':'下次见。';
       el.querySelector('strong').textContent='金币 '+Game.gold+(toll?'　−'+toll+' 已交付':'');
       el.inert=true;
       if (Game.debugRun) {
@@ -98,6 +131,10 @@ const Ferry = {
         el.remove();
         Endings.play(null,true);
       },1100);
-    });
+    };
+    render();
+    const footer=el.querySelector('footer');
+    ShopArt.button(footer,together?'带她过门':'推开大门',()=>depart(false));
+    if (together) ShopArt.button(footer,'把她留在岸边',()=>depart(true));
   }
 };

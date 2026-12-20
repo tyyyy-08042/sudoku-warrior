@@ -47,9 +47,10 @@ const Achievements = {
   ],
   [
     "轮回",
-    "九个结局全部解锁"
+    "十个结局全部解锁"
   ],
-  ["第五个人","在四张不同的面孔下认出狼，再回到营火旁"]
+  ["第五个人","在四张不同的面孔下认出狼，再回到营火旁"],
+  ["第一个勇士","献出最后一枝白花"]
 ],
   queue: [],
   // 图标与条件按剧情表的顺序一一对应。
@@ -66,7 +67,8 @@ const Achievements = {
     'M23 11C46 9 47 43 24 44C1 44 1 11 23 11Z M24 11V5 M18 4H30 M38 15L42 10 M24 18V28L34 24',
     'M14 14L11 4L20 9L25 2L30 9L39 4L36 14Q41 23 32 29L44 44H6L18 29Q9 23 14 14Z',
     'M8 21C9 4 36 1 41 19L44 10 M41 19L32 15 M41 28C34 49 9 45 6 27L3 37 M6 27L15 31 M21 20L28 25L21 29Z',
-    'M6 11L18 20L30 20L42 11L38 32L24 44L10 32ZM14 25L20 29M34 25L28 29'
+    'M6 11L18 20L30 20L42 11L38 32L24 44L10 32ZM14 25L20 29M34 25L28 29',
+    'M24 44Q20 29 26 21M23 36L10 28L22 30M24 20C-5 30 10 3 19 12C20 -3 36 3 30 13C47 7 41 30 24 20Z'
   ],
   demon: 'M11 17Q2 14 5 2Q12 13 20 10L29 10Q38 12 44 2Q47 14 38 18L33 29L45 44L25 38L5 44L16 29Z',
 
@@ -150,6 +152,7 @@ const Achievements = {
 
   ending() {
     if (Game.debugRun || Magic.skipped) return;
+    if (Endings.current.id==='first') this.unlock('第一个勇士');
     if (Endings.current.id==='home') this.unlock('拯救公主');
     if (Endings.count()===Endings.ids.length) this.unlock('轮回');
   },
@@ -161,7 +164,7 @@ const Achievements = {
     this.entries.forEach(([name,condition],i)=>{
       const el = document.createElement('article');
       const lit = all || this.saved.has(name);
-      if(!lit && name==='第五个人')return;
+      if(!lit && ['第五个人','第一个勇士'].includes(name))return;
       const demon = !lit && name==='拯救公主' && Endings.saved.guide;
       el.className = lit ? '' : 'locked';
       el.innerHTML = '<svg viewBox="0 0 48 48"><path fill="'+(i===10?'currentColor':'none')+

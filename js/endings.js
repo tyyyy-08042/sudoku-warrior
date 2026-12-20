@@ -1,7 +1,9 @@
 // 只读剧情快照，判定顺序与剧情表相同。
 function endingName(story) {
   const c = Config.endings;
-  const alive = story.princess==='救了';
+  if (story.first) return '第一个勇士';
+  if (story.leftPrincess && story.fake) return '识破';
+  const alive = !story.leftPrincess && story.princess==='救了';
   if (alive && story.compass==='带走' && story.abby==='救了' && story.photo==='看了' &&
       story.sanity>=c.home && !story.robbed) return story.fake?'替身':'回家';
   if(alive && story.fake && story.mirror && story.asked && ['old','silver'].includes(story.lake)) return '识破';
@@ -14,8 +16,8 @@ function endingName(story) {
 
 const Endings = {
   key: 'sudoku-warrior-endings',
-  ids: ['home','rampage','guide','keeper','hell','double','seen','door','king'],
-  titles: ['回家','失控','引路人','守门人','地狱之门','替身','识破','又一扇门','新的魔王'],
+  ids: ['home','rampage','guide','keeper','hell','double','seen','door','king','first'],
+  titles: ['回家','失控','引路人','守门人','地狱之门','替身','识破','又一扇门','新的魔王','第一个勇士'],
   lines: [
   [
     "面具下面，是一个绑着头巾的火柴人。",
@@ -58,7 +60,8 @@ const Endings = {
   [],
   ['大门打开。勇士没有往前走。','你不是她。','他把公主推进门里，门关上。','门里传来不像人的笑声，慢慢变远。','勇士摘下头巾，独自走向另一条路。'],
   ['两人一起走进大门。','门后是另一间地牢，墙上刻着一行字：“解开它们，就能出去。”','公主握紧了他的手。','这次，我们一起。'],
-  ['勇士捡起面具，没有走向大门，而是戴上它，坐上魔王的位子。','终于……轮到我了。','']
+  ['勇士捡起面具，没有走向大门，而是戴上它，坐上魔王的位子。','终于……轮到我了。',''],
+  ['该换人了。','他走下船，推开大门。门里透出的不是光，而是第一章那间地牢。','他回头笑了一下，走进去，门关上。','勇士站在船上，黑水很平静。他把两枚铜币压在自己眼睛上。','又一个。']
 ],
   saved: {},
 
@@ -85,12 +88,12 @@ const Endings = {
     const {princess,compass,abby,photo,sanity,robbed} = Game.story;
     const {hand,foot,eye,shadow}=Game.story;
     const {fake,asked,lake,mirror}=Game.story;
-    const story = {fake,asked,lake,mirror,princess,compass,abby,photo,sanity,robbed,hand,foot,eye,shadow};
+    const story = {leftPrincess:Game.story.leftPrincess,first:Game.story.ferry?.first,fake,asked,lake,mirror,princess,compass,abby,photo,sanity,robbed,hand,foot,eye,shadow};
     // 摆渡人在所有设备上都出现（手机也要能在门前花掉金币）。
     const pending = !forced && !afterFerry && !Game.debugRun;
     const id = pending ? null : forced || this.ids[this.titles.indexOf(endingName(story))];
     const gear = Object.fromEntries(Gear.slots.map(k=>[k,Config.gear[k].indexOf(Game.gear[k])]));
-    this.current = {id,story,gear,flowers:!!Game.story.ferry?.flowers};
+    this.current = {id,story,gear,who:Game.story.ferry?.who};
     if (pending) { this.seen=false; return; }
     this.seen = !!this.saved[id];
     if (Game.debugRun || forced) return;
@@ -145,7 +148,18 @@ const Endings = {
       this.lines[branch].map((line,index)=>({branch,index,line,snap})));
     if (!snap.id) this.shots.length=2;
     if (afterFerry) this.shots.splice(0,2);
-    if (snap.flowers) this.shots.push({flower:true,line:"门边多了一束花。",branch:0});
+    if (snap.id==='first') {
+      this.shots=this.shots.filter(x=>x.branch===10);
+      this.shots.unshift({branch:10,index:-1,line:'谢谢你。我是第一个。',snap});
+      this.shots.at(-1).black=true;
+    } else if (snap.id && snap.story.leftPrincess) {
+      const fake=snap.story.fake;
+      const start={branch:11,index:0,snap,line:fake?'……你怎么知道的？':''};
+      this.shots.splice(afterFerry?0:2,0,start);
+      if (!fake) this.shots.push({black:true,line:'岸边，有人一直在等你。'});
+    }
+    const flower=Ferry.tributes.findIndex(([who])=>who===snap.who);
+    if (snap.id && flower>=0) this.shots.push({branch:12,index:flower,snap,line:Ferry.tributes[flower][2]});
     this.next();
   },
 
@@ -158,7 +172,8 @@ const Endings = {
     const {branch,index} = this.shot;
     this.caption.classList.toggle('meadow',[1,6].includes(branch) && index>=3 && index<=5);
     this.start = performance.now();
-    this.typed = this.start + this.shot.line.length*Config.endings.typeMs;
+    this.typed = this.start + (this.shot.black || branch===12 ? 0 : this.shot.line.length*Config.endings.typeMs) + (index===-1?Config.endings.motionMs:0);
+    this.panel.classList.toggle('black',!!this.shot.black);
     this.paint(this.start);
   },
 
@@ -166,13 +181,9 @@ const Endings = {
   paint(now) {
     const age = Math.max(0,now-this.start), c = Config.endings;
     const {line,branch} = this.shot;
-    if (line ? now>=this.typed+c.waitMs : age>=(branch!==2?c.silentMs:Config.pull.eatMs)) return this.next();
-    this.caption.textContent = now>=this.typed ? line : line.slice(0,Math.floor(age/c.typeMs));
-    if (this.shot.flower) {
-      this.canvas.hidden=true;
-      this.panel.style.background="#000";
-      this.caption.style.cssText="bottom:45%;color:white;background:none;padding:0;text-align:center";
-    } else EndingArt.draw(this.canvas,this.shot,age);
+    if (line ? now>=this.typed+((this.shot.black || branch===12)?c.silentMs:c.waitMs) : age>=(branch!==2?c.silentMs:Config.pull.eatMs)) return this.next();
+    this.caption.textContent = now>=this.typed ? line : line.slice(0,Math.max(0,line.length-Math.ceil((this.typed-now)/c.typeMs)));
+    if (!this.shot.black) EndingArt.draw(this.canvas,this.shot,age);
     this.frame = requestAnimationFrame(t=>this.paint(t));
   },
 
@@ -255,8 +266,20 @@ const Endings = {
         return;
       }
       b.innerHTML = '<canvas width="400" height="225"></canvas>'+name;
-      EndingArt.draw(b.firstChild,{snap,branch:i+1,index:[5,1,1,3,1,5,2,3,1][i]},Config.endings.motionMs);
+      EndingArt.draw(b.firstChild,{snap,branch:i+1,index:[5,1,1,3,1,5,2,3,1,3][i]},Config.endings.motionMs);
       b.onclick = ()=>{ list.closest('dialog').close(); this.play(snap); };
+    });
+    const given=Ferry.collected();
+    const title=document.createElement('h2'), row=document.createElement('div');
+    title.textContent='送别';
+    row.className='album farewell';
+    list.after(title,row);
+    Ferry.tributes.forEach(([name],index)=>{
+      const tile=document.createElement('figure');
+      row.append(tile);
+      if (!given.has(name)) { tile.textContent='？'; return; }
+      tile.innerHTML='<canvas width="400" height="225"></canvas>'+name;
+      EndingArt.draw(tile.firstChild,{branch:12,index,snap:{story:{},gear:{}}},0);
     });
   }
 };

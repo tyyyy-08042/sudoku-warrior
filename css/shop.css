@@ -107,3 +107,12 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
 .dealBoard :is(.memo,.target) {cursor:pointer}
 #shop .dealBoard .memo {font:600 min(1.65vh,3vw)/1.1 monospace;color:#285970;white-space:pre-wrap;word-break:break-all;text-align:center}
 .dealBoard .memo.writing {background:#d7edf3;box-shadow:inset 0 0 0 2px #285970}
+
+#shop.ferry article { max-height:96dvh; overflow:auto; }
+#shop.ferry footer button { padding:1vh .4em; }
+@media (max-width:600px) and (orientation:portrait) {
+  #shop.ferry article { width:100%; max-height:100%; padding:10px; }
+  #shop.ferry canvas { width:min(60vw,32dvh); height:auto; }
+  #shop.ferry article div { gap:6px; margin:1.5dvh 0; }
+  #shop.ferry article button { min-width:0; padding:6px 2px; font-size:clamp(13px,3.65vw,17px); line-height:1.5; }
+}

@@ -92,7 +92,7 @@ function scene(){
   const spec=Game.spec;
   if(document.querySelector('#cinema')){
     const {branch,index}=Endings.shot;
-    if(!branch) return '';
+    if(!branch || branch>=10) return '';
     if(branch===7) return '引路人';
     if(branch===8) return '风声';
     if(branch===9) return index===2?'':'第三章 Boss';

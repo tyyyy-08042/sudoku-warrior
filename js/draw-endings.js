@@ -371,7 +371,8 @@ const EndingArt = (() => {
     c.lineCap=c.lineJoin='round';
     c.fillStyle=c.strokeStyle=ink;
     wash(paper);
-    if(shot.branch>=6) drawAftermath({branch:shot.branch,c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head,gate,shadow,mask});
+    if(shot.branch>=10) FerryArt.scene({branch:shot.branch,c,t,index,story,at,path,oval,wash,head,princess,ease});
+    else if(shot.branch>=6) drawAftermath({branch:shot.branch,c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head,gate,shadow,mask});
     else if(shot.branch===1) drawHome({c,age,t,index,story,at,path,oval,wash,warrior,princess,dog,compass,ease,head});
     else [common,null,rampage,guide,keeper,hell][shot.branch]();
     c.restore();
