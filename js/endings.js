@@ -86,7 +86,8 @@ const Endings = {
     const {hand,foot,eye,shadow}=Game.story;
     const {fake,asked,lake,mirror}=Game.story;
     const story = {fake,asked,lake,mirror,princess,compass,abby,photo,sanity,robbed,hand,foot,eye,shadow};
-    const pending = !forced && !afterFerry && !Game.debugRun && !Config.phone.matches && !matchMedia("(pointer:coarse)").matches;
+    // 摆渡人在所有设备上都出现（手机也要能在门前花掉金币）。
+    const pending = !forced && !afterFerry && !Game.debugRun;
     const id = pending ? null : forced || this.ids[this.titles.indexOf(endingName(story))];
     const gear = Object.fromEntries(Gear.slots.map(k=>[k,Config.gear[k].indexOf(Game.gear[k])]));
     this.current = {id,story,gear,flowers:!!Game.story.ferry?.flowers};

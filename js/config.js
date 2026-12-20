@@ -52,7 +52,7 @@ const Config = {
   },
   ferry: {memory:200, flowers:30, sanity:2},
   shop: {
-    levels: [5,11,17], gold: [10,40], timeGold: 10, counterGold: 2,
+    levels: [5,11], gold: [10,40], timeGold: 10, counterGold: 2,
     count: [3,2], weaponPrice: 30, minWeapons: 2, prices: [20,60,130], resale: [10,22,60], gear: [40,60,85], half: .5,
     pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
     bargainMs: 15000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,

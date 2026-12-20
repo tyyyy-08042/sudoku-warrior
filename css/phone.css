@@ -158,6 +158,7 @@ body.touch #relics button {font-size:0}
   #shop footer {gap:7px;margin:0;width:100%}
   #shop footer button {flex:1;padding:4px 1px;font-size:16px;white-space:nowrap}
   #shop footer .danger {flex:1.4}
+  #shop.ferry h2 {font-size:24px;white-space:nowrap}
   #shop .deal {line-height:1.5}
   #shop .dealBoard span {font-size:clamp(20px,6vw,30px)}
   #shop .deal div {flex-wrap:wrap;gap:7px}
