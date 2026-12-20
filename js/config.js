@@ -119,12 +119,12 @@ const Config = {
     flameMs: 85,
     head: [{ name: '皮帽', hp: 1 }, { name: '铁盔', hp: 2 }, { name: '金盔', hp: 3 }],
     weapon: [{ name: '铁剑', rate: .1 }, { name: '利剑', rate: .2 },
-      { name: '烈焰剑', rate: .2, multiple: 3 }, {name:'湖中金剑', rate:.3, multiple:3, power:1.5 }],
+      { name: '烈焰剑', rate: .2, multiple: 2.5 }, {name:'湖中金剑', rate:.3, multiple:2.5, power:1.25 }],
     shield: [{ name: '木盾', layers: 1 }, { name: '铁盾', layers: 2 }]
   },
   finale: { scale: 1.55, zoom: 0.69, groundOffset: 9, clawAngle: 0.92, barY: -76, inset: 52 },
   maxHp: 5,
-  sword: 1, swordCap: 3,
+  sword: 1, swordCap: 2,
   challenge: {
     holes: [26, 40], seconds: [72, 84], rush: 0.8, rage: 2, hpCap: 8,
     rules: {
@@ -156,7 +156,7 @@ const Config = {
   flashMs: 500,
   tickMs: 100,
   magic: {
-    choices: 3, fraction: .5, damage: 1, watchMs: 120000, warningMs: 10000,
+    choices: 3, fraction: .5, damage: .5, watchMs: 120000, warningMs: 10000,
     duration: { quill: 1200, blade: 1150, wings: 1500, phoenix: 2000 },
     impact: .52, jumpPx: 39, flyPx: 600, liftPx: 95, burst: .42,
     slashX: 148, swing: .16, shakePx: 8, shakeMs: 190, spread: .14,
@@ -181,7 +181,7 @@ const Config = {
       aim2: { id:'aim2', base:'aim', weapon:true, name:'双重准星', description:'依次选两个数字，全部填好' },
       arrow2: { id:'arrow2', base:'arrow', weapon:true, name:'十字箭', description:'选一格，横竖各射穿最多 4 格' },
       bomb2: { id:'bomb2', base:'bomb', weapon:true, name:'连环炸弹', description:'炸开一宫，再随机炸开另一宫' },
-      sword: { id: 'sword', stat: 'sword', amount: 1, name: '剑伤害 +1', get description() { return '本局每刀多扣 '+this.amount+' 血'; } },
+      sword: { id: 'sword', stat: 'sword', amount: .5, name: '剑伤害 +0.5', get description() { return '本局每刀多扣 '+this.amount+' 血'; } },
       heart: { id: 'heart', stat: 'maxHp', amount: 1, name: '血量上限 +1', get description() { return '上限最多 '+Config.challenge.hpCap+'，同时回 '+this.amount+' 血'; } },
       clock: { id: 'clock', stat: 'bonus', amount: 15, name: '每关时间 +15 秒', description: '本局后续关卡均生效' }
     },
@@ -192,7 +192,7 @@ const Config = {
         get description() { return '恢复 ' + this.hp + ' 点血量'; } },
       aim: { id:'aim', weapon:true, weight:2, name:'准星', description:'选一个数字，全部填好' },
       reflect: { id:'reflect', weapon:true, weight:2, name:'反弹盾', description:'挡一次填错，反弹最大血量的 15%（至少 2）' },
-      fang: { id:'fang', weapon:true, weight:2, name:'獠牙', description:'本关接下来 5 格伤害翻倍，前 2 格各回 1 血' },
+      fang: { id:'fang', weapon:true, weight:2, name:'獠牙', description:'本关接下来 5 次手填伤害翻倍，前 2 格各回 1 血' },
       arrow: { id:'arrow', weapon:true, weight:2, name:'穿云箭', description:'靠左右边选行，上下边选列，最多填 4 格' },
       bomb: { id:'bomb', weapon:true, weight:2, name:'炸弹', description:'炸开一个宫格，全部填好' },
       steal: { id:'steal', weapon:true, weight:2, name:'妙手', description:'取消出招并定住怪物 20 秒，倒计时 +20 秒' }
@@ -202,7 +202,7 @@ const Config = {
   correctSeconds: [2,1],
   feedback: { warn:20, danger:10, scale:1.3, shade:.32, fade:500, critical:1200, dropsFrom:4 },
   surge: { charge:400, burst:300, after:800, invert:60, duration:6000, multiplier:1.5 },
-  combo: { spark:3, flame:5, limit:10, multiplier:2, bolts:2 },
+  combo: { spark:3, flame:5, limit:10, multiplier:1.5, bolts:2 },
   weapons: {
     drops:{imp:'aim',shield:'reflect',bat:'fang',archer:'arrow',bomb:'bomb',thief:'steal'},
     arrowLimit:4, reflectRate:.15, minimum:2, fangHits:5, healHits:2, fangFactor:2, stealSeconds:20,
@@ -275,6 +275,11 @@ const Config = {
     { size: 9, rows: 3, cols: 3, holes: 42, seconds: 92 }, // 18
   ],
   hpRatio: [.7,.75,.75],
+  // 主线无装备也可清盘取胜。自动填格独立结算，不继承剑击倍率。
+  battle: {
+    hp:[5,8,10,12,14,19,25,29,34,37,40,48,48,54,60,66,72,95],
+    weapon:1, bolt:2, minSecondsPerHole:1.55
+  },
   mobs: {
     randomPools: [
       { levels: [11], exclude: ['thief'] },
@@ -303,12 +308,13 @@ const Config = {
     const stage = rule ? this.stages.at(-1) : this.stages[level-1];
     const holes = rule ? c.holes[index] ?? c.holes[0] : stage.holes;
     const seconds = rule ? (c.seconds[index] ?? c.seconds[0]) * (rule === 'rush' ? c.rush : 1) : stage.seconds;
-    const duration = this.scaleTime(seconds);
+    const duration = Math.max(this.scaleTime(seconds),rule || this.mode==='hard' ? 0 :
+      Math.ceil(holes*this.battle.minSecondsPerHole));
     const final = !rule && level === this.lastLevel;
     return {
       ...stage, seconds: duration, holes, rule, final,
       boss: !!rule || final || level % this.boss.interval === 0,
-      initial: Math.ceil(holes * this.hpRatio[Math.min(2,index + Number(!!rule))]),
+      initial: rule ? Math.ceil(holes * this.hpRatio[Math.min(2,index+1)]) : this.battle.hp[level-1],
       duration() { return duration; }
     };
   }

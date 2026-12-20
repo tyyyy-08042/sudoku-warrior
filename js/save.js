@@ -29,6 +29,11 @@ const Save = {
           g.board.length!==g.spec.size**2 || g.answer.length!==g.board.length ||
           !g.route.levels || !g.story || g.slots.length!==Config.items.slots) return;
       g.misses ??= 0;
+      // 旧档的两级强化分别是 2 和 3，按原等级迁移。
+      if (!g.route.balanceVersion) {
+        g.sword=Math.min(Config.swordCap,Config.sword+(g.sword-1)*Config.items.advanced.sword.amount);
+        g.route.balanceVersion=1;
+      }
       Pace.restore(data);
       return data;
     } catch {}
@@ -110,6 +115,7 @@ const Save = {
     this.loading=true;
     Config.mode=d.mode;
     Object.assign(Game,d.game,{debugRun:false,startedAt:Date.now()-d.elapsed,deadline:Date.now()+d.left,relics:new Set(d.relics)});
+    BattleLog.resume();
     const gear=(k,item)=>Config.gear[k].find(v=>v.name===item?.name)||null;
     for (const k of Gear.slots) Game.gear[k]=gear(k,Game.gear[k]);
     Object.assign(Shop,d.shop,{done:()=>this.next()});
@@ -240,6 +246,7 @@ const Save = {
       el.close();
       done();
     };
+    BattleLog.attach(el,ready);
     el.showModal();
   },
 

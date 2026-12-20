@@ -76,6 +76,7 @@ const Items = (() => {
     Relics.wake();
     const item = all[id];
     if (item.weapon) return Weapons.use(i,id);
+    BattleLog.use(Game.slots[i]);
     Game.slots[i] = null;
     const type = item.base || id;
     if (type === 'time') {
@@ -167,6 +168,7 @@ const Items = (() => {
   function exchange(done, item = draw(), gift = false) {
     const index = Game.slots.indexOf(null);
     if (index >= 0) {
+      BattleLog.gain();
       Game.slots[index] = item.id;
       Sound.fx('拿到道具');
       refresh();
@@ -214,6 +216,7 @@ const Items = (() => {
     Object.assign(flying.style, { left: from.x + 'px', top: from.y + 'px', width: from.width + 'px' });
     document.body.append(flying);
     const replacing = !!Game.slots[i];
+    BattleLog.gain();
     Game.slots[i] = card.dataset.id;
     Sound.fx('拿到道具');
     if (!exchangeDone) {

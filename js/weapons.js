@@ -50,6 +50,7 @@ const Weapons = {
     const index=Game.slots.findIndex((item,i)=>!item && Skills.stolen?.index!==i);
     if (Game.level<Config.feedback.dropsFrom || !id || index<0) return;
     await WeaponArt.fly(id,index);
+    BattleLog.gain();
     Game.slots[index]=id;
     Items.refresh();
     this.learned(id,index);
@@ -66,6 +67,7 @@ const Weapons = {
   use(slot,id) {
     const c=this.c;
     if (['reflect','fang','steal'].includes(id)) {
+      BattleLog.use(id);
       Game.slots[slot]=null;
       if (id==='reflect') this.reflect=true;
       if (id==='fang') {
@@ -113,6 +115,7 @@ const Weapons = {
     this.reflect=false;
     const damage=Math.max(this.c.minimum,Math.ceil(Game.spec.initial*this.c.reflectRate));
     Game.damage=Math.min(damage,Game.monsterHp);
+    BattleLog.damage('item',Game.damage);
     Game.monsterHp-=Game.damage;
     Anim.interrupt();
     WeaponArt.impact(Game.damage,true);
@@ -231,6 +234,7 @@ const Weapons = {
     }
     if (a.first && !this.targets({...a,digit:a.first}).length) return this.preview();
     if (a.first) cells.unshift(...this.targets({...a,digit:a.first}));
+    BattleLog.use(a.id);
     Game.slots[a.slot]=null;
     this.cancel();
     this.begin(a,cells);

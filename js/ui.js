@@ -69,10 +69,12 @@ const UI = (() => {
     else if (!won && Game.spec.witch && !Game.spec.pack && !Game.spec.queen) dialog.querySelector('p').textContent='你变成了她锅里的汤。';
     if (!won && Game.spec.robbery) dialog.querySelector('p').textContent = '你倒在了商人的脚边。';
     dialog.querySelector("h2").textContent += " · " + Config.modes[Config.mode][0];
+    dialog.querySelector('[data-report]')?.remove();
     if (won) {
       Items.offer(cards);
       dialog.show();
     } else {
+      BattleLog.attach(dialog);
       dialog.showModal();
       if (Game.newBest) get('record').animate(
         { transform: ['scale(.5)', 'translateY(-8px) scale(1.2)', 'scale(1)', 'translateY(-4px)', 'scale(1)'] },

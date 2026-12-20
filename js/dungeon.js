@@ -101,7 +101,7 @@ const Dungeon={
         d.mouth=null;
         d.food=d.food.filter(j=>!Game.board[j]);
         for(const j of d.food){
-          Game.board[j]=Game.answer[j];Game.remaining--;
+          Game.board[j]=Game.answer[j];Game.remaining--;BattleLog.fill('room',0);
           const el=document.getElementById('board').children[j];
           clearTimeout(el.flashTimer);el.classList.remove('error');el.textContent=Game.answer[j];
         }
@@ -165,7 +165,7 @@ const Dungeon={
       if(Game.status==='lost'||Game.status==='magic')return false;
     }
     if(!Game.spec.final)return true;
-    const ratio=Game.monsterHp/Game.spec.initial;
+    const ratio=Game.battleRatio();
     if(d.phase===1&&ratio<=this.c.middle){
       d.phase=2;this.pairs(d);MagicArt.notice('双生诅咒 · 红线两端要一起解开');
     }

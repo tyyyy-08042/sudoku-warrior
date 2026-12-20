@@ -74,7 +74,7 @@ const Help = {
       DungeonArt.explain(page,room);
       if(Demo.desktop())Demo.canvas(page.lastElementChild,room.kind);
     }
-    if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>连击第 5 格起剑燃烧、伤害翻倍，第 10 格引雷填最多 2 格，填错就断。</div>');
+    if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>手填第 5 连起伤害 ×'+Config.combo.multiplier+'，第 10 连引雷填最多 2 格，填错就断。<br>武器自动填格每格 '+Config.battle.weapon+' 伤害，落雷每格 '+Config.battle.bolt+' 伤害，均不暴击、不叠连击。填完棋盘也能获胜。</div>');
     const ready = document.createElement('button');
     ready.textContent = '准备好了，开始';
     page.append(ready);

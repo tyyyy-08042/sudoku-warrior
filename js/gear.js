@@ -7,7 +7,7 @@ const Gear = {
     Game.healthBonus = 0;
     const levels = {...Config.story.levels};
     for (const [id,pool] of Object.entries(Config.randomEvents.storyPools)) levels[Skills.sample([...pool],1)[0]]=id;
-    Game.route = {levels, events:[], early:[], last:null, previous:{}};
+    Game.route = {balanceVersion:1, levels, events:[], early:[], last:null, previous:{}};
     if (!Game.debugRun) try {
       const prev=JSON.parse(Config.storage.getItem('warrior-previous'));
       if (Array.isArray(prev?.events) && Array.isArray(prev.early)) Game.route.previous=prev;
@@ -44,7 +44,7 @@ const Gear = {
     if (slot === 'head') this.updateHealth();
   },
 
-  // 每次命中都重新抽取，包含武器连续填入的每一格。
+  // 只有手填剑击抽取暴击。
   strike(factor) {
     const sword = Game.gear.weapon;
     Game.critical = !!factor && (Game.spec.firstCrit || Math.random() < this.totalCrit());
@@ -53,8 +53,8 @@ const Gear = {
     const damage = (Game.sword + (Game.spec.enchanted || 0)) * (sword?.power || 1) * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
     const echo=Game.critical && Game.relics.has('necklace') && !Game.spec.echoed;
     if(echo) Game.spec.echoed=true;
-    Game.damage = Math.min(Game.monsterHp, Robbery.damage(damage)*(echo?Config.wolf.echo:1));
-    Game.monsterHp -= Game.damage;
+    Game.damage = Math.min(Game.monsterHp, Math.round(Robbery.damage(damage)*(echo?Config.wolf.echo:1)*100)/100);
+    Game.monsterHp = Math.round((Game.monsterHp-Game.damage)*100)/100;
   },
 
   totalCrit() {

@@ -58,6 +58,7 @@ const Magic = {
       card.innerHTML = MagicArt.icon(id) + name + '<small>' + description + '</small>';
       const take = () => {
         delete next.dataset.cash;
+        BattleLog.gain();
         this.item = id;
         next.click();
       };
@@ -143,6 +144,7 @@ const Magic = {
 
   // 时停保留操作，其余演出期间锁定所有战斗输入。
   begin(id) {
+    BattleLog.use(id);
     Sound.fx(({watch:'怀表',blade:'大刀',wings:'翅膀',phoenix:'凤凰'})[id]);
     if (Magic.pause) this.resume();
     this.item = null;
@@ -169,7 +171,9 @@ const Magic = {
     Skills.burns.delete(i);
     Game.board[i] = Game.answer[i];
     Game.remaining--;
-    Game.monsterHp = Math.max(0, Game.monsterHp - this.cfg.damage * Combo.boost() * (Game.spec.room?Dungeon.fill(i):1) * (Game.spec.witch ? Witch.correct(i) : 1));
+    const damage=Math.min(Game.monsterHp,this.cfg.damage * (Game.spec.room?Dungeon.fill(i):1) * (Game.spec.witch ? Witch.correct(i) : 1));
+    Game.monsterHp-=damage;
+    BattleLog.fill('quill',damage);
     if (Mobs.id === 'bat') Mobs.resetBite();
     if(Game.spec.pack) Pack.hit(Game.answer[i]);
     if (Mobs.active?.targets.includes(i) || Mobs.shield === Game.answer[i]) {
@@ -194,6 +198,7 @@ const Magic = {
     }
     if (f.id === 'blade' && !f.damage && f.t >= this.cfg.impact) {
       f.damage = Math.ceil(Game.spec.initial * this.cfg.fraction);
+      BattleLog.damage('item',Math.min(Game.monsterHp,f.damage));
       Game.monsterHp = Math.max(0, Game.monsterHp - f.damage);
       if(Game.spec.pack) Pack.hit();
       Save.battle();

@@ -316,7 +316,7 @@ const WeaponArt = {
         ctx.font='900 '+(34+Math.min(18,this.sum.damage)+10*Math.sin(Math.PI*Math.min(1,t*5)))+'px Arial';
         ctx.lineWidth=6;
         ctx.strokeStyle='#fffdf4';
-        const label='−'+this.sum.damage;
+        const label='−'+Number(this.sum.damage.toFixed(2));
         ctx.strokeText(label,246,69-t*37);
         ctx.fillText(label,246,69-t*37);
       }

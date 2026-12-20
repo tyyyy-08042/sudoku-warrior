@@ -281,7 +281,7 @@ function drawBattle(canvas, s) {
     ctx.restore();
     ink(border, 2.5);
     ctx.font = 'bold 17px Arial';
-    ctx.fillText(remaining + '/' + total, 415, 1);
+    ctx.fillText(Number(remaining.toFixed(2)) + '/' + total, 415, 1);
     ctx.restore();
   }
 
@@ -353,7 +353,7 @@ function drawBattle(canvas, s) {
     ctx.globalAlpha = 1 - s.damage;
     ctx.font = 'bold '+((22+Math.min(14,s.amount*2))*(s.electric?1.24:1))+'px Arial';
     if (s.critical) GearArt.criticalText(ctx, s);
-    else ctx.fillText(s.amount ? '-' + s.amount : '铛', 305, 51 - s.damage * a.risePx);
+    else ctx.fillText(s.amount ? '-' + Number(s.amount.toFixed(2)) : '铛', 305, 51 - s.damage * a.risePx);
     ctx.globalAlpha = 1;
   }
 }

@@ -58,7 +58,7 @@ const Skills = {
 
   // 剑伤害可能一次跨过多个阶段，每个阶段只入队一次。
   checkHp() {
-    while (this.waves.length && Game.monsterHp <= Game.spec.initial * this.waves[0].hp) {
+    while (this.waves.length && Game.battleRatio() <= this.waves[0].hp) {
       this.queue.push(...this.waves.shift().cast);
     }
   },

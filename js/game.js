@@ -1,6 +1,16 @@
 const Game = {
   story: Story.fresh(),
   status: 'start',
+  get gold(){ return this.coinsHeld ?? 0; },
+  set gold(value){
+    const log=this.route?.report;
+    if(log && !log.closed && !Save.loading){
+      const delta=value-this.gold;
+      if(delta>0) log.income+=delta;
+      else log.spent-=delta;
+    }
+    this.coinsHeld=value;
+  },
   best: 0,
   fastest: null,
   fastestKey: 'sudoku-warrior-fastest-v3',
@@ -91,6 +101,7 @@ const Game = {
       this.story = Story.fresh();
       Shop.reset(this.debugRun ? params : null);
       Gear.reset(this.debugRun ? params : null);
+      BattleLog.reset();
       if (this.debugRun) Story.debug(params);
       Witch.reset(this.debugRun ? params : null);
       hp = this.hp;
@@ -120,6 +131,7 @@ const Game = {
     spec.firstCrit = this.story.nextCrit;
     this.story.nextCrit = false;
     this.story.nextShield = 0;
+    BattleLog.begin();
     Magic.start();
     Combo.start();
     Weapons.start();
@@ -190,6 +202,7 @@ const Game = {
     }
     if (status !== 'lost') Achievements.win();
     if (status==='won') Weapons.rollDrop();
+    BattleLog.finish(status);
     Save.finish(status);
     if (status === 'lost') {
       // 阵亡后只有倒地和吐剑动画继续使用旧外观。
@@ -231,7 +244,7 @@ const Game = {
       return false;
     }
     if (!hint) this.spec.manual++;
-    this.resolve(i, beforeBonus);
+    this.resolve(i, beforeBonus, hint?'hint':'manual');
     return true;
   },
 
@@ -246,18 +259,21 @@ const Game = {
     hit.factor*=power;
     const cap = Magic.wall() + this.spec.seconds * 1000;
     const bonus = (Config.mode==='hard' ? 0 : Config.correctSeconds[Number(this.level > Config.chapterSize)]) + hit.seconds;
-    if (bonus && source === 'manual' && this.seconds < this.spec.seconds && this.deadline < cap) {
+    if (bonus && (source === 'manual' || source === 'hint') && this.seconds < this.spec.seconds && this.deadline < cap) {
       beforeBonus?.(bonus);
       this.deadline = Math.min(cap, this.deadline + bonus * 1000);
       this.seconds = Math.ceil((this.deadline - Magic.wall()) / 1000);
     }
     this.remaining--;
-    if (source === 'bolt') {
-      this.damage = Math.min(this.monsterHp, Robbery.damage(Combo.boost()*(this.sword + (this.spec.enchanted || 0))*(this.gear.weapon?.power||1)) * (this.spec.witch ? hit.factor : power));
+    if (source!=='manual') {
+      // 机关和特殊战斗照常响应，自动填格不继承剑击加成。
+      const base=source==='bolt'?Config.battle.bolt:Config.battle.weapon;
+      this.damage = Math.min(this.monsterHp, Robbery.damage(base) * (this.spec.witch ? hit.factor : hit.factor ? power : 0));
       this.critical = false;
       this.monsterHp -= this.damage;
-      Combo.landed();
+      if (source==='bolt') Combo.landed();
     } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite() * Combo.boost());
+    BattleLog.fill(source,this.damage);
     if(this.spec.pack) Pack.hit(digit);
     if(source!=='bolt') Sound.fx('填对',Combo.count || Config.combo.limit);
     if(this.completed(digit)) Sound.fx('数字填完');
@@ -265,7 +281,13 @@ const Game = {
     this.checkVictory();
   },
 
-  // 普通攻击和魔法共用胜利与阶段检查。
+  // 两条胜利路线共用同一阶段进度，避免清盘流错过 Boss 后半段。
+  battleRatio() {
+    const hp=this.monsterHp/this.spec.initial;
+    return this.spec.boss && !this.spec.rule && !this.spec.witch && !this.spec.robbery ?
+      Math.min(hp,this.remaining/this.spec.holes) : hp;
+  },
+
   checkVictory() {
     if(this.spec.room && !Dungeon.settle())return;
     if(this.spec.pack) Pack.hit();

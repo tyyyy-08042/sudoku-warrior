@@ -43,7 +43,7 @@ const Witch = {
       if(!params) try { Config.storage.removeItem(this.key); } catch {}
       this.used=true;
       Game.gold+=this.c.gift;
-      Game.slots[Math.max(0,Game.slots.indexOf(null))]=Slot.weapon();
+      Game.slots[Math.max(0,Game.slots.indexOf(null))]=Slot.weapon();BattleLog.gain();
     }
   },
   // 终点使用对应扇形的中心，避开边界。
@@ -126,7 +126,7 @@ const Witch = {
     Save.step('witchMagic',id);
     const old=Magic.item;
     d.button(old?'换成'+types[id][0]:'收下'+types[id][0],()=>{
-      Magic.item=id; d.close();done();
+      BattleLog.gain();Magic.item=id; d.close();done();
     },types[id][1]);
     if(old) d.button('放弃',()=>{d.close();done();},'保留'+types[old][0]);
   },

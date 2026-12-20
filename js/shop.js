@@ -5,7 +5,7 @@ const Shop = {
   // 调试物品也要退出本局后续的货架。
   reset(params) {
     const gold = Number(params?.get('gold'));
-    Game.gold = Number.isSafeInteger(gold) && gold > 0 ? gold : 0;
+    Game.coinsHeld = Number.isSafeInteger(gold) && gold > 0 ? gold : 0;
     Game.story.robbed = false;
     this.force = params?.get('shop') === '1';
     this.stock = this.done = null;
@@ -139,7 +139,7 @@ const Shop = {
       Game.gold -= cost;
       g.sold = true;
       if (g.kind === 'gear') Gear.equip(g.id,g.item);
-      if (g.kind === 'magic') Magic.item = g.id;
+      if (g.kind === 'magic') { BattleLog.gain(); Magic.item = g.id; }
       if (g.kind === 'relic') Relics.add(g.id);
       ShopArt.render(this.free ? '' : '好眼光。');
     };

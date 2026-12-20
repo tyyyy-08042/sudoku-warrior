@@ -145,6 +145,7 @@ const Relics = {
     if (value === 5) spec.enchanted = c.sword;
     if (value === 6) {
       Achievements.unlock('命运之六');
+      BattleLog.damage('relic',spec.boss?Math.min(Game.monsterHp,Math.ceil(spec.initial*c.fraction)):Game.monsterHp);
       Game.monsterHp = spec.boss ? Math.max(0,Game.monsterHp-Math.ceil(spec.initial*c.fraction)) : 0;
       Game.checkVictory();
     }

@@ -218,6 +218,7 @@ const Endings = {
       '</p><hr><button>再玩一次</button><button>回到封面</button></article>';
     document.body.append(el);
     const [again,cover] = el.querySelectorAll('button');
+    BattleLog.attach(el.querySelector('article'));
     // 结算离开前保持背后的棋盘或封面不可聚焦。
     function close() {
       el.remove();
