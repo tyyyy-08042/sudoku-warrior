@@ -91,7 +91,7 @@ const Game = {
       this.misses = 0;
       this.pace = {...Config.pace.initial};
       this.boltShown = false;
-      this.slots.fill(null);
+      this.slots = Array(Config.items.slots).fill(null);
       if (this.debugRun) Weapons.debug(params);
       Weapons.seen.clear();
       Weapons.reflect = this.comboSeeded = false;
@@ -243,7 +243,10 @@ const Game = {
       }
       return false;
     }
-    if (!hint) this.spec.manual++;
+    if (!hint) {
+      this.spec.manual++;
+      if(this.spec.manual===1 && Relics.boosted('mask'))this.shielded++;
+    }
     this.resolve(i, beforeBonus, hint?'hint':'manual');
     return true;
   },

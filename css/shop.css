@@ -116,3 +116,16 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
   #shop.ferry article div { gap:6px; margin:1.5dvh 0; }
   #shop.ferry article button { min-width:0; padding:6px 2px; font-size:clamp(13px,3.65vw,17px); line-height:1.5; }
 }
+
+#shop .deal.services { max-height:85dvh; overflow:auto; line-height:1.55; width:min(490px,88vw) }
+#shop .deal.services div { flex-direction:column; flex-wrap:nowrap; gap:9px }
+#shop .deal.services button { font-size:clamp(15px,2.1vh,20px); line-height:1.4; white-space:normal; min-height:42px }
+#shop .deal.services button:not(:last-child) { text-align:left }
+#shop .deal.services button:last-child { align-self:center }
+#shop .deal.services button:disabled { color:#766f64 }
+@media (min-width:601px) {
+  #shop:not(.ferry) .bag { max-width:96vw; gap:1vw }
+  #shop:not(.ferry) .bag button,#shop:not(.ferry) .bag i { width:min(5.2vw,9vh); min-width:0 }
+  #shop:not(.ferry) footer button { padding-inline:2vh }
+  #shop .shelf .rack.magic:last-child { grid-column:2 }
+}

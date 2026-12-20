@@ -159,6 +159,11 @@ const Events = (() => {
   function afterReward(done) {
     const room=Game.spec.room;
     if(room?.item || room?.magic)return Dungeon.reward(done);
+    // 地牢补给位于机关奖励和原有事件之间。存档恢复时不再重复开店。
+    if (Shop.limited && !Game.story.robbed && !Game.spec.supplied && !Game.spec.rule && !Game.spec.witch && !Game.spec.robbery) {
+      Game.spec.supplied=true;
+      return Shop.open(()=>afterReward(done));
+    }
     done=Lake.after(done);
     if (Game.spec.rule || Game.spec.final) return done();
     // 旧存档可能仍把阿比或照片安排在新商店位置。

@@ -13,6 +13,10 @@ const Relics = {
     }
   },
 
+  boosted(id){return Game.relics.has(id) && !!Game.route?.boosts?.includes(id);},
+  get uses(){return this.c.uses+Number(this.boosted('pencil'));},
+  get rubs(){return 1+Number(this.boosted('eraser'))-Number(this.erased||0);},
+
   // 新遗物立即加入装备栏。
   add(id) {
     Game.relics.add(id);
@@ -30,7 +34,7 @@ const Relics = {
     for (const id of Game.relics) {
       const [name,,effect,key] = this.c.types[id];
       const icon = document.createElement(key ? 'button' : 'span');
-      icon.innerHTML = ShopArt.icon(id)+(key || '');
+      icon.innerHTML = ShopArt.icon(id)+(key || '')+(this.boosted(id)?'★':'');
       icon.dataset.relic = id;
       Tips.set(icon,name,effect);
       if (key) {
@@ -60,7 +64,7 @@ const Relics = {
   can(id) {
     if (Game.status !== 'playing' || !Game.relics.has(id)) return false;
     if (id === 'dice') return !this.used;
-    return this.count < this.c.uses && Game.hp > this.c.cost && Mobs.candidates().length > 0;
+    return this.count < this.uses && Game.hp > this.c.cost && Mobs.candidates().length > 0;
   },
 
   // 受伤、烧格和锁链变化后同步可用状态。
@@ -68,18 +72,18 @@ const Relics = {
     for (const b of document.querySelectorAll('#relics [data-relic]')) {
       const id=b.dataset.relic, [name,,effect,key]=this.c.types[id];
       if (key) b.disabled = !this.can(id);
-      const left = id==='dice' ? Number(!this.used) : this.c.uses-this.count;
+      const left = id==='dice' ? Number(!this.used) : this.uses-this.count;
       const reason = Game.status!=='playing' ? '战斗时可用' : !left ? '本关已用完' :
         Game.hp<=this.c.cost ? '血量不足' : '没有可填空格';
-      Tips.set(b,name,effect,key ? (b.disabled ? reason : '按 '+key+' 使用 · 剩余 '+left+' 次') :
-        id==='eraser' ? (this.erased ? '本关已用完' : '本关剩余 1 次') : '');
+      Tips.set(b,name,this.boosted(id)?effect+' · ★ '+Config.shop.boosts[id]:effect,key ? (b.disabled ? reason : '按 '+key+' 使用 · 剩余 '+left+' 次') :
+        id==='eraser' ? (this.rubs<=0 ? '本关已用完' : '本关剩余 '+this.rubs+' 次') : '');
     }
   },
 
   // 在反击和连续计数判定之前擦除，避免延迟回调覆盖新输入。
   erase(i,digit) {
-    if (!Game.relics.has('eraser') || this.erased) return false;
-    this.erased = true;
+    if (!Game.relics.has('eraser') || this.rubs<=0) return false;
+    this.erased = Number(this.erased)+1;
     ShopArt.erase(document.getElementById('board').children[i],digit);
     return true;
   },
@@ -113,7 +117,8 @@ const Relics = {
   // 掷骰期间禁止重复输入，已有的怀表继续按真实时间倒计时。
   roll() {
     this.used = true;
-    const value = this.face();
+    const face=this.face();
+    const value=face===1 && this.boosted('dice')?3:face;
     Game.status = 'rolling';
     Sound.fx('骰子');
     this.value=value;

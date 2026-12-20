@@ -105,3 +105,11 @@ body.aiming #play, body.aiming #play * { cursor:var(--scope) !important; }
 .scrap { border:1px solid #795738; background:#fff4d5; }
 .blast { border:7px double #381d12; background:radial-gradient(#fffdf4,#ffc45299,transparent); border-radius:49% 55% 45% 51%; }
 .pierce { background:#b6381e; clip-path:polygon(0 47%,42% 42%,50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%); }
+
+/* 扩容后仍保留最右侧的魔法专位。 */
+#slots button[hidden] { display:none }
+#slots.expanded { gap:clamp(3px,.65vh,7px) }
+#slots.expanded button { min-width:0; padding-inline:1px; font-size:clamp(11px,1.55vh,14px); line-height:1.1 }
+#slots.expanded span { overflow-wrap:anywhere; max-width:100% }
+#slots.expanded svg:not(.rim) { max-width:90% }
+dialog.reward p button { margin-left:.6em; font-size:.9em; padding:.25em .5em }

@@ -2,7 +2,7 @@ const Magic = {
   cfg: Config.magic,
   offset: 0,
 
-  // 魔法格只在视觉上紧邻背包，普通道具仍只读写四格。
+  // 魔法格只在视觉上紧邻背包，扩容不改变魔法专位。
   init(slots) {
     const button = this.button = document.createElement('button');
     button.id = 'magic';

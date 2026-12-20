@@ -51,8 +51,8 @@ const Gear = {
     if (Game.critical) Achievements.critical();
     if (factor) Game.spec.firstCrit = false;
     const damage = (Game.sword + (Game.spec.enchanted || 0)) * (sword?.power || 1) * factor * (Game.critical ? sword?.multiple || Config.crit.multiple : 1);
-    const echo=Game.critical && Game.relics.has('necklace') && !Game.spec.echoed;
-    if(echo) Game.spec.echoed=true;
+    const echo=Game.critical && Game.relics.has('necklace') && Number(Game.spec.echoed||0)<1+Number(Relics.boosted('necklace'));
+    if(echo) Game.spec.echoed=Number(Game.spec.echoed||0)+1;
     Game.damage = Math.min(Game.monsterHp, Math.round(Robbery.damage(damage)*(echo?Config.wolf.echo:1)*100)/100);
     Game.monsterHp = Math.round((Game.monsterHp-Game.damage)*100)/100;
   },

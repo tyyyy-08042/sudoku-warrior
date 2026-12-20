@@ -15,8 +15,8 @@ const Config = {
     waltz:172, rush:1.28, lowTime:.25, jackpot:4
   },
   rewards: {
-    rates:[.35,.60,.80], lastSlotFactor:.5, pity:2, missGold:10,
-    ordinary:15, magic:30, gift:10,
+    rates:[.35,.45,.50], lastSlotFactor:.4, pity:2, missGold:4,
+    ordinary:8, magic:15, gift:5,
     label(amount) { return '不要，换 '+amount+' 金币'; }
   },
   hearts: { flight:700, gap:150, breakMs:600, pulse:1150, bounce:440, flash:320 },
@@ -41,7 +41,7 @@ const Config = {
   witch: {
     odds:{candy:15,gold:12,bottle:8,hand:17,foot:17,eye:13,shadow:10,death:8},
     first:7, spin:3100, dark:1000, closeup:680, farewell:2300, limbMs:900,
-    goldMin:40, goldMax:150, fallback:150, cost:2, footGold:100, penalty:10,
+    goldMin:35, goldMax:100, fallback:90, cost:2, footGold:100, penalty:10,
     eyeCost:1, crit:.2, levels:3, sanity:3, gift:50, loot:100, heal:1,
     fights:[[30,.8,78],[36,.8,84]], drain:15000, easy:20000, reach:7000, shake:5000,
     interval:20000, warn:1000, pot:20000, effect:10000, double:2, chew:1250
@@ -52,8 +52,16 @@ const Config = {
   },
   ferry: {memory:200, flowers:30, sanity:2},
   shop: {
-    levels: [7,13], gold: [7,28], timeGold: 7, counterGold: 2,
-    count: [3,2], weaponPrice: 30, minWeapons: 2, prices: [20,60,130], resale: [10,22,60], gear: [40,60,85], half: .5,
+    levels: [7,13], gold: [7,25], timeGold: 3, counterGold: 2,
+    count: [3,2], weaponPrice: 30, minWeapons: 2, prices: [25,60,120], resale: [10,22,60], gear: [40,60,85], half: .5,
+    supply:16, expand:80, refresh:20, upgrade:100,
+    // 每件遗物本局仅能强化一次。
+    boosts:{
+      eraser:'每关可擦掉前两次错误', pencil:'每关多用一次铅笔',
+      mask:'每关首次手填正确获得一层护盾', dice:'掷出 1 点时改为增加时间',
+      necklace:'每关前两次暴击都追加伤害', get piggy(){return '每场常规战斗额外多得 '+Config.shop.extraGold+' 金币';}
+    },
+    extraGold:5,
     pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
     bargains: [
       {size:4,rows:2,cols:2,holes:8,steps:2},
@@ -171,7 +179,7 @@ const Config = {
     }
   },
   items: {
-    slots: 4, keys: ['Q', 'W', 'E', 'R'], choices: 3,
+    slots: 4, keys: ['Q', 'W', 'E', 'R', 'Y', 'U'], choices: 3,
     pushMs: 500, floatMs: 850, popMs: 310, staggerMs: 95,
     flyMs: 430, fadeMs: 180, pulseMs: 750, breakMs: 350,
     advanced: {

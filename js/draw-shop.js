@@ -83,10 +83,10 @@ const ShopArt = {
   // 共用原有道具与装备画法。
   card(parent,g,own=false) {
     if (!g) return parent.append(document.createElement('i'));
-    const b = this.button(parent,'',()=>own ? Shop.sell(g) : Shop.buy(g),g.sold || (own && Shop.free));
+    const b = this.button(parent,'',()=>own ? Shop.sell(g) : Shop.buy(g),g.sold || (own && Shop.free) || (Shop.limited && (own || Game.spec.suppliedBuy)));
     b.classList.add(g.kind);
     if (g.kind==='gear') g.effect=Gear.effect(g.item);
-    Tips.set(b,g.name,g.effect,Gear.detail(g.item),g.sold ? '已售' : own ? (Shop.free ? '无法出售' : '出售可得 '+g.sell+' 金币') :
+    Tips.set(b,g.name,g.effect,Gear.detail(g.item),g.sold ? '已售' : own ? (Shop.free || Shop.limited ? '无法出售' : '出售可得 '+g.sell+' 金币') :
       Shop.free ? '免费领取' : (Shop.price(g)>Game.gold ? '金币不足 · ' : '')+Shop.price(g)+' 金币');
     if (g.kind === 'gear') {
       const canvas = document.createElement('canvas');
@@ -172,6 +172,7 @@ const ShopArt = {
     } else this.merchant(portrait);
     const shelf=el.querySelector('.shelf');
     for (const [kind,title] of Object.entries({item:'武器和道具',gear:'装备',magic:'魔法',relic:'遗物'})) {
+      if(Shop.limited && !Shop.stock.some(g=>g.kind===kind))continue;
       const group=document.createElement('div');
       group.className='rack '+kind;
       group.innerHTML='<strong>'+title+'</strong>';
@@ -197,11 +198,12 @@ const ShopArt = {
     }
     el.querySelector('.account').innerHTML = this.icon('coin')+Game.gold+
       '　♥ '+Game.hp+'/'+Game.maxHp+'　理智 '+Game.story.sanity+
-      (Shop.free ? '　战利品 · +'+Shop.c.loot+' 金币' : '　点击背包物品出售')+
+      (Shop.free ? '　战利品 · +'+Shop.c.loot+' 金币' : Shop.limited ? (Game.spec.suppliedBuy?'　已补给':'　限购一件') : '　点击背包物品出售')+
       (!Shop.free && Shop.percent!==100 ? '　现价 '+Shop.percent+'%' : '');
     Tips.set(el.querySelector('.account svg'),'金币','可在商店购买物品',Game.gold+' 枚');
     const bar = el.querySelector('footer');
-    if (!Shop.free) {
+    if (!Shop.free && !Shop.limited) {
+      this.button(bar,'整备',()=>ShopServices.open());
       this.button(bar,'讲价',()=>Shop.bargain(),Shop.percent!==100);
       this.button(bar,'典当',()=>Shop.pawn(),Shop.pawned.filter(Boolean).length===2);
       this.button(bar,'抢走一切',()=>Robbery.confirm()).className = 'danger';

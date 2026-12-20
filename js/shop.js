@@ -12,6 +12,8 @@ const Shop = {
     Relics.reset(params);
   },
 
+  get limited(){return Game.level===this.c.supply;},
+
   // 固定商店替代随机事件，抢劫后不再触发。
   due() {
     return !Game.story.robbed && (this.force || this.c.levels.includes(Game.level));
@@ -30,7 +32,7 @@ const Shop = {
     const ratio = Math.min(1, Game.seconds / spec.seconds);
     const amount = c.gold[b] + (spec.weaponReward===null ? Config.rewards.missGold : 0) + Math.round(c.timeGold * ratio) +
       (b ? 0 : (spec.counters || 0) * c.counterGold) +
-      (Game.relics.has('piggy') ? Config.relics.piggy[b] : 0);
+      (Game.relics.has('piggy') ? Config.relics.piggy[b]+(Relics.boosted('piggy')?c.extraGold:0) : 0);
     spec.coins = spec.coinsPaid || ShopArt.coins(amount);
     if (spec.weaponReward && !spec.weaponPaid) spec.weaponFlight=Weapons.drop(()=>{
       spec.weaponPaid=true;
@@ -64,6 +66,7 @@ const Shop = {
       base = c.gear[Config.gear[id].indexOf(item)] ?? c.gear.at(-1);
     } else if (kind === 'relic') {
       [name,base,effect] = Config.relics.types[id];
+      if(Relics.boosted(id)){name+=' ★';effect+=' · '+this.c.boosts[id];}
     } else {
       const magic = kind === 'magic';
       item = Config.items.types[id] || Config.items.advanced[id];
@@ -76,8 +79,20 @@ const Shop = {
   },
 
   // 抽取时就保存商品对象，刷新和抢劫不重抽。
-  prepare(level) {
+  prepare(level,refresh=false) {
     const pick = pool => Skills.sample(pool,1)[0];
+    // 末站只提供消耗品，不占用下一件装备的抽取记录。
+    if(this.limited){
+      this.stock=[
+        ...Skills.sample(Object.values(Config.weapons.drops),this.c.minWeapons).map(id=>this.goods('item',id)),
+        this.goods('item','heal'),
+        ...Skills.sample(Object.values(Config.items.advanced).filter(i=>!i.stat),this.c.count[1]).map(i=>this.goods('item',i.id)),
+        this.goods('magic',pick(Object.keys(Config.magic.types)))
+      ];
+      this.line='最后一站。挑一件，带走。';
+      this.refreshes=0;this.free=false;this.percent=100;this.pawned=[];
+      return;
+    }
     let {slot,item} = Gear.roll();
     // 商店始终留一个装备位。没有常规候选时优先出售仍能升级的部位。
     if (!slot) {
@@ -100,6 +115,8 @@ const Shop = {
     const rack=this.stock.find(g=>g.kind==='gear');
     rack.sold=Gear.full(rack.id);
     if (ids.length) this.stock.push(this.goods('relic',pick(ids)));
+    if(refresh)return;
+    this.refreshes=0;
     this.free = false;
     this.percent = 100;
     this.pawned = [];
@@ -131,17 +148,18 @@ const Shop = {
   // 替换取消时不付款，售出标记与付款同步。
   buy(g) {
     const cost = this.price(g);
-    if (g.sold) return;
+    if (g.sold || !this.stock.includes(g) || (this.limited && Game.spec.suppliedBuy)) return;
     if (cost > Game.gold) return ShopArt.render('回去多杀几个。');
     const commit = () => {
       if (g.sold) return;
       if (!this.free) Achievements.bought = true;
       Game.gold -= cost;
       g.sold = true;
+      if(this.limited) Game.spec.suppliedBuy=true;
       if (g.kind === 'gear') Gear.equip(g.id,g.item);
       if (g.kind === 'magic') { BattleLog.gain(); Magic.item = g.id; }
       if (g.kind === 'relic') Relics.add(g.id);
-      ShopArt.render(this.free ? '' : '好眼光。');
+      ShopArt.render(this.limited?'就这一件。祝你好运。':this.free ? '' : '好眼光。');
     };
     if (g.kind === 'item') {
       ShopArt.hide();
@@ -155,7 +173,7 @@ const Shop = {
 
   // 只删除选中的格子，卖掉遗物不抹去购买记录。
   sell(g) {
-    if (this.free) return;
+    if (this.free || this.limited) return;
     ShopArt.ask(g.name+'\n卖 '+g.sell+' 金币？',[['确认',()=>{
       if (g.kind === 'item') Game.slots[g.index] = null;
       if (g.kind === 'gear') Gear.equip(g.id,null);

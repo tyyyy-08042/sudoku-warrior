@@ -27,7 +27,7 @@ const Save = {
       if (!this.stages.includes(data.stage) || !Object.hasOwn(Config.modes,data.mode) ||
           !Number.isInteger(g.level) || g.level<1 || g.level>Config.lastLevel || !(g.hp>0) ||
           g.board.length!==g.spec.size**2 || g.answer.length!==g.board.length ||
-          !g.route.levels || !g.story || g.slots.length!==Config.items.slots) return;
+          !g.route.levels || !g.story || !Array.isArray(g.slots) || ![Config.items.slots,Config.items.keys.length].includes(g.slots.length)) return;
       g.misses ??= 0;
       // 旧档的两级强化分别是 2 和 3，按原等级迁移。
       if (!g.route.balanceVersion) {
@@ -65,7 +65,7 @@ const Save = {
     game.spec=spec;
     const skills=f(Skills,'names queue waves stolen intro ready');
     if (Skills.charge) skills.queue=[Skills.charge.id,...skills.queue];
-    const shop=f(Shop,'stock free percent pawned line');
+    const shop=f(Shop,'stock free percent pawned line refreshes');
     if (Shop.puzzle) shop.percent=Shop.c.markup;
     const data={version:this.version,stage,arg,game,mode:Config.mode,
       clock:Magic.now(),left:Game.deadline-Magic.wall(),skills,shop,
@@ -118,7 +118,7 @@ const Save = {
     BattleLog.resume();
     const gear=(k,item)=>Config.gear[k].find(v=>v.name===item?.name)||null;
     for (const k of Gear.slots) Game.gear[k]=gear(k,Game.gear[k]);
-    Object.assign(Shop,d.shop,{done:()=>this.next()});
+    Object.assign(Shop,{refreshes:0},d.shop,{done:()=>Shop.limited?Events.afterReward(()=>this.next()):this.next()});
     for (const g of Shop.stock||[]) if (g.kind==='gear') g.item=gear(g.id,g.item);
     Object.assign(Achievements,d.stats);
     Relics.start();

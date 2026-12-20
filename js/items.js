@@ -40,6 +40,8 @@ const Items = (() => {
     Relics.refresh();
     const sealed = Game.spec.rule === 'seal' && Game.status === 'playing';
     slots.classList.toggle('sealed', sealed);
+    slots.classList.toggle('expanded',Game.slots.length>cfg.slots);
+    for(let i=cfg.slots;i<cfg.keys.length;i++)slots.children[i].hidden=i>=Game.slots.length;
     Game.slots.forEach((id, i) => {
       const button = slots.children[i];
       const stolen = Skills.stolen?.index === i;
@@ -65,6 +67,7 @@ const Items = (() => {
 
   // 先检查实际截止时间，避免在最后一次计时刷新前续命。
   function use(i) {
+    if(i>=Game.slots.length)return;
     if (Weapons.aim) {
       if (Weapons.aim.slot===i) return Weapons.cancel();
       Weapons.cancel();
@@ -128,7 +131,23 @@ const Items = (() => {
     }
     cancel.hidden = !card;
     slots.classList.toggle('replace', !!card);
-    prompt.textContent = card ? '物品栏已满，点一个格子丢掉它' : '';
+    prompt.textContent = card ? '背包已满，点旧道具替换' : '';
+    // 满包时可先喝一瓶旧药，再把新物品放进腾出的格子。
+    if(card && Game.hp<Game.maxHp){
+      const i=Game.slots.findIndex((id,j)=>all[id]?.hp && Skills.stolen?.index!==j);
+      if(i>=0){
+        const b=document.createElement('button'),id=Game.slots[i];
+        b.textContent='喝掉'+all[id].name+'并收下';
+        b.onclick=()=>{
+          if(busy || pending!==card || Game.slots[i]!==id)return;
+          BattleLog.use(id);
+          Game.hp=Math.min(Game.maxHp,Game.hp+all[id].hp);
+          UI.rebuildHearts();
+          collect(card,i);
+        };
+        prompt.append(b);
+      }
+    }
     refresh();
   }
 
@@ -264,7 +283,7 @@ const Items = (() => {
     update = refreshUI;
     cancel.onclick = () => exchangeDone ? exchangeDone() : choose();
     slots.style.setProperty('--pulse', cfg.pulseMs + 'ms');
-    for (let i = 0; i < cfg.slots; i++) {
+    for (let i = 0; i < cfg.keys.length; i++) {
       const button = document.createElement('button');
       button.onclick = () => pending ? collect(pending, i) : use(i);
       slots.append(button);
