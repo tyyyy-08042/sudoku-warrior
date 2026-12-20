@@ -73,3 +73,4 @@ dialog.camp>p {min-height:1.6em;white-space:nowrap;max-width:none}
 .camp[data-scene="reward"]>p {padding:10vh 0;color:#ffda91;font-size:20px;animation:campAppear .4s both}
 @keyframes campAppear {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes campGlow {50%{background:#ffb541;box-shadow:0 0 24px #ffae3a;z-index:1}}
+.camp .stone .tile.conflict {color:#c41421}

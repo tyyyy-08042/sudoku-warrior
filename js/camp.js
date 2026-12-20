@@ -3,8 +3,6 @@ const Camp={
   c:Config.wolf, key:'sudoku-warrior-camp',
   names:['帽子先生','老人','小女孩','猎人'], marks:['帽','杖','兔','弓'],
   ids:[0,1,2,3],
-  voice:['“当然，我看得可清楚了！”','“别急。火光照过石碑的时候……”','“兔兔说……它看见了。”','“少废话，听好了。”'],
-  suspicion:['“我还给他们倒了茶，可他们一口也没喝。”','“昨夜磨牙的声音，就在我身旁。”','“兔兔说……它闻到了血的味道。”','“少废话。我只看见两个人走进林子。”'],
   defense:['“我还给你留了座位呢！”','“再算一遍。天还没亮。”','“等一下……兔兔怎么办？”','“手别抖。你真想清楚了？”'],
   pick(a){return Skills.sample([...a],1)[0];},
   // 正式存档只记录曾识破的面孔，调试页不改变收集。
@@ -16,34 +14,10 @@ const Camp={
     if(Game.debugRun)return;
     try{Config.storage.setItem(this.key,JSON.stringify([...new Set([...this.history(),i])]));}catch{}
   },
-  // 四个标记分别指向不同数字。比较、奇偶、排除与等式各出现一次。
   puzzle(){
-    const q=Sudoku.create({size:4,rows:2,cols:2,holes:this.c.holes});
-    const empty=q.board.flatMap((d,i)=>d?[]:[i]);
-    const nums=Skills.sample([1,2,3,4],4);
-    if(nums.some(n=>!empty.some(i=>q.answer[i]===n)))return this.puzzle();
-    q.cells=nums.map(n=>this.pick(empty.filter(i=>q.answer[i]===n)));
-    q.liar=this.pick(this.ids);
-    const kinds=Skills.sample([...this.ids],4), subjects=Skills.sample([...this.ids],4);
-    q.claims=this.ids.map(i=>{
-      const a=subjects[i], b=this.pick(this.ids.filter(j=>j!==a)), n=nums[a], lie=i===q.liar;
-      const other=this.pick(nums.filter(x=>x!==n)), who=this.names[a];
-      switch(kinds[i]){
-        case 0:return who+'的数字是'+((n%2===0)!==lie?'偶数':'奇数')+'。';
-        case 1:return who+'的数字比'+this.names[b]+((n>nums[b])!==lie?'大':'小')+'。';
-        case 2:return who+'的数字不是 '+(lie?n:other)+'。';
-        default:return who+'的数字是 '+(lie?other:n)+'。';
-      }
-    });
-    q.extra=this.ids.map(i=>{
-      const j=this.pick(empty.filter(x=>!q.cells.includes(x)));
-      const n=i===q.liar?this.pick(nums.filter(x=>x!==q.answer[j])):q.answer[j];
-      const pair=Skills.sample(this.ids.filter(k=>k!==i&&k!==q.liar),2);
-      if(i!==q.liar)pair[Math.floor(Math.random()*2)]=q.liar;
-      return ['第 '+(1+(j>>2))+' 行第 '+(1+j%4)+' 列是 '+n+'。','狼就在'+pair.map(k=>this.names[k]).join('和')+'之间。'];
-    });
+    const q=CampPuzzle.create(Config.chapter(Game.level)>=3,this.names);
     return Object.assign(q,{phase:this.history().length===4&&!Achievements.saved.has('第五个人')?'empty':'intro',
-      dead:-1,focus:-1,selected:empty[0],draft:Array(16).fill(0),notes:Array(16).fill(''),log:[],asked:[],night:1});
+      dead:-1,focus:-1,selected:q.board.indexOf(0),draft:Array(16).fill(0),notes:Array(16).fill(''),log:[],night:1});
   },
   show(done,saved){
     const s=Game.story;
@@ -132,10 +106,13 @@ const Camp={
       const b=document.createElement('button');
       b.className=cls;b.textContent=label;b.onclick=fn;root.append(b);return b;
     };
+    const values=q.board.map((n,i)=>n||q.draft[i]);
     q.board.forEach((n,i)=>{
       const m=q.cells.indexOf(i);
       const b=btn(n||q.draft[i]||q.notes[i],()=>{q.selected=i;this.grid();this.save();},
         'tile'+(n?' fixed':'')+(q.selected===i?' chosen':'')+(q.notes[i]?' notes':''));
+      if(values[i]&&values.some((v,j)=>i!==j&&values[i]===v&&
+        ((i>>2)===(j>>2)||i%4===j%4||(i&10)===(j&10))))b.classList.add('conflict');
       b.disabled=!!n;
       b.setAttribute('aria-label','第'+(1+(i>>2))+'行第'+(1+i%4)+'列 '+(m<0?'':this.names[m])+' '+b.textContent);
       if(m>=0)b.dataset.mark=this.marks[m];
@@ -158,12 +135,12 @@ const Camp={
   },
   // 人物对话盖住推理页，关掉后保留选择和草稿。
   dialogue(){
-    const {q,book}=this,i=q.popup,left=this.c.questions-q.asked.length;
+    const {q,book}=this,i=q.popup;
     const box=document.createElement('section');
     box.className='interview';
     box.innerHTML='<strong></strong><article></article><footer></footer>';
     book.append(box);
-    box.firstChild.textContent=i===4?'公主':this.names[i]+'　·　剩余审问 '+left+' 次';
+    box.firstChild.textContent=i===4?'公主':this.names[i];
     const button=(label,fn,disabled=false)=>{
       const b=document.createElement('button');
       b.textContent=label;b.disabled=disabled;b.onclick=fn;box.lastChild.append(b);
@@ -173,16 +150,9 @@ const Camp={
       const name=this.names[q.advice];
       text=Lake.fake()?'我知道谁是狼人。是'+name+'。相信我，好吗？':'我一直看着他们呢。'+name+'说的话，好像和石碑对不上。';
     }else{
-      text=q.reply??(q.claims[i]+' '+this.defense[i]);
-      ['看到了什么？','怀疑谁？'].forEach((label,k)=>{
-        const key=i+'-'+k;
-        button(label,()=>{
-          q.asked.push(key);q.log.push(this.names[i]+' · '+q.extra[i][k]);
-          q.reply=(k?this.suspicion:this.voice)[i]+' '+q.extra[i][k];this.render();
-        },!left||q.asked.includes(key));
-      });
+      text=q.claims[i]+' '+this.defense[i];
     }
-    button('返回',()=>{delete q.popup;delete q.reply;this.render();});
+    button('返回',()=>{delete q.popup;this.render();});
     this.line(text,null,box.querySelector('article'));
   },
   // 第二夜保留死者证词，只有在场的人可被审问。
@@ -193,10 +163,11 @@ const Camp={
     const clues=book.lastChild;
     this.names.forEach((name,k)=>{
       const b=document.createElement('button');
-      b.innerHTML='<strong>'+this.marks[k]+' · '+name+'</strong><span>'+q.claims[k]+'</span>';
+      const targets=q.targets?.[k]??this.ids.filter(i=>q.claims[k].includes(this.names[i]));
+      b.innerHTML='<strong>'+this.marks[k]+' · '+name+'</strong><span>'+q.claims[k]+' 〔'+targets.map(i=>this.marks[i]).join('、')+'〕</span>';
       b.disabled=k===q.dead;b.onclick=()=>this.talk(k);clues.append(b);
     });
-    for(const line of q.log)if(!line.startsWith('公主'))clues.append(Object.assign(document.createElement('small'),{textContent:line}));
+    for(const line of q.log)if(line.startsWith('遗言'))clues.append(Object.assign(document.createElement('small'),{textContent:line}));
     if(Game.story.princess==='救了'){
       const b=document.createElement('button');b.textContent='♕ 公主';b.onclick=()=>this.talk(4);clues.append(b);
     }
@@ -208,7 +179,7 @@ const Camp={
       book.querySelector('.stone').children[q.cells[q.dead]].classList.add('legacy');
       d.button('逃跑',()=>this.finish('escape'));
     }
-    this.line('在石碑上试着填数字，看看谁的话对不上。');
+    this.line(q.night===1?'只有一个人在说谎。信了他，石碑就会出错。':'留意新的标记和证词。死者留下的数字是真的。');
     d.button('我想好了',()=>this.go('vote'));
   },
   // 进入黑夜前锁定投票。动画被刷新时重放，不提前扣血。
@@ -238,9 +209,10 @@ const Camp={
     q.dead=q.focus;
     q.stain=this.pick(this.ids.filter(i=>i!==q.dead));
 
-    const reveal=Skills.sample(q.board.flatMap((v,j)=>v||q.cells.includes(j)?[]:[j]),c.reveal-1);
-    reveal.push(q.cells[q.dead]);
-    for(const j of reveal){q.board[j]=q.answer[j];q.notes[j]='';q.draft[j]=0;}
+    // 保留原解、草稿和死者证词，幸存者按新标记重新作证。
+    if(q.second)Object.assign(q,q.second[q.dead]);
+    const j=q.cells[q.dead];
+    q.board[j]=q.answer[j];q.notes[j]='';q.draft[j]=0;
     q.selected=q.board.indexOf(0);
     q.log.push('遗言 · '+this.names[q.dead]+'的标记是 '+q.answer[q.cells[q.dead]]+'。');
     this.go('fallen');

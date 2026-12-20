@@ -98,7 +98,7 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
   box-shadow:0 0 55px #ffda8988,6px 8px #18140f;
 }
 .ferry h2 { margin:0; letter-spacing:.16em; }
-.ferry canvas { width:20vh; height:20vh; }
+.ferry canvas { display:block; margin:1vh auto; width:min(70vw,42vh); aspect-ratio:3/2; border-radius:6px; }
 .ferry p { min-height:3em; line-height:1.5; margin:1vh auto; }
 .ferry strong { color:#855319; }
 .ferry article div { display:flex; gap:1.5vh; margin:3vh 0; }
