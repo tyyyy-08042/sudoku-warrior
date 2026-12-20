@@ -106,6 +106,14 @@ const Feedback = (() => {
     }
     const edge='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 7px gold)" fill="none" stroke-linejoin="round" stroke-linecap="round"><path stroke="#faab18" stroke-width="9" vector-effect="non-scaling-stroke"/><path stroke="#fffde4" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>';
     el.innerHTML='<svg viewBox="0 0 1000 600" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%;filter:drop-shadow(0 0 9px gold)" fill="none" stroke-linejoin="round">'+paths+'</svg><strong style="position:absolute;left:50%;top:var(--critY);translate:-50% 0;font:bold min(6vw,7vh) var(--hand),cursive;color:#ffde42;-webkit-text-stroke:.09em #201616;paint-order:stroke fill;text-shadow:0 .06em #170e08;white-space:nowrap">暴击时刻</strong><i style="position:absolute;inset:0;background:white;opacity:0"></i>'+edge;
+    const chord=Weapons.volley?.cue?.chord;
+    if(chord){
+      // 与共鸣共用一条标题，右侧给怪物血条留出空间。
+      const title=el.querySelector('strong');
+      title.textContent=chord.split(' · ')[0]+' · 十连击';
+      title.style.left=(stage.left+stage.width*.32)+'px';
+      title.style.fontSize=Math.min(30,stage.width*.05)+'px';
+    }
     if (desktop) {
       el.style.background='none';
       el.lastChild.remove();

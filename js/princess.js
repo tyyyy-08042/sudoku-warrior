@@ -77,7 +77,7 @@ const Princess = (() => {
     if (!target) return false;
     hit = Magic.now() + Config.anim.counterMs * Config.anim.contact;
     if (Game.shielded) {
-      Game.shielded--;
+      Game.spendShield();
       hit = null;
     } else {
       s.princessHp = Math.max(0, s.princessHp - penalty*(Game.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));

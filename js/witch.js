@@ -227,7 +227,7 @@ const Witch = {
     if(Weapons.reflect) Weapons.bounce();
     else if(Game.shielded) {
       Game.hitPrincess=false;
-      Anim.strike(false,Game.shielded--);
+      Anim.strike(false,Game.spendShield());
     }
     else {
       if(drain) Hearts.draining=true;

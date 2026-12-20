@@ -348,6 +348,7 @@ function drawBattle(canvas, s) {
   if (s.mob) MobArt.effects(ctx,s,ink);
   if (s.bar && s.walk!==undefined) WeaponArt.overlay(ctx,s);
   if (s.electric) CriticalArt.paint(ctx,s);
+  if (s.chord) Resonance.draw(ctx,s.chord);
   if (s.damage !== undefined) {
     ctx.fillStyle = red;
     ctx.globalAlpha = 1 - s.damage;

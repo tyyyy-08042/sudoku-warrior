@@ -158,7 +158,7 @@ const Mobs = {
       this.deduct(c.bitePenalty);
       this.feedback('命中');
     } else if (Game.shielded) {
-      Anim.strike(false,Game.shielded--);
+      Anim.strike(false,Game.spendShield());
     } else {
       this.bites++;
       Game.hp -= c.heal;

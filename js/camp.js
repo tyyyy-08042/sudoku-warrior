@@ -334,7 +334,7 @@ const Pack={
     if(Weapons.reflect)return Weapons.bounce();
     Game.hitPrincess=false;
     const blocked=Game.shielded;
-    if(blocked)Game.shielded--;
+    if(blocked)Game.spendShield();
     else{
       Game.spec.hurt=true;
       Game.hp=Math.max(0,Game.hp-this.c.loss);

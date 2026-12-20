@@ -10,6 +10,7 @@ const Anim = (() => {
 
   // 每关按初始怪物血量初始化血条。
   function enter(count) {
+    Resonance.effect=null;
     canvas = battle;
     total = displayed = barFrom = count;
     entryStart = barStart = performance.now();
@@ -217,6 +218,7 @@ const Anim = (() => {
       if (Magic.skipped) s.flight = 1;
       WeaponArt.pose(s,now);
       CriticalArt.pose(s,now);
+      Resonance.pose(s,now);
     }
     if (s.story && s.now - StoryArt.shiver < Config.story.trembleMs) s.heroX += 3*Math.sin(s.now/17);
     drawBattle(canvas, s);

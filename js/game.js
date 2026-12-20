@@ -178,11 +178,18 @@ const Game = {
     this.pace={used:this.pace.used*c.keep+sample,ref:this.pace.ref*c.keep+1};
   },
 
+  // 宫盾先于装备盾消耗，返回受击前层数供破盾动画使用。
+  spendShield() {
+    this.spec.boxGuard=false;
+    return this.shielded--;
+  },
+
   // 保存胜负确定时的吸引进度。
   finish(status) {
     Weapons.cancel();
     if (this.spec.voluntary) Magic.item=null;
     if (status === 'lost' && Magic.item === 'phoenix') return Magic.revive();
+    if(this.spec.boxGuard)this.spendShield();
     if (this.spec.witch) Witch.clear();
     Magic.resume();
     if (status === 'lost') Magic.item = null;
@@ -235,7 +242,7 @@ const Game = {
       Mobs.miss();
       this.hitPrincess = Princess.counter(penalty);
       if (this.hitPrincess) return false;
-      if (this.shielded) this.shielded--;
+      if (this.shielded) this.spendShield();
       else {
         this.spec.hurt = true;
         this.hp = Math.max(0, this.hp - penalty*(this.spec.witch && Witch.cursed() ? Config.witch.double : this.spec.rule === 'rage' ? Config.challenge.rage : Config.wrongDamage));
@@ -253,11 +260,14 @@ const Game = {
 
   // 武器也逐格走同一套打断、装备和阶段判定，只有手填和铅笔加时。
   resolve(i, beforeBonus, source = 'manual') {
+    if(source==='manual')delete this.spec.chordCue;
     const digit = this.answer[i];
     const hit = Mobs.hit(i, digit);
     if (this.spec.witch) hit.factor *= Witch.correct(i);
     Guide.clear();
     this.board[i] = digit;
+    // 在地牢吐回旧数字之前取快照，只奖励这次手填本身。
+    const chord=source==='manual' ? Resonance.read(i,this.board,this.spec) : null;
     const power=this.spec.room?Dungeon.fill(i):1;
     hit.factor*=power;
     const cap = Magic.wall() + this.spec.seconds * 1000;
@@ -276,6 +286,7 @@ const Game = {
       this.monsterHp -= this.damage;
       if (source==='bolt') Combo.landed();
     } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite() * Combo.boost());
+    if(chord) Resonance.resolve(chord,hit.factor);
     BattleLog.fill(source,this.damage);
     if(this.spec.pack) Pack.hit(digit);
     if(source!=='bolt') Sound.fx('填对',Combo.count || Config.combo.limit);

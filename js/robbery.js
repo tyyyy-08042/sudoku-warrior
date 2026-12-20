@@ -86,7 +86,7 @@ const Robbery = {
     if (n === 6 && (Game.shielded || Game.hp>1)) {
       Game.hitPrincess = false;
       const shield = Game.shielded;
-      if (shield) Game.shielded--;
+      if (shield) Game.spendShield();
       else Game.hp -= Math.max(1,Math.floor(Game.hp*c.half));
       Anim.strike(false,shield);
       UI.refresh();

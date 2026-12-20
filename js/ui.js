@@ -99,6 +99,7 @@ const UI = (() => {
   // 只比较棋盘上已有的数字，忽略临时闪红的错误输入。
   function highlight() {
     const index = selected, digit = Game.board[index];
+    Resonance.preview(cells,index);
     const n = Game.spec.size;
     Array.from(cells).forEach((cell, i) => {
       cell.classList.toggle('selected', i === index);

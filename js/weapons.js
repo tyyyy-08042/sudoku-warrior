@@ -283,6 +283,11 @@ const Weapons = {
     f.extra=(f.extra||0)+ms;
     f.cue={cells,desktop,ms,damage:Game.damage,at:performance.now()-f.start};
     f.next=Math.max(f.next,performance.now()+this.c.windupMs)+ms;
+    if(Game.spec.chordCue){
+      f.cue.chord=Game.spec.chordCue;
+      delete Game.spec.chordCue;
+      if(Resonance.effect)Resonance.effect.shared=true;
+    }
     if (desktop) CriticalArt.begin();
     else Feedback.critical();
   },

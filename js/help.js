@@ -29,7 +29,7 @@ const Help = {
     const limit = m.limitMs[n]*(Config.mode==='hard'?Config.hard.reaction:1)/1000+' 秒内', loss = '你会少 '+m.penalty[Mobs.tier]+' 秒';
     const mult = k => ['','','翻倍','变三倍'][k] || '变为 '+k+' 倍';
     return {
-      basics:['每一行、每一列、每个粗线框里，数字都不能重复。','点一个空格，再点数字。填对一格，就砍它一刀。',
+      basics:['每一行、每一列、每个粗线框里，数字都不能重复。','点空格再点数字。手填收尾可追加攻击，完成一宫得盾。',
         '填错会掉 '+Config.wrongDamage+' 滴血。时间用完，会被它一口吃掉。'],
       imp:['瞄准一个格子。',limit+'填对那一格，反击它，伤害'+mult(m.multiplier)+'。',loss+'。'],
       shield:['举起写着数字的盾，挡掉一半的攻击。','在任意位置填对一个盾上的数字，盾就碎了。','盾一直在，你每两刀只有一刀有用。'],
@@ -74,7 +74,7 @@ const Help = {
       DungeonArt.explain(page,room);
       if(Demo.desktop())Demo.canvas(page.lastElementChild,room.kind);
     }
-    if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>手填第 5 连起伤害 ×'+Config.combo.multiplier+'，第 10 连引雷填最多 2 格，填错就断。<br>武器自动填格每格 '+Config.battle.weapon+' 伤害，落雷每格 '+Config.battle.bolt+' 伤害，均不暴击、不叠连击。填完棋盘也能获胜。</div>');
+    if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>手填第 5 连起伤害 ×'+Config.combo.multiplier+'，第 10 连引雷填最多 2 格，填错就断。<br>武器自动填格每格 '+Config.battle.weapon+' 伤害，落雷每格 '+Config.battle.bolt+' 伤害，均不暴击、不叠连击。填完棋盘也能获胜。<br><b>棋盘共鸣</b>　手填完成行、列或集齐同一数字可追击。完成一宫获得本关护盾，最多同时保留一层。<br>同时完成两组、三组，分别追加 2、5 倍基础剑伤。三组同时集齐该数字触发天罚，追加 8 倍。每组每关只奖励一次。</div>');
     const ready = document.createElement('button');
     ready.textContent = '准备好了，开始';
     page.append(ready);

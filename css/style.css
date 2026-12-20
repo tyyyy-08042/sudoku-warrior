@@ -149,3 +149,9 @@ button.speaker {padding:0; background:none; box-shadow:none; border:0; vertical-
 #soundList {position:fixed; inset:0; background:#fffdf5; padding:4vh 8vw; overflow:auto; z-index:1000}
 #soundList button {margin:6px}
 body:has(#soundList) main {display:none}
+
+/* 只标注选中空格的收尾机会，不透露候选数字。 */
+#board .cell.selected[data-chord]:empty:not(.burnt,.witchFog,.brew)::before {
+  content:attr(data-chord); color:#873913; font:bold clamp(10px,3cqw,17px)/1 var(--hand),sans-serif;
+  pointer-events:none; letter-spacing:0;
+}

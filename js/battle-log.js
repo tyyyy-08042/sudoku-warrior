@@ -60,9 +60,11 @@ const BattleLog = {
     const total=damage.reduce((a,b)=>a+b,0);
     const pct=(n,t)=>t?(100*n/t).toFixed(1)+'%':'—';
     return [
-      '数独勇士 v1.11.1 · '+Config.modes[Config.mode][0]+(d.partial?' · 从续档开始统计':''),
+      '数独勇士 v1.12 · '+Config.modes[Config.mode][0]+(d.partial?' · 从续档开始统计':''),
       '本局计时 '+Math.floor(sec/60)+'分'+sec%60+'秒 · 手填 '+m+'（'+pct(m,m+a)+'） · 自动 '+a,
       '伤害占比（剑击含暴击与连击 / 道具含提示 / 落雷 / 骰子） '+damage.map(n=>pct(n,total)).join(' / '),
+      '共鸣（双斩 / 三斩 / 天罚） '+[2,3,4].map(k=>sum(r=>r.chords?.[k]||0)).join(' / ')+
+        ' · 追加伤害 '+sum(r=>r.extra||0).toFixed(1)+'（已计入剑击）',
       '金币 初始 '+d.opening+' · 获得 '+d.income+' · 支出 '+d.spent+' · 剩余 '+(d.gold??Game.gold),
       '道具 获得 '+d.gain+' · 使用 '+d.used.length+' · 零手填胜利 '+rows.filter(r=>!r.manual && ['击杀','清盘'].includes(r.result)).length,
       '关卡 | 结果 | 秒 | 手填/自动 | 敌血 | 剑 | 使用道具',
