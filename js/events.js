@@ -161,9 +161,15 @@ const Events = (() => {
     if(room?.item || room?.magic)return Dungeon.reward(done);
     done=Lake.after(done);
     if (Game.spec.rule || Game.spec.final) return done();
-    const key = Game.route.levels[Game.level];
+    // 旧存档可能仍把阿比或照片安排在新商店位置。
+    const levels=Game.route.levels;
+    if (Shop.c.levels.includes(Game.level) && levels[Game.level]) {
+      levels[Game.level+1]=levels[Game.level];
+      delete levels[Game.level];
+    }
+    const key = levels[Game.level];
     const proceed = () => key ? StoryEvents.show(key, done) : done();
-    if (!Game.spec.boss && Shop.due()) return Shop.open(Shop.force && key ? proceed : done);
+    if (!Game.spec.boss && Shop.due()) return Shop.open(done);
     if (Magic.skipped) return proceed();
     if (Game.spec.boss) return drop(proceed);
     if(Game.forcedEvent==='lake') return Lake.show(done);

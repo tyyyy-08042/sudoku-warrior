@@ -104,3 +104,6 @@ svg.coin { width:1.2em; height:1.2em; fill:#ffd45a; stroke:#754616; stroke-width
 .ferry article div { display:flex; gap:1.5vh; margin:3vh 0; }
 #shop.ferry button { white-space:pre-line; font-size:min(2.2vh,2.4vw); line-height:1.7; padding:1vh; flex:1; }
 #shop.ferry footer button { background:#30281e; color:#fff8e7; padding:1vh 5vh; }
+.dealBoard :is(.memo,.target) {cursor:pointer}
+#shop .dealBoard .memo {font:600 min(1.65vh,3vw)/1.1 monospace;color:#285970;white-space:pre-wrap;word-break:break-all;text-align:center}
+.dealBoard .memo.writing {background:#d7edf3;box-shadow:inset 0 0 0 2px #285970}

@@ -1,6 +1,6 @@
 const Shop = {
   c: Config.shop,
-  greetings: ['你有钱，我有货。别问我的脸去哪了。','你还活着。真稀奇。','前面就是那扇门了。多买点吧。'],
+  greetings: ['你有钱，我有货。别问我的脸去哪了。','你还活着。真稀奇。'],
 
   // 调试物品也要退出本局后续的货架。
   reset(params) {
@@ -103,7 +103,7 @@ const Shop = {
     this.free = false;
     this.percent = 100;
     this.pawned = [];
-    this.line = this.greetings[Config.chapter(level)-1];
+    this.line = this.greetings[Math.max(0,this.c.levels.indexOf(level))];
   },
 
   // 只列出可出售的四类物品。
@@ -183,65 +183,22 @@ const Shop = {
     },this.pawned[i] || (i ? story.sanity < c.sanityCost : Game.maxHp <= c.minHp)]));
   },
 
-  // 每组保留一个仅该组能排除的数字。其余数字分给线索最少的组。
-  clues(answer,spec,target) {
-    const n = spec.size, groups = [[],[],[]];
-    answer.forEach((d,i)=>{
-      if (i === target) return;
-      const row = Math.floor(i/n) === Math.floor(target/n), col = i%n === target%n;
-      const box = Sudoku.box(i,spec) === Sudoku.box(target,spec);
-      if (box && !row && !col) groups[2].push(i);
-      if (!box && row) groups[0].push(i);
-      if (!box && col) groups[1].push(i);
-    });
-    // 先用不在交叉处的格子保证每组都有独立线索。
-    const pool = groups.flat();
-    const order = Skills.sample(pool.slice(),pool.length);
-    const digits = [...new Set(order.map(i=>answer[i]))];
-    if (digits.length !== n-1) return null;
-    const visible = answer.map(()=>0), counts = [0,0,0];
-    // 回溯分配，优先保证每组都有独立贡献。
-    function assign(k) {
-      if (k===digits.length) return counts.every(count=>count>=Math.floor((n-1)/3));
-      const choices = order.filter(i=>answer[i]===digits[k]);
-      const group = i=>groups.findIndex(list=>list.includes(i));
-      choices.sort((a,b)=>counts[group(a)]-counts[group(b)]);
-      for (const i of choices) {
-        counts[group(i)]++;
-        visible[i] = answer[i];
-        if (assign(k+1)) return true;
-        visible[i] = 0;
-        counts[group(i)]--;
-      }
-      return false;
-    }
-    if (!assign(0)) return null;
-    // 同一个数可以在不同组重复出现，但每组要留一个只有它能排除的数。
-    const reserved = groups.map(group=>answer[group.find(i=>visible[i])]);
-    for (const group of groups) {
-      const extra = group.filter(i=>!visible[i] && !reserved.includes(answer[i]));
-      for (const i of Skills.sample(extra,1)) visible[i]=answer[i];
-    }
-    return visible;
-  },
-
-  // 只把选中的线索交给画面，目标格只有原答案一个候选数。
+  // 独立小棋盘，生成完成后才开始倒计时。
   bargain() {
     if (this.percent !== 100 || this.puzzle) return;
-    const {answer,spec} = Game;
-    const targets = Skills.sample(answer.map((_,i)=>i),answer.length);
-    for (const target of targets) {
-      const visible = this.clues(answer,spec,target);
-      if (!visible) continue;
-      this.puzzle = {target,digit:answer[target],end:Date.now()+this.c.bargainMs};
-      Save.step('shop');
-      return ShopArt.bargain(visible,spec,target);
-    }
+    const spec=this.c.bargains[Config.chapter(Game.level)-1];
+    const {board,target,digit}=Bargain.create(spec);
+    this.puzzle={target,digit,size:spec.size,end:Date.now()+this.c.bargainMs};
+    Save.step('shop');
+    ShopArt.bargain(board,spec,target);
   },
 
   // 超过截止时间即算失败，后台标签页也不能补答。
   answer(digit) {
-    if (!this.puzzle || digit > Game.spec.size) return;
+    if (!this.puzzle || digit > this.puzzle.size) return;
+    if (digit && this.puzzle.note && Date.now()<this.puzzle.end) {
+      return this.puzzle.note(digit);
+    }
     const ok = Date.now() < this.puzzle.end && digit === this.puzzle.digit;
     this.puzzle = null;
     this.percent = ok ? this.c.discount : this.c.markup;

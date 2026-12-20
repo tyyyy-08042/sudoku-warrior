@@ -22,4 +22,6 @@ if (new URLSearchParams(location.search).get("demo")==="all") {
   UI.start(validLevel ? initialLevel : Config.shop.levels[0]);
 } else if (Object.hasOwn(Config.challenge.rules, rule)) {
   UI.start(validLevel ? initialLevel : Config.chapterSize, Config.maxHp, rule);
+} else if (new URLSearchParams(location.search).get('shop') === '1') {
+  UI.start(validLevel ? initialLevel : Config.shop.levels[0]);
 } else if (validLevel) UI.start(initialLevel);

@@ -52,10 +52,15 @@ const Config = {
   },
   ferry: {memory:200, flowers:30, sanity:2},
   shop: {
-    levels: [5,11], gold: [10,40], timeGold: 10, counterGold: 2,
+    levels: [7,13], gold: [7,28], timeGold: 7, counterGold: 2,
     count: [3,2], weaponPrice: 30, minWeapons: 2, prices: [20,60,130], resale: [10,22,60], gear: [40,60,85], half: .5,
     pawn: [40,60], healthCost: 1, minHp: 2, sanityCost: 2,
-    bargainMs: 15000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
+    bargains: [
+      {size:4,rows:2,cols:2,holes:8,steps:2},
+      {size:6,rows:2,cols:3,holes:17,steps:2},
+      {size:6,rows:2,cols:3,holes:19,steps:3}
+    ],
+    bargainMs: 20000, discount: 70, markup: 120, coinMs: 760, coins: 5, farewellMs: 850,
     seconds: [70,78,82], holes: [28,34,38], ratio: .75, interval: 15000, warning: 1000,
     heal: 3, smash: 8, floor: 5, self: 5, steal: 10, weakenMs: 10000,
     loot: 50, sanity: 5, revealMs: 3000
@@ -98,7 +103,7 @@ const Config = {
   crit: { rate: .1, multiple: 2, jumpPx: 23, swing: 1.15, fontPx: 32, jitterPx: 2 },
   saveMs: 5000,
   randomEvents: {
-    repeat: .35, reroll: .65, storyPools: {compass:[1,2,4],abby:[7,8,10],photo:[13,14,16]},
+    repeat: .35, reroll: .65, storyPools: {compass:[1,2,4],abby:[8],photo:[14,16]},
     weights: { slot:1, witch:1, werewolf:1, gear: 1.5, food: 1.5, diary: 2, fallen: 1, mirror: 1, well: 1,
       wall: 1, musicbox: 1, imp: 1, gambler: 1, campfire: 1 },
     sanity: { fallen: [-1,1], mirror: [1,-1], well: [2,-2], wall: [1],

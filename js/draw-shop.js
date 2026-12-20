@@ -229,7 +229,7 @@ const ShopArt = {
     dialog.showModal();
   },
 
-  // 只露出一个交叉区域，空白纸面不显示其它数字。
+  // 点空格切换笔记，点黄色目标格恢复作答。
   bargain(answer,spec,target) {
     this.say('解出来，算你便宜。');
     const shelf = this.panel.querySelector('.shelf');
@@ -238,6 +238,19 @@ const ShopArt = {
     this.panel.querySelector('footer').inert = this.panel.querySelector('.bag').inert = true;
     const board = shelf.querySelector('div'), n = spec.size;
     board.style.setProperty('--size',n);
+    const puzzle=Shop.puzzle;
+    let selected;
+    // 再按相同数字擦除笔记，笔记不会修改题面。
+    const select=cell=>{
+      selected?.classList.remove('writing');
+      selected=cell===selected?null:cell;
+      selected?.classList.add('writing');
+      puzzle.note=selected?digit=>{
+        const marks=new Set(selected.textContent);
+        if(!marks.delete(String(digit))) marks.add(String(digit));
+        selected.textContent=[...marks].sort().join('');
+      }:null;
+    };
     answer.forEach((d,i)=>{
       const cell = document.createElement('span');
       if (i%n%spec.cols===0) cell.style.borderLeft='2px solid';
@@ -246,14 +259,18 @@ const ShopArt = {
         cell.textContent = i===target ? '?' : d;
         cell.className = i===target ? 'target' : 'clue';
       }
+      if(!d) {
+        if(i!==target) cell.className='memo';
+        cell.onclick=()=>select(i===target?null:cell);
+      }
       board.append(cell);
     });
     for (let d=1;d<=n;d++) this.button(shelf.querySelector('nav'),d,()=>Shop.answer(d));
     const tick = ()=>{
-      if (!Shop.puzzle) return;
+      if (Shop.puzzle!==puzzle) return;
       const left = Shop.puzzle.end-Date.now();
       if (left<=0) return Shop.answer(0);
-      shelf.firstChild.textContent = '讲价 · '+Math.ceil(left/1000)+' 秒';
+      shelf.firstChild.textContent = (selected?'笔记中 · 点？作答':'答题中 · 点空格记笔记')+' · '+Math.ceil(left/1000)+' 秒';
       requestAnimationFrame(tick);
     };
     tick();
