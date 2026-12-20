@@ -142,7 +142,7 @@ const UI = (() => {
 
   // 方向键跳过已锁定的格子，行列边缘停止。
   function onKey(event) {
-    if (get('rest').open) return;
+    if (get('rest').open || document.querySelector('.buildPick[open]')) return;
     if (event.key==='Escape' && !event.repeat && Save.inBattle()) {
       event.preventDefault();
       return Save.pause();
@@ -190,7 +190,10 @@ const UI = (() => {
     if (Game.status === 'story') return;
     if (Game.status==='won' && !rule && level>Game.level) Save.step('chapter',level);
     if(Game.status!=='won') Sound.resetMusic();
-    Story.before(level, rule, () => begin(level, hp, rule));
+    Story.before(level, rule, () => {
+      if(!level && !rule && !Save.debug)return Builds.offer(true,id=>begin(level,hp,rule,false,id));
+      begin(level,hp,rule);
+    });
   }
 
   // 章节卡结束后才启动倒计时。
@@ -200,11 +203,11 @@ const UI = (() => {
     Anim.cover();
   }
 
-  function begin(level, hp, rule, restoring=false) {
+  function begin(level, hp, rule, restoring=false, starter) {
     stop();
     document.querySelector('.shopNote')?.remove();
     if (!restoring) {
-      Game.start(level, hp, rule);
+      Game.start(level, hp, rule, starter);
       Story.enter();
     } else Story.paint();
     if (Game.spec.penalty) Items.floatTime(Game.spec.penalty);

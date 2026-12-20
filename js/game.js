@@ -77,7 +77,7 @@ const Game = {
   },
 
   // 新局重置血量，正常过关只更新题目和截止时间。
-  start(level = Config.firstLevel, hp = Config.maxHp, rule) {
+  start(level = Config.firstLevel, hp = Config.maxHp, rule, starter) {
     if (this.status !== 'won') {
       const params = new URLSearchParams(location.search);
       this.debugRun = Save.debug; // 调试页重开也隔离存档。
@@ -101,6 +101,7 @@ const Game = {
       this.story = Story.fresh();
       Shop.reset(this.debugRun ? params : null);
       Gear.reset(this.debugRun ? params : null);
+      if(starter)Relics.add(starter);
       BattleLog.reset();
       if (this.debugRun) Story.debug(params);
       Witch.reset(this.debugRun ? params : null);
@@ -287,6 +288,7 @@ const Game = {
       if (source==='bolt') Combo.landed();
     } else Gear.strike(hit.factor * Combo.hit() * Weapons.bite() * Combo.boost());
     if(chord) Resonance.resolve(chord,hit.factor);
+    if(source==='manual')Builds.hit(i,digit,chord,hit.factor);
     BattleLog.fill(source,this.damage);
     if(this.spec.pack) Pack.hit(digit);
     if(source!=='bolt') Sound.fx('填对',Combo.count || Config.combo.limit);

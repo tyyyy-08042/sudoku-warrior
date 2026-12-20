@@ -176,6 +176,8 @@ const Events = (() => {
     const proceed = () => key ? StoryEvents.show(key, done) : done();
     if (!Game.spec.boss && Shop.due()) return Shop.open(done);
     if (Magic.skipped) return proceed();
+    if (Game.spec.boss && Config.builds.rewards.includes(Game.level) && !Game.spec.witch && !Game.spec.robbery)
+      return Builds.offer(false,()=>drop(proceed));
     if (Game.spec.boss) return drop(proceed);
     if(Game.forcedEvent==='lake') return Lake.show(done);
     if (Object.values(Game.route.levels).includes(Game.forcedEvent)) {

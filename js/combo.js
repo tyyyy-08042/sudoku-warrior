@@ -33,6 +33,7 @@ const Combo = {
 
   // 保留断开前的笔画供碎裂动画使用。
   break() {
+    if(Game.spec?.build)Game.spec.build.run=0;
     if (this.count) this.broken = { count:this.count, start:performance.now() };
     this.count = 0;
   },

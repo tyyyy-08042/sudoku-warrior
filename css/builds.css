@@ -1,0 +1,48 @@
+/* 行囊与首领奖励使用同一套手绘纸卡。 */
+dialog.buildPick {
+  width:min(810px,94vw); max-height:92dvh; overflow:auto; padding:clamp(15px,3vw,32px);
+  text-align:center; border-radius:9px 15px 7px 14px; color:#30291f;
+  background:repeating-linear-gradient(0deg,#fffaf0 0 30px,#eee8db 30px 31px);
+  font: bold 17px/1.5 var(--hand),sans-serif;
+}
+.buildPick::backdrop {background:#201b17aa}
+.buildPick>small {letter-spacing:.18em;color:#805331}
+.buildPick h2 {font-size:clamp(25px,4.5vw,36px);margin:4px 0 18px}
+.buildPick p {margin:20px auto 0;font-size:15px;max-width:38em;color:#68553e}
+.buildCards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.buildCards button {
+  display:flex;flex-direction:column;align-items:center;padding:14px 12px;gap:8px;
+  border:2px solid var(--school);color:#2d261f;box-shadow:3px 4px var(--school);
+  background:#fffdf6;font:bold 17px/1.45 var(--hand),sans-serif;border-radius:12px 7px 14px 6px;
+}
+.buildCards button:is(:hover,:focus-visible){background:#fff0c5;outline:2px dashed var(--school);outline-offset:3px}
+.buildCards strong {color:white;background:var(--school);font-size:15px;letter-spacing:.1em;padding:2px 13px;rotate:-3deg}
+.buildCards svg {width:76px;height:76px;stroke:var(--school);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.buildCards b {font-size:25px}
+.buildCards em {color:var(--school);font-style:normal}
+.buildCards small {margin-top:auto;border-top:1px dashed var(--school);color:var(--school);padding-top:8px;font-size:15px}
+.buildFlash {position:fixed;translate:-50% -100%;z-index:8;pointer-events:none;white-space:nowrap;
+ background:#243729;color:#ffecac;box-shadow:2px 2px #ac7927;border-radius:5px;
+ font:bold clamp(14px,2vh,20px)/1.3 var(--hand),sans-serif;padding:3px 10px}
+#relics [data-school] {color:var(--school);position:relative}
+#relics [data-lit]::after {content:'';position:absolute;bottom:0;right:0;background:#efbc42;width:7px;height:7px;border:1px solid #372b1a;border-radius:50%}
+@media(max-width:630px){
+  .buildCards {grid-template-columns:1fr;gap:12px}
+  .buildCards button {display:grid;grid-template-columns:54px 1fr auto;gap:4px 10px;text-align:left;padding:10px}
+  .buildCards svg {grid-column:1;grid-row:1/4;width:52px;height:52px}
+  .buildCards b {grid-column:2;grid-row:1;font-size:21px}
+  .buildCards strong {grid-column:3;grid-row:1;font-size:14px;padding:1px 7px}
+  .buildCards span,.buildCards small {grid-column:2/4;font-size:15px}
+  .buildCards small {padding-top:4px;font-size:14px}
+  .buildPick p {margin-top:15px;font-size:14px}
+}
+@media(max-width:600px) and (orientation:portrait){
+  #loadout #relics:not(:empty) {min-width:0;overflow-x:auto;overflow-y:hidden;max-width:68vw;flex-shrink:1}
+  #relics [data-relic] {flex:none}
+  #relics [data-school] {font-size:0}
+  #loadout #boosts {max-width:25vw;flex:none}
+}
+@media(min-width:601px){
+  #shop:not(.ferry) .bag {overflow-x:auto;justify-content:flex-start;max-width:95vw}
+  #shop .bag>div {flex:none}
+}

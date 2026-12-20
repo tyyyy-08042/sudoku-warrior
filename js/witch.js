@@ -54,7 +54,7 @@ const Witch = {
     const spin=async()=>{
       d.clear();
       const id=saved?.id||Slot.roll(this.c.odds,this.forced);
-      const bottle=saved?.bottle||(id==='bottle'?Skills.sample(Object.keys(Config.relics.types).filter(k=>k!=='necklace'&&!Game.relics.has(k)),1)[0]:null);
+      const bottle=saved?.bottle||(id==='bottle'?Skills.sample(Object.keys(Config.relics.types).filter(k=>k!=='necklace'&&!Relics.history.has(k)),1)[0]:null);
       Save.step('wheel',{id,bottle});
       this.forced=null;
       const sector=WitchArt.sectors().find(v=>v.id===id);

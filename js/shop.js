@@ -114,7 +114,7 @@ const Shop = {
     // 三件都满级时只作陈列，不卖玩家已经有的。
     const rack=this.stock.find(g=>g.kind==='gear');
     rack.sold=Gear.full(rack.id);
-    if (ids.length) this.stock.push(this.goods('relic',pick(ids)));
+    if (ids.length) this.stock.push(this.goods('relic',Builds.shop(ids)));
     if(refresh)return;
     this.refreshes=0;
     this.free = false;

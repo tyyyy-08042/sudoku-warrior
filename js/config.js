@@ -330,3 +330,34 @@ const Config = {
     };
   }
 };
+
+// 流派遗物的条件、价格与伤害共用一份配置，避免卡面和实际结算不一致。
+Config.builds={
+  rewards:[6,12], choices:3, price:100, boost:1, echo:[0,0,2,5], cross:1, shopChance:.5,
+  duration:940,
+  schools:{
+    reap:['收割','#98361c','把收尾的格子留到一起。'],
+    number:['数字','#3b559a','先看看有哪些数字可以接着填。'],
+    chain:['连击','#804083','稳住节奏，别让失误打断连击。'],
+    zone:['区域','#176753','在不同的宫之间规划路线。']
+  },
+  // 每派第一件为开局候选。第四列为触发伤害。
+  items:{
+    sickle:['reap','弯月镰','累计完成两组行、列或宫',2],
+    crosscut:['reap','十字剑','打出双斩或更高共鸣',2],
+    sheaf:['reap','麦穗结','连续两次手填都完成行、列或宫',1],
+    scales:['number','天平','连续三格奇偶交替',2],
+    twins:['number','双子戒','相邻两次手填数字相同',2],
+    album:['number','集字册','集齐四种不同的手填数字',2],
+    whetstone:['chain','磨刀石','每连续填对五格',2],
+    rhythm:['chain','节拍器','每连续填对三格',1],
+    sparkpin:['chain','引雷针','手填触发十连击',4],
+    compass:['zone','罗盘','连续三次手填分属不同宫',2],
+    anchor:['zone','铁锚','相邻两次手填位于同一宫',1],
+    border:['zone','巡城灯','累计手填三个棋盘边缘格',2]
+  }
+};
+for(const [id,[school,name,when,power]] of Object.entries(Config.builds.items)){
+  Config.relics.types[id]=[name,Config.builds.price,Config.builds.schools[school][0]+' · '+when+'，追加 '+power+' 伤害'];
+  Config.shop.boosts[id]='每次触发额外 +'+Config.builds.boost+' 伤害';
+}

@@ -76,7 +76,7 @@ const Relics = {
       const reason = Game.status!=='playing' ? '战斗时可用' : !left ? '本关已用完' :
         Game.hp<=this.c.cost ? '血量不足' : '没有可填空格';
       Tips.set(b,name,this.boosted(id)?effect+' · ★ '+Config.shop.boosts[id]:effect,key ? (b.disabled ? reason : '按 '+key+' 使用 · 剩余 '+left+' 次') :
-        id==='eraser' ? (this.rubs<=0 ? '本关已用完' : '本关剩余 '+this.rubs+' 次') : '');
+        Builds.school(id) ? Builds.progress(id,b) : id==='eraser' ? (this.rubs<=0 ? '本关已用完' : '本关剩余 '+this.rubs+' 次') : '');
     }
   },
 

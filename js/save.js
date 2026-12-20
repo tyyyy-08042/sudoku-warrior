@@ -1,7 +1,7 @@
 const Save = {
   debug: Config.simulateTouch || ['ferry','difficulty','level', 'time', 'combo', 'items', 'challenge', 'sword', 'skills', 'crit', 'gear', 'event', 'sanity', 'story', 'diary', 'mob', 'mobs', 'magic', 'gold', 'shop', 'rob', 'relic', 'dice', 'ending', 'achievement','slot','witch','witchfight','queen','gift'].some(key => new URLSearchParams(location.search).has(key)),
   key:'sudoku-warrior-run', version:'0.9.4', last:0,
-  stages:'ferry battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic roomPrize'.split(' '),
+  stages:'ferry battle won cards picked magic story random drop result shop gate chapter spin slot wheel witchMagic roomPrize build'.split(' '),
 
   // 只拷贝逻辑数据，不把画布、计时器、回调和动画写入进度。
   fields(obj,keys) {
@@ -194,6 +194,7 @@ const Save = {
         dialog.classList.add('reward');
         Magic.offer(dialog,stage==='magic'?arg:undefined);
         return dialog.show();
+      case 'build': return Builds.offer(false,()=>Events.drop(proceed),arg);
       case 'drop':
         arg.item=Config.gear[arg.slot].find(item=>item.name===arg.item.name);
         Events.drop(Game.spec.boss?proceed:next,arg);
