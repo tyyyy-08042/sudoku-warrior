@@ -60,7 +60,7 @@ const BattleLog = {
     const total=damage.reduce((a,b)=>a+b,0);
     const pct=(n,t)=>t?(100*n/t).toFixed(1)+'%':'—';
     return [
-      '数独勇士 v1.13.1 · '+Config.modes[Config.mode][0]+(d.partial?' · 从续档开始统计':''),
+      '数独勇士 v1.13.2 · '+Config.modes[Config.mode][0]+(d.partial?' · 从续档开始统计':''),
       '本局计时 '+Math.floor(sec/60)+'分'+sec%60+'秒 · 手填 '+m+'（'+pct(m,m+a)+'） · 自动 '+a,
       '伤害占比（剑击含暴击与连击 / 道具含提示 / 落雷 / 骰子） '+damage.map(n=>pct(n,total)).join(' / '),
       '共鸣（双斩 / 三斩 / 天罚） '+[2,3,4].map(k=>sum(r=>r.chords?.[k]||0)).join(' / ')+

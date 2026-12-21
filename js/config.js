@@ -33,7 +33,7 @@ const Config = {
     rooms:{13:'trap',14:'crack',15:'link',16:'bet',17:'dark',18:'king'},
     traps:4, release:3, double:2, cost:1, cracks:3, hits:3, collapse:10000, seconds:5,
     pairs:2, link:8000, multiple:5, boxes:3, chestGold:30, coins:3, limit:5, coinGold:15,
-    lights:4, fade:15000, bite:15000, whisper:.35, glance:1150, relight:1300, deal:1450, middle:.7, last:.35, revealMs:8000
+    lights:4, fade:15000, get bite(){return Config.mode==='normal'?22000:15000;}, whisper:.35, glance:1150, relight:1300, deal:1450, middle:.7, last:.35, revealMs:8000
   },
   wolf:{first:7, win:40, second:20, leave:15, loss:1, sanity:1, penalty:2,
     holes:9, questions:2, reveal:2, nightMs:1550, crackle:[.4,1.5],
@@ -306,6 +306,9 @@ const Config = {
     },
     firstMs: 8000, gapMs: [18000,12000], windupMs: 1000, retryMs: 3000,
     limitMs: { 6: 20000, 9: 25000 }, flashMs: 5000, blinkMs: 420,
+    // 普通主线中，箭矢由护盾或生命承受。
+    arrowCost:1,
+    arrowHitsHp(id) { return id==='archer' && Config.mode==='normal' && !Game.spec?.rule; },
     multiplier: 2, reward: 3, penalty: [4,8], floor: 5, half: .5,
     biteMs: { 6: 24000, 9: 30000 }, biteLimit: [1,2], bitePenalty: 3, biteWarning: 5000, heal: 1, minLine: 2,
     bombMultiplier: 3, burnCount: 4, burnMs: 6000,
@@ -313,19 +316,27 @@ const Config = {
     effectMs: 850, flightMs: 420, wingMs: 330, pullPx: 20
   },
 
+  // 普通主线单独调节。解题较快时平滑收紧时间保底。
+  normalBalance: {
+    bonus:[0,0,0,1,1,2,2,2,3,3],
+    extra:{17:.11,18:.22}, threshold:.52, span:.22, reduction:.72
+  },
   // 使用独立的挑战表，急速与难度一起取整。
-  difficulty(level, rule) {
+  difficulty(level, rule, sideBattle=false) {
     const c = this.challenge, index = this.chapter(level)-1;
     const stage = rule ? this.stages.at(-1) : this.stages[level-1];
     const holes = rule ? c.holes[index] ?? c.holes[0] : stage.holes;
     const seconds = rule ? (c.seconds[index] ?? c.seconds[0]) * (rule === 'rush' ? c.rush : 1) : stage.seconds;
-    const duration = Math.max(this.scaleTime(seconds),rule || this.mode==='hard' ? 0 :
-      Math.ceil(holes*this.battle.minSecondsPerHole));
+    const normal = !sideBattle && !rule && this.mode==='normal', b=this.normalBalance;
+    const fast = normal ? Math.max(0,Math.min(1,(b.threshold-this.pace.ratio())/b.span)) : 0;
+    const extra = normal ? (b.extra[level] || 0)*(1-fast) : 0;
+    const duration = Math.max(this.scaleTime(seconds*(1+extra)),rule || this.mode==='hard' ? 0 :
+      Math.ceil(holes*(this.battle.minSecondsPerHole-fast*b.reduction)));
     const final = !rule && level === this.lastLevel;
     return {
       ...stage, seconds: duration, holes, rule, final,
       boss: !!rule || final || level % this.boss.interval === 0,
-      initial: rule ? Math.ceil(holes * this.hpRatio[Math.min(2,index+1)]) : this.battle.hp[level-1],
+      initial: rule ? Math.ceil(holes * this.hpRatio[Math.min(2,index+1)]) : this.battle.hp[level-1]+(normal ? b.bonus[level-1] || 0 : 0),
       duration() { return duration; }
     };
   }

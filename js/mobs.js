@@ -193,7 +193,16 @@ const Mobs = {
         for (const i of Skills.sample(around,c.burnCount)) Skills.burns.set(i, Magic.now()+c.burnMs);
         UI.syncSkills();
       }
-      this.deduct(c.penalty[this.tier]);
+      if (c.arrowHitsHp(this.id)) {
+        const shield = Game.shielded ? Game.spendShield() : 0;
+        if (!shield) {
+          Game.spec.hurt = true;
+          Game.hp = Math.max(0,Game.hp-c.arrowCost);
+        }
+        Anim.strike(false,shield);
+        if (!Game.hp) return Game.finish('lost');
+        UI.refresh();
+      } else this.deduct(c.penalty[this.tier]);
       this.feedback('命中');
     }
     this.end();

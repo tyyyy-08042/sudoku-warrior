@@ -59,7 +59,7 @@ const Demo={
       case 'imp':case 'archer':case 'bomb':case 'bat':case 'shield':{
         const [intro,action,win,fail]={
           imp:['它瞄准了这一格','快填对它！','打断！伤害×'+m.multiplier,loss],
-          archer:['整行被瞄准','填对行内一格','箭断了！',loss],
+          archer:['整行被瞄准','填对行内一格','箭断了！',m.arrowHitsHp(id)?'破盾或扣'+m.arrowCost+'心':loss],
           bomb:['引线烧起来了','填对炸弹格','反炸！伤害×'+m.bombMultiplier,loss+'，邻格烧焦'],
           bat:['蝙蝠靠近了','任意填对一格','蝙蝠退走了','吸血'+m.heal+'心并回血'],
           shield:['盾挡一半攻击','任意格填对7','盾碎了！','两刀只中一刀']

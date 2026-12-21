@@ -173,7 +173,7 @@ const Witch = {
     if(this.pending==='pack'){this.pending=false;return Pack.spec(level);}
     if(this.pending==='queen'){
       this.pending=false;
-      const spec=Config.difficulty(Config.lake.boss);
+      const spec=Config.difficulty(Config.lake.boss,null,true);
       return {...spec,witch:true,queen:true,initial:Math.ceil(spec.initial*Config.lake.hp)};
     }
     this.pending=false;

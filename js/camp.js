@@ -295,7 +295,7 @@ const Pack={
   c:Config.wolf,
   spec(level){
     const tier=Number(Config.chapter(level)>=3);
-    const spec=Config.difficulty(this.c.stage[tier]), max=this.c.hp[tier];
+    const spec=Config.difficulty(this.c.stage[tier],null,true), max=this.c.hp[tier];
     return {...spec,final:false,witch:true,boss:true,initial:max*4,pack:{max,hp:Array(4).fill(max)}};
   },
   start(){Sound.fx('狼嚎');this.schedule();},

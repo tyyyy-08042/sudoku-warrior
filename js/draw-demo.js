@@ -101,7 +101,9 @@ const DemoArt=(()=>{
         c.fillStyle='#674330';c.fillRect(-19,-19,38,38);at(0,bob,flame,.72);
       });
     }
-    if(!active&&bad&&['imp','archer','bomb'].includes(id))clock();
+    if(!active&&bad&&['imp','archer','bomb'].includes(id)){
+      if(m.arrowHitsHp(id))heart(m.arrowCost);else clock();
+    }
     if(id==='shield'){
       at(45,79+bob,()=>{
         if(n){path('M-11 -23H-29V3L-17 20L-20 0L-9 -6Z',green,gold);
