@@ -97,6 +97,8 @@ const ShopArt = {
     if (!g) return parent.append(document.createElement('i'));
     const b = this.button(parent,'',()=>own ? Shop.sell(g) : Shop.buy(g),g.sold || (own && Shop.free) || (Shop.limited && (own || Game.spec.suppliedBuy)));
     b.classList.add(g.kind);
+    // 旧存档可能保存了旧版货架文案。
+    if(g.kind==='relic' && Builds.school(g.id))g.effect=Shop.goods(g.kind,g.id).effect;
     if (g.kind==='gear') g.effect=Gear.effect(g.item);
     Tips.set(b,g.name,g.effect,Gear.detail(g.item),g.sold ? '已售' : own ? (Shop.free || Shop.limited ? '无法出售' : '出售可得 '+g.sell+' 金币') :
       Shop.free ? '免费领取' : (Shop.price(g)>Game.gold ? '金币不足 · ' : '')+Shop.price(g)+' 金币');

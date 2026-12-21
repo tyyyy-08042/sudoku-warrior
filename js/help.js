@@ -74,7 +74,7 @@ const Help = {
       DungeonArt.explain(page,room);
       if(Demo.desktop())Demo.canvas(page.lastElementChild,room.kind);
     }
-    if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>手填第 5 连起伤害 ×'+Config.combo.multiplier+'，第 10 连引雷填最多 2 格，填错就断。<br>武器自动填格每格 '+Config.battle.weapon+' 伤害，落雷每格 '+Config.battle.bolt+' 伤害，均不暴击、不叠连击。填完棋盘也能获胜。<br><b>棋盘共鸣</b>　手填完成行、列或集齐同一数字可追击。完成一宫获得本关护盾，最多同时保留一层。<br>同时完成两组、三组，分别追加 2、5 倍基础剑伤。三组同时集齐该数字触发天罚，追加 8 倍。每组每关只奖励一次。<br><b>流派遗物</b>　悬停或长按看进度，金点代表本关已发动。手填同一格只计一次，自动填格不推进流派。跨流派同格触发 +'+Config.builds.cross+' 伤害。</div>');
+    if (!auto) page.insertAdjacentHTML('beforeend','<div class="combatHelp">怪物会看你的速度：填得快，它也会催得紧。<br>手填第 5 连起伤害 ×'+Config.combo.multiplier+'，第 10 连引雷填最多 2 格，填错就断。<br>武器自动填格每格 '+Config.battle.weapon+' 伤害，落雷每格 '+Config.battle.bolt+' 伤害，均不暴击、不叠连击。填完棋盘也能获胜。<br><b>棋盘共鸣</b>　手填完成行、列或集齐同一数字可追击。完成一宫获得本关护盾，最多同时保留一层。<br>同时完成两组、三组，分别追加 2、5 倍基础剑伤。三组同时集齐该数字触发天罚，追加 8 倍。每组每关只奖励一次。<br><b>遗物</b>　悬停或长按查看进度。金点表示本关已发动。每格只计首次手填，自动填格不计。</div>');
     const ready = document.createElement('button');
     ready.textContent = '准备好了，开始';
     page.append(ready);

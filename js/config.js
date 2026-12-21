@@ -358,6 +358,6 @@ Config.builds={
   }
 };
 for(const [id,[school,name,when,power]] of Object.entries(Config.builds.items)){
-  Config.relics.types[id]=[name,Config.builds.price,Config.builds.schools[school][0]+' · '+when+'，追加 '+power+' 伤害'];
+  Config.relics.types[id]=[name,Config.builds.price,'手填 · '+when+'，追加 '+power+' 伤害'];
   Config.shop.boosts[id]='每次触发额外 +'+Config.builds.boost+' 伤害';
 }

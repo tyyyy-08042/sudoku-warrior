@@ -11,7 +11,8 @@ const Builds={
     // 优先补齐已拥有最多件的流派，另外两张尽量来自其他流派。
     const paths=Skills.sample(schools,schools.length).sort((a,b)=>this.owned(b).length-this.owned(a).length);
     const picks=paths.map(s=>this.sample(pool.filter(id=>this.school(id)===s))).filter(Boolean).slice(0,this.c.choices);
-    return picks.concat(Skills.sample(pool.filter(id=>!picks.includes(id)),this.c.choices-picks.length));
+    const idsToShow=picks.concat(Skills.sample(pool.filter(id=>!picks.includes(id)),this.c.choices-picks.length));
+    return Skills.sample(idsToShow,idsToShow.length);
   },
   shop(ids){
     const related=ids.filter(id=>this.school(id)&&this.owned(this.school(id)).length);
@@ -28,14 +29,11 @@ const Builds={
     el.innerHTML='<small></small><h2></h2><div class="buildCards"></div><p></p>';
     el.querySelector('small').textContent=first?'勇士的行囊':'第 '+Game.level+' 关 · 首领遗物';
     el.querySelector('h2').textContent=first?'带哪一件出发？':'挑一件带走';
-    el.querySelector('p').textContent='仅限手填。同格触发不同流派 +'+this.c.cross+' 伤害。同派第 2、3 件本关首次发动时，分别追加 '+this.c.echo[2]+'、'+this.c.echo[3]+' 点伤害。';
+    el.querySelector('p').textContent='选一件带走。本局手填正确时生效，自动填格不计。';
     for(const id of ids){
-      const [s,name,when,power]=this.c.items[id],[title,color,tip]=this.c.schools[s];
-      const owned=first?[]:this.owned(s);
+      const [,name,when,power]=this.c.items[id];
       const b=document.createElement('button');
-      b.style.setProperty('--school',color);
-      b.innerHTML='<strong>'+title+'流</strong>'+ShopArt.icon(id)+'<b>'+name+'</b><span>'+when+'，追加 <em>'+power+'</em> 点伤害</span><small></small>';
-      b.querySelector('small').textContent=owned.length?'与'+owned.map(k=>this.c.items[k][1]).join('、')+'联动':tip;
+      b.innerHTML=ShopArt.icon(id)+'<b>'+name+'</b><span>'+when+'，追加 <em>'+power+'</em> 点伤害</span>';
       b.onclick=()=>{
         if(!el.open)return;
         el.close();el.remove();
@@ -50,11 +48,9 @@ const Builds={
   },
   // 提示只展示当前实际进度，不推测空格答案。
   progress(id,icon){
-    const s=Game.spec.build||{},lit=s.lit||[],school=this.school(id);
-    icon.dataset.school=school;
-    icon.style.setProperty('--school',this.c.schools[school][1]);
-    icon.toggleAttribute('data-lit',lit.includes(id));
-    const count=this.owned(school).filter(k=>lit.includes(k)).length;
+    const s=Game.spec.build||{};
+    icon.classList.add('buildRelic');
+    icon.toggleAttribute('data-lit',s.lit?.includes(id)??false);
     const values={
       sickle:(s.groups||0)+'/2 组',crosscut:'同时收尾两组以上',sheaf:s.finished?'再收尾一组':'等待首次收尾',
       scales:s.last?'上一格 '+s.last+' · 已交替 '+s.parity+'/2 次':'等待首格',
@@ -63,7 +59,7 @@ const Builds={
       compass:(s.boxes?.length||0)+'/3 宫',anchor:s.box==null?'等待首格':'上一格在第 '+(s.box+1)+' 宫',
       border:(s.edges||0)+'/3 格'
     };
-    return values[id]+' · 本关同派已发动 '+count+'/3 件';
+    return values[id];
   },
 
   // 只读取手填历史。暗室吐回、重填旧格都不能重复获得流派奖励。
@@ -128,7 +124,7 @@ const Builds={
     const stage=document.getElementById('battle');
     const tag=this.tag??=document.createElement('span');
     tag.className='buildFlash';
-    tag.textContent=(echo?'联动 · ':'')+ids.map(id=>this.c.items[id][1]).join('＋')+' +'+Number(extra.toFixed(2));
+    tag.textContent=(echo?'遗物共鸣 · ':'')+ids.map(id=>this.c.items[id][1]).join('＋')+' +'+Number(extra.toFixed(2));
     const rect=stage.getBoundingClientRect();
     tag.style.left=rect.left+rect.width/2+'px';
     tag.style.top=rect.bottom-5+'px';
